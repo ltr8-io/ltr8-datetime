@@ -1,0 +1,11 @@
+{"family": "rfc-examples", "about": "RFC 3339 section 5.8's examples that the library reads, whole and as their full-date and full-time.", "cases": [
+{"id": "rfc-examples.date-time.1", "format": "date-time", "input": "1985-04-12T23:20:50.52Z", "accepted": {"day": 12, "hour": 23, "minute": 20, "month": 4, "nano": 520000000, "offset_seconds": 0, "second": 50, "unknown_offset": false, "year": 1985}, "written": "1985-04-12T23:20:50.52Z"},
+{"id": "rfc-examples.date.1", "format": "date", "input": "1985-04-12", "accepted": {"day": 12, "month": 4, "year": 1985}, "written": "1985-04-12"},
+{"id": "rfc-examples.time.1", "format": "time", "input": "23:20:50.52Z", "accepted": {"hour": 23, "minute": 20, "nano": 520000000, "offset_seconds": 0, "second": 50, "unknown_offset": false}, "written": "23:20:50.52Z"},
+{"id": "rfc-examples.date-time.2", "format": "date-time", "input": "1996-12-19T16:39:57-08:00", "accepted": {"day": 19, "hour": 16, "minute": 39, "month": 12, "nano": 0, "offset_seconds": -28800, "second": 57, "unknown_offset": false, "year": 1996}, "written": "1996-12-19T16:39:57-08:00"},
+{"id": "rfc-examples.date.2", "format": "date", "input": "1996-12-19", "accepted": {"day": 19, "month": 12, "year": 1996}, "written": "1996-12-19"},
+{"id": "rfc-examples.time.2", "format": "time", "input": "16:39:57-08:00", "accepted": {"hour": 16, "minute": 39, "nano": 0, "offset_seconds": -28800, "second": 57, "unknown_offset": false}, "written": "16:39:57-08:00"},
+{"id": "rfc-examples.date-time.3", "format": "date-time", "input": "1937-01-01T12:00:27.87+00:20", "accepted": {"day": 1, "hour": 12, "minute": 0, "month": 1, "nano": 870000000, "offset_seconds": 1200, "second": 27, "unknown_offset": false, "year": 1937}, "written": "1937-01-01T12:00:27.87+00:20"},
+{"id": "rfc-examples.date.3", "format": "date", "input": "1937-01-01", "accepted": {"day": 1, "month": 1, "year": 1937}, "written": "1937-01-01"},
+{"id": "rfc-examples.time.3", "format": "time", "input": "12:00:27.87+00:20", "accepted": {"hour": 12, "minute": 0, "nano": 870000000, "offset_seconds": 1200, "second": 27, "unknown_offset": false}, "written": "12:00:27.87+00:20"}
+]}

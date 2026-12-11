@@ -1,0 +1,22 @@
+{"family": "choice-span-range", "about": "Spans past the library's range, a duration past 2^63 - 1 nanoseconds and a period past an int of months, refused though both standards admit them.", "cases": [
+{"id": "choice-span-range.duration.1", "format": "duration", "input": "PT9223372036.854775808S", "refused": {"reason": "MAGNITUDE", "index": 2}},
+{"id": "choice-span-range.duration.2", "format": "duration", "input": "-PT9223372036.854775808S", "refused": {"reason": "MAGNITUDE", "index": 3}},
+{"id": "choice-span-range.duration.3", "format": "duration", "input": "P106752D", "refused": {"reason": "MAGNITUDE", "index": 1}},
+{"id": "choice-span-range.duration.4", "format": "duration", "input": "-P106752D", "refused": {"reason": "MAGNITUDE", "index": 2}},
+{"id": "choice-span-range.duration.5", "format": "duration", "input": "P106751DT23H47M16.854775808S", "refused": {"reason": "MAGNITUDE", "index": 15}},
+{"id": "choice-span-range.duration.6", "format": "duration", "input": "P106751DT24H", "refused": {"reason": "MAGNITUDE", "index": 9}},
+{"id": "choice-span-range.duration.7", "format": "duration", "input": "PT99999999999999999999999H", "refused": {"reason": "MAGNITUDE", "index": 2}},
+{"id": "choice-span-range.duration.8", "format": "duration", "input": "P15250W", "accepted": {"nano": 0, "seconds": 9223200000}, "written": "PT2562000H"},
+{"id": "choice-span-range.duration.9", "format": "duration", "input": "P15251W", "refused": {"reason": "MAGNITUDE", "index": 1}},
+{"id": "choice-span-range.duration.10", "format": "duration", "input": "PT2562047H47M17S", "refused": {"reason": "MAGNITUDE", "index": 13}},
+{"id": "choice-span-range.duration.11", "format": "duration", "input": "PT2562048H", "refused": {"reason": "MAGNITUDE", "index": 2}},
+{"id": "choice-span-range.duration.12", "format": "duration", "input": "P1DT2562047H", "refused": {"reason": "MAGNITUDE", "index": 4}},
+{"id": "choice-span-range.duration.13", "format": "duration", "input": "PT153722867M281S", "refused": {"reason": "MAGNITUDE", "index": 12}},
+{"id": "choice-span-range.period.1", "format": "period", "input": "P2147483648M", "refused": {"reason": "MONTHS_RANGE", "index": 1}},
+{"id": "choice-span-range.period.2", "format": "period", "input": "-P2147483649M", "refused": {"reason": "MONTHS_RANGE", "index": 2}},
+{"id": "choice-span-range.period.3", "format": "period", "input": "P178956970Y8M", "refused": {"reason": "MONTHS_RANGE", "index": 11}},
+{"id": "choice-span-range.period.4", "format": "period", "input": "-P178956970Y9M", "refused": {"reason": "MONTHS_RANGE", "index": 12}},
+{"id": "choice-span-range.period.5", "format": "period", "input": "P99999999999999999999Y", "refused": {"reason": "MONTHS_RANGE", "index": 1}},
+{"id": "choice-span-range.period.6", "format": "period", "input": "P178956971Y", "refused": {"reason": "MONTHS_RANGE", "index": 1}},
+{"id": "choice-span-range.period.7", "format": "period", "input": "P178956970Y99999999999M", "refused": {"reason": "MONTHS_RANGE", "index": 11}}
+]}
