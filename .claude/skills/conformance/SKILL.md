@@ -10,9 +10,10 @@ description:
 
 # Hold the ports to each other
 
-`conformance/README.md` says what the suite is held to. It is not written yet: until it is, the
-first work under this skill is the issue that writes it, and a port's behaviour is checked by its
-own tests alone, which is said in any report.
+`conformance/README.md` says what the suite is held to. Its stated cases are written, in
+`conformance/cases/`, and each port's reader answers them; the comparison of ports is not written
+yet, so a difference between ports outside the stated cases is found by its own tests alone,
+which is said in any report.
 
 ## 1. Run it
 

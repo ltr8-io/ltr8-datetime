@@ -4,7 +4,7 @@ A difference between two ports is a defect in one of them unless it is listed he
 what differs, why, and whether it changes an answer: one that does has a rule in the conformance
 suite, named in the entry, so that the suite expects it and nothing else.
 
-## Each port's declarations
+## Capability declarations
 
 A port declares each capability of the suite that it lacks, and its reader skips exactly the cases
 those mark ([`conformance/cases/README.md`](../conformance/cases/README.md), The capabilities).

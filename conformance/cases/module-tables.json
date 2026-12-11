@@ -1,4 +1,4 @@
-{"family": "module-tables", "about": "The refusals the Java module's ReasonTest and SpanReasonTest state, each answered here by the README's rules and the standards.", "cases": [
+{"family": "module-tables", "about": "Refusals first stated as one port's test tables, of which no port is the reference, each answered here by the README's rules and the standards.", "cases": [
 {"id": "module-tables.date.1", "format": "date", "input": "2026-0x-01", "refused": {"reason": "DIGIT", "index": 6}},
 {"id": "module-tables.date.2", "format": "date", "input": "+2026-01-01", "refused": {"reason": "DIGIT", "index": 0}},
 {"id": "module-tables.date.3", "format": "date", "input": "\uff12026-01-01", "refused": {"reason": "DIGIT", "index": 0}},

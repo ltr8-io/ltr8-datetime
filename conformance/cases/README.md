@@ -7,10 +7,21 @@ reader's author needs. Its first sections are the contract every ltr8 hub's suit
 byte for byte with ltr8-io-standards' `docs/case-format.md`; the later ones are this hub's formats,
 options, values, reasons and families.
 
-A port reads the suite at a hub commit it pins. Until the library moves to its ports, the TSON
-implementations, which build it first, read this directory from a sibling checkout.
+A port reads the suite at a hub commit it pins, or from a checkout this hub's checker has passed.
+
+The cases are written to version 2 of the case format.
 
 <!-- common: begin -->
+## The version
+
+This is version 2 of the case format. The version is raised when a reader written to the last one
+would misread a case. The hub's README states the version its cases are written to on a line of
+its own, before this contract, reading exactly `The cases are written to version N of the case
+format.`, and the hub's checker holds that line to the version it checks. A reader states the
+versions it reads. It finds that line first, and a suite with no such line, or of a version it
+does not read, is refused as a fault whose message names the version found and the versions the
+reader reads; no case of it is judged.
+
 ## Discovery
 
 The suite is every regular file in this directory whose name ends in `.json`, matched
@@ -26,8 +37,8 @@ A file is ASCII alone: every byte is a printable ASCII character (0x20 to 0x7E) 
 (0x0A), and there is no byte order mark. It is strict JSON (RFC 8259): no object holds a key
 twice, no number is `NaN` or `Infinity`, and nothing follows the object but its final line feed.
 `null` appears nowhere. A reader's JSON parser may keep the last of a repeated key, so a reader is
-not asked to catch one: the hub's own checker does, and a port reads a pinned commit that passed
-it.
+not asked to catch one: the hub's own checker does, and a port reads a pinned commit, or a checkout
+the hub's checker has passed.
 
 A file is one JSON object with exactly these keys:
 
@@ -67,7 +78,11 @@ A case is a JSON object with these keys, in this order:
   reads a text to a value, writes a value as text, or both.
 - `options`: absent, or an object of the options the question is asked under, each named and
   valued as this README's table of options says for the format. An option the object does not
-  name is unset. Which reads the question is asked of follows from it (Judging a case).
+  name is unset. Which reads the question is asked of follows from it (Judging a case). An
+  option whose value is a list is the set the list holds, never a way of saying the option is
+  unset. A list this README says admits what it holds admits nothing when it is empty, so no
+  parser is made with it and the case refuses the options; a list that excludes what it holds
+  excludes nothing when it is empty, and the parser is made as the options are written.
 - At most one of:
   - `input`: a text value (below), read by the format.
   - `octets`: a string of lower-case base16 digits, the octets read by a format this README says
@@ -83,21 +98,26 @@ A case is a JSON object with these keys, in this order:
   - `reason`, a string, one of the format's reasons in this README, and `index`, an integer of
     zero or more. With `input` or `octets`, the port refuses the text with its syntax refusal, of
     that reason, at that index, and `index` is absent exactly where this README says the reason
-    names no position. With `value`, the port's writer refuses the value with its refusal of that
-    reason, and `index` is absent: a value has no position.
+    names no position. With `value`, the port's writer refuses the value, and `index` is absent: a
+    value has no position. The reason is the case's name for why the value is refused, and a
+    port's writer refusal need not carry it as data (Judging a case).
   - `constraint`, a string, the name of the option the value read breaks, as `options` names it,
     or of a rule this README lists for the format: one its parser holds every value to, which no
     option sets. The text is of the format, and the port refuses its value with its constraint
-    refusal, naming that option or rule.
+    refusal, naming that option or rule. A port names a constraint as it names the option or the
+    rule, in its own casing: `allow_idn` is `ALLOW_IDN` or `allowIdn`, and nothing else.
   - `options`, the value `true`: building a parser with the case's options is refused.
-- `accepted`: the value read, in the shape this README gives the format. A format that asks only
-  whether a text is of it reads no value, and its `accepted` is `true`.
+- `accepted`: the value read, in the shape this README gives the format. A format that answers
+  only whether a text is of it reads no value: its `accepted` is `true` where the text is of it
+  and `false` where it is not, and its `refused` is only ever the options.
 - `written`: a text value, the text the format writes for the value: the value read, for a case
   with `input` or `octets`, or `value`.
 
 ## Text values
 
-A text value is a sequence of Unicode code points, written in one of two ways:
+A text value is a sequence of Unicode code points. Every string in a case is one: an `input`, a
+`written`, and any string within a `value`, an `accepted` or an option. Each is written in one of
+two ways:
 
 - a JSON string, whose escapes the reader's JSON parser decodes. A string never holds a lone
   surrogate, escaped or not; a surrogate pair's escapes denote the one supplementary code point
@@ -107,8 +127,15 @@ A text value is a sequence of Unicode code points, written in one of two ways:
   surrogate directly followed by a low one.
 
 "Exactly when" holds both ways: an array that holds no lone surrogate, the empty array among them,
-is a fault, and so is a string that holds a lone surrogate. A port whose string type cannot hold a
-lone surrogate declares that it lacks the capability `lone_surrogates` (below).
+is a fault where a text is, and so is a string that holds a lone surrogate. No shape a hub gives a
+value holds an array of integers one of which is from 55296 to 57343 (U+D800 to U+DFFF) but as a
+text, so a reader tells a text written as an array by its content. A port whose string type
+cannot hold a lone surrogate declares that it lacks the capability `lone_surrogates` (below).
+
+A text that holds a lone surrogate has no octets: no UTF-8 encodes it, and it is never read as
+octets. An encoder that writes U+FFFD in its place, as JavaScript's `TextEncoder` and Java's
+`String.getBytes` do, gives the octets of another text, so a reader that reads a case's `input`
+as its UTF-8 octets asks no such read of such an input.
 
 ## Indexes and lengths
 
@@ -118,7 +145,8 @@ supplementary character counting as one; the end of the text is its length. Wher
 the octet index of the code-point index `i` is the length of the UTF-8 encoding of the text's
 first `i` code points. A port whose own index counts another unit, UTF-16 units in Java and
 JavaScript or octets in Go and Rust, converts it before comparing. The conversion is exact: an
-index stands before a character or at the end, never inside one.
+index stands before a character or at the end, never inside one. A port's index that falls
+outside the text, or inside a character, fails the case: the reader never reads it as no index.
 
 A length a format judges a text by, a whole number of quanta or a maximum, counts code points too,
 unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees. A
@@ -128,42 +156,64 @@ the option, and not the text's.
 ## Judging a case
 
 A case with no `options` is asked of every read the port has for the format: its plain reads and a
-parser made with no option. A case with `options` is asked of the parser made with them alone. Of
-each, the reader asks the question through every entry point it gives the format: the read that
-refuses by raising, each read that answers without raising (an optional, a boolean), and a read of
-a range of a larger text where the port has one, the index then counted from the start of the
-larger text. It holds each to the case:
+parser made with no option. A case with `options` is asked of the parser made with them alone.
+The questions a port may answer for a format are these, and the hub's `docs/surface.md` gives each
+port's name for each:
+
+- a read that raises a refusal;
+- a read that answers nothing where it refuses, an absent value;
+- a read that answers whether the text is of the format;
+- a read of octets;
+- a read of a range of a larger text, where both a refusal's index and an accepted read's end
+  count from the larger text's start;
+- the making of a parser from options;
+- the judgement of a value by the options, which answers the option or rule it breaks, or none;
+- why and where a text is refused, answered without raising;
+- a write.
+
+A reader asks a case through every one of these its port has. A port that lacks a read of a range
+or a refusal answered without raising skips no case for it, and declares nothing; a port that
+cannot answer a case at all declares a capability (below). The reader holds each answer to the
+case:
 
 - **Refused, with a reason.** The raising read raises the port's syntax refusal for the format,
   whose reason is the case's and whose index is the case's, or has none where the case states
-  none. Every other entry point refuses. A port that gives the format no raising read, only a
-  boolean or an optional, is held to the verdict alone: the reason, which this README then names
-  itself, and the index are checked only where this README says how the port answers them.
+  none. The refusal answered without raising gives the same. Every other read refuses. A port that
+  gives the format no raising read, only a boolean or an absent value, is held to the verdict
+  alone.
 - **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming
-  the case's option or rule. Every other entry point refuses.
-- **Refused, the options.** Building the parser with the case's options is refused. This is a
+  the case's option or rule. The judgement by the case's options of the value read with none
+  names the same. Every other read refuses.
+- **Refused, the options.** Making the parser with the case's options is refused. This is a
   verdict alone: a case never states why options admit nothing, and the names a port gives to why
   are its own, in its language's idiom.
-- **Accepted.** Every entry point accepts, and the value read equals `accepted` as this README says
-  for the format. Where the case holds `written`, the port's writer for the format, given the value
-  read, writes exactly that text.
+- **Accepted.** Every read accepts, and the value read equals `accepted` as this README says for
+  the format; the judgement of it by the case's options names nothing. Where the case holds
+  `written`, the port's writer for the format, given the value read, writes exactly that text. A
+  format that answers whether answers `true` or `false` through every read, as `accepted` states.
 - **A value.** The reader makes the port's value from `value`, as this README says, and writes it:
-  the text is exactly `written`, or the writer refuses with the reason `refused` names.
+  the text is exactly `written`, or the writer refuses. A writer's refusal is held to the verdict
+  alone: it is the port's own error, which need not carry the reason as data, and the reader fails
+  the case only where the value is written.
 
-Raising anything else, a refusal of another type or reason, or any abnormal end, fails the case.
-A case passes when all of this holds. Where this README allows a port another answer, a rule that
-names the port's entry in the hub's `docs/differences.md` and allows that and nothing wider, a
-reader holds the port to the rule.
+What a read's refusal carries, by this contract, is its reason and its index, or its constraint. Its
+message, the text it quotes, the value it refused and its cause are each port's own, and no case
+states them. Raising anything else, a refusal of another type or reason, or any abnormal end, fails
+the case. A case passes when all of this holds. Where this README allows a port another answer, a
+rule that names the port's entry in the hub's `docs/differences.md` and allows that and nothing
+wider, a reader holds the port to the rule.
 
 ## Capabilities
 
 A capability is a question some cases ask that a port may be unable to ask. A case's content marks
-each capability it asks, and there are three kinds:
+each capability it asks, and there are four kinds:
 
 - `octets`: a case holding `octets`. Reading octets is optional for a port.
-- `lone_surrogates`: a case whose `input` or `written` is an array of code points.
+- `lone_surrogates`: a case holding a text written as an array of code points, anywhere.
 - a writer's reason, named as the reason is: a `value` case refused for that reason. A port whose
   value cannot hold what the writer refuses for that reason lacks it.
+- a capability of the hub's own, which its README states in one sentence: what in a case's content
+  marks it, and what a port lacks that cannot ask it.
 
 The hub's README lists each capability a case of its suite marks, under the heading
 `## The capabilities`, in a table of one row a capability: its name in backquotes, then the number
@@ -177,7 +227,10 @@ fails the reader, and so does a skip that no declaration marks. No other case is
 A family's name says the format it asks and what it aims at. A family whose answers rest on a
 choice the library makes where its standard leaves one open, or on a place where the library
 departs from its standard, is named `choice-…`, and its row in this README's table names the
-document that makes the choice. Every other family's answers are the standard's.
+document that makes the choice. Where such a choice is met within a family of the standard's
+answers, this README lists it instead, under the heading `## The choices`, in a table of one row a
+choice whose last cell names, each in backquotes, the ids of the cases that rest on it; the hub's
+checker holds each id to the suite. Every other answer is the standard's.
 
 A case on which a port and the standard, or the suite's own derivation, disagree is not in the
 suite. It is in `../disputed/`, laid out as a family's file, each case holding after its other keys
@@ -189,6 +242,7 @@ that directory; it waits for the owner's ruling, and then moves into the suite o
 A reader fails, as a fault of the suite and not as a case, on anything this README does not
 describe:
 
+- in the README: no line stating the version, or a version the reader does not read;
 - in the directory: an entry whose name ends in `.json` that is not a regular file; no file; no
   case in any file;
 - in a file: a byte that is neither printable ASCII nor a line feed, or a byte order mark; a breach
@@ -198,7 +252,7 @@ describe:
   missing; a case holding two of `input`, `octets` and `value`, or two of `refused`, `accepted` and
   `written` where one is allowed;
 - a value of the wrong kind: a number that is no integer, a string holding a lone surrogate, an
-  array of code points holding none, an `octets` that is no lower-case base16;
+  array of code points holding none where a text is, an `octets` that is no lower-case base16;
 - a format, an option, a reason or a constraint this README does not list for the format;
 - an id not of the form `FAMILY.NAME` of its file's family, or an id that appears twice.
 
@@ -374,7 +428,7 @@ No text of a case holds a lone surrogate. Each port's declarations are in
 | [`duration-values`](duration-values.json) | 43 | Durations of each component and their sums, to the magnitude's edge | the same |
 | [`first-fault`](first-fault.json) | 35 | Texts with two faults, refused for the one judged first | this README's order |
 | [`fractions`](fractions.json) | 108 | Fractions of one to nine digits | section 5.6 |
-| [`module-tables`](module-tables.json) | 98 | The refusals the Java module's `ReasonTest` and `SpanReasonTest` state | as each case's format |
+| [`module-tables`](module-tables.json) | 98 | Refusals first stated as one port's test tables, of which no port is the reference | as each case's format |
 | [`octets`](octets.json) | 48 | Octets that are no UTF-8, in each place of each format | this README |
 | [`offsets`](offsets.json) | 72 | `Z`, `z`, `-00:00`, and offsets to `±23:59`, past `±18:00` among them | sections 4.3 and 5.6 |
 | [`options`](options.json) | 513 | Each option at its bound and either side, together, after a syntax refusal, and refused | this README |
@@ -419,12 +473,25 @@ port makes as the document named makes it.
 - **`choice-writing`**: the text written of a value, as The formats says under `written`, and the
   values the writer refuses.
 
+## The choices
+
+Choices of the library's met within families of the standards' answers, outside the `choice-`
+families. Each row names the cases that rest on it: for a time or a date-time, every accepted case
+outside a `choice-` family whose `written` is not its `input`; for a duration, every such case of a
+day or more, which XML Schema 1.1 Part 2 Appendix E.2's `duDayTimeCanonicalFragmentMap` writes
+with a `D`.
+
+| Choice | Made by | Cases |
+|---|---|---|
+| A time and a date-time are written with `T` and `Z` in upper case, `Z` for `+00:00`, and a fraction in the fewest digits that state it, where RFC 3339 states no canonical text | this README, The formats | `date-time-grammar.date-time.82`, `date-time-grammar.separator.2`, `date-time-grammar.parts.6`, `fractions.time.4`, `fractions.date-time.4`, `fractions.time.10`, `fractions.date-time.10`, `fractions.time.11`, `fractions.date-time.11`, `fractions.time.16`, `fractions.date-time.16`, `fractions.time.17`, `fractions.date-time.17`, `fractions.time.22`, `fractions.date-time.22`, `fractions.time.23`, `fractions.date-time.23`, `fractions.time.28`, `fractions.date-time.28`, `fractions.time.29`, `fractions.date-time.29`, `fractions.time.34`, `fractions.date-time.34`, `fractions.time.35`, `fractions.date-time.35`, `fractions.time.40`, `fractions.date-time.40`, `fractions.time.41`, `fractions.date-time.41`, `fractions.time.46`, `fractions.date-time.46`, `fractions.time.47`, `fractions.date-time.47`, `fractions.time.52`, `fractions.date-time.52`, `fractions.time.53`, `fractions.date-time.53`, `offsets.time.2`, `offsets.date-time.2`, `offsets.date-time-edge.3`, `offsets.date-time-edge.4`, `offsets.time.3`, `offsets.date-time.3`, `offsets.date-time-edge.5`, `offsets.date-time-edge.6`, `time-fields.offset.1`, `time-grammar.time.83` |
+| A duration is written in hours carrying its days and weeks, where Appendix E.2's canonical text carries days | this README, The formats | `duration-grammar.duration.50`, `duration-grammar.duration.63`, `duration-grammar.duration.75`, `duration-grammar.duration.88`, `duration-grammar.duration.100`, `duration-grammar.duration.113`, `duration-grammar.duration.125`, `duration-grammar.duration.153`, `duration-grammar.duration.155`, `duration-grammar.duration.157`, `duration-grammar.duration.202`, `duration-grammar.duration.248`, `duration-grammar.duration.262`, `duration-values.duration.11`, `duration-values.duration.18`, `duration-values.duration.19`, `duration-values.duration.20`, `duration-values.duration.21`, `duration-values.duration.28`, `duration-values.duration.29`, `duration-values.duration.30`, `duration-values.duration.31`, `duration-values.duration.32`, `duration-values.duration.33`, `duration-values.duration.34`, `duration-values.duration.35`, `duration-values.duration.36`, `duration-values.duration.37`, `duration-values.duration.39`, `options.duration.12`, `options.duration.13`, `options.duration.26`, `options.duration.27`, `options.duration.40`, `options.duration.41`, `options.duration.54`, `options.duration.55`, `options.duration.96`, `options.duration.97`, `options.duration.110`, `options.duration.111`, `options.duration.124`, `sampled.duration.24`, `sampled.duration.30`, `sampled.duration.34`, `sampled.duration.46`, `sampled.duration.54`, `sampled.duration.57`, `sampled.duration.68`, `sampled.duration.74` |
+
 ## Disputed cases
 
 `../disputed/` holds the cases on which a port and this suite differ, out of the suite until the
 owner rules, each stating the suite's answer and, in `dispute`, the other; `write_cases.py`'s
-`DISPUTES` table moves a case there. There are none, and so no directory: the Java module answers
-every case as stated.
+`DISPUTES` table moves a case there. There are none, and so no directory: no port disputes a
+case.
 
 ## The tools
 

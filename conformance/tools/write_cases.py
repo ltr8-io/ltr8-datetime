@@ -980,7 +980,7 @@ def options(w: Writer) -> None:
 def module_tables(w: Writer) -> None:
     w.family(
         "module-tables",
-        "The refusals the Java module's ReasonTest and SpanReasonTest state, each"
+        "Refusals first stated as one port's test tables, of which no port is the reference, each"
         " answered here by the README's rules and the standards.",
     )
     rows = [("date", "2026-0x-01"), ("date", "+2026-01-01"), ("date", "\uff12026-01-01"), ("date", "2026/01-01"),
