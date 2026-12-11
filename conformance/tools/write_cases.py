@@ -193,7 +193,7 @@ def scan_duration(u: list[int]) -> dict:
         raise Refused("END" if i == to else "DESIGNATOR", i)
     i += 1
     total, past_at, any_component, fraction = 0, -1, False, -1
-    unit = {"W": 7 * 86400 * NANOS, "D": 86400 * NANOS, "H": 3600 * NANOS, "M": 60 * NANOS, "S": NANOS}
+    unit = {"W": 7 * 86400 * NANOS, "D": 86400 * NANOS, "H": 3600 * NANOS, "M": 60 * NANOS, "S": NANOS}  # fmt: skip
 
     def add(value: int, start: int) -> None:
         nonlocal total, past_at
@@ -328,7 +328,11 @@ def standard_date(text: str) -> dict | None:
     year, month, day = map(int, m.groups())
     if not 1 <= month <= 12:
         return None
-    return {"year": year, "month": month, "day": day} if 1 <= day <= calendar.monthrange(year, month)[1] else None
+    return (
+        {"year": year, "month": month, "day": day}
+        if 1 <= day <= calendar.monthrange(year, month)[1]
+        else None
+    )
 
 
 def standard_time(text: str) -> dict | None:
@@ -427,7 +431,12 @@ def period_text(months: int) -> str:
     if months == 0:
         return "P0M"
     years, rest = divmod(abs(months), 12)
-    return ("-" if months < 0 else "") + "P" + (f"{years}Y" if years else "") + (f"{rest}M" if rest else "")
+    return (
+        ("-" if months < 0 else "")
+        + "P"
+        + (f"{years}Y" if years else "")
+        + (f"{rest}M" if rest else "")
+    )
 
 
 def written(fmt: str, v: dict) -> str:
@@ -468,7 +477,9 @@ def key(fmt: str, v: dict):
         return (local - v["offset_seconds"] * NANOS) % (86400 * NANOS)
     if fmt == "date-time":
         days = ordinal(v["year"], v["month"], v["day"])
-        seconds = days * 86400 + v["hour"] * 3600 + v["minute"] * 60 + v["second"] - v["offset_seconds"]
+        seconds = (
+            days * 86400 + v["hour"] * 3600 + v["minute"] * 60 + v["second"] - v["offset_seconds"]
+        )
         return seconds * NANOS + v["nano"]
     if fmt == "duration":
         return v["seconds"] * NANOS + v["nano"]
@@ -570,7 +581,14 @@ class Writer:
         self.families[family].cases.append(case)
         return case
 
-    def read(self, group: str, fmt: str, text: str, options: dict | None = None, octets: bytes | None = None):
+    def read(
+        self,
+        group: str,
+        fmt: str,
+        text: str,
+        options: dict | None = None,
+        octets: bytes | None = None,
+    ):
         family = self.current
         assert not options or builds(fmt, options), options
         units = list(octets) if octets is not None else lc.code_points(text)
@@ -588,7 +606,9 @@ class Writer:
                                      f" the standard {standard!r}")  # fmt: skip
                 group = f"{self.current}-{group}"
             if accepted and standard is not None and not agrees(fmt, answer, standard):
-                raise SystemExit(f"{fmt} {text!r}: the scan reads {answer}, the standard {standard}")
+                raise SystemExit(
+                    f"{fmt} {text!r}: the scan reads {answer}, the standard {standard}"
+                )
         case: dict = {"format": fmt}
         if options:
             case["options"] = options
@@ -623,7 +643,9 @@ class Writer:
 
     def refuse_options(self, group: str, fmt: str, options: dict) -> None:
         assert not builds(fmt, options), options
-        self.add(self.current, group, {"format": fmt, "options": options, "refused": {"options": True}})
+        self.add(
+            self.current, group, {"format": fmt, "options": options, "refused": {"options": True}}
+        )
 
 
 def vars_of(answer) -> object:
@@ -663,16 +685,25 @@ def apply_disputes(w: Writer) -> None:
         kept = []
         for case in family.cases:
             if case["id"] in DISPUTES:
-                w.disputed.setdefault(family.name, []).append(case | {"dispute": DISPUTES[case["id"]]})
+                w.disputed.setdefault(family.name, []).append(
+                    case | {"dispute": DISPUTES[case["id"]]}
+                )
             else:
                 kept.append(case)
         family.cases[:] = kept
 
 
 def rfc_examples(w: Writer) -> None:
-    w.family("rfc-examples", "RFC 3339 section 5.8's examples that the library reads, whole and as"
-             " their full-date and full-time.")
-    for text in ["1985-04-12T23:20:50.52Z", "1996-12-19T16:39:57-08:00", "1937-01-01T12:00:27.87+00:20"]:
+    w.family(
+        "rfc-examples",
+        "RFC 3339 section 5.8's examples that the library reads, whole and as"
+        " their full-date and full-time.",
+    )
+    for text in [
+        "1985-04-12T23:20:50.52Z",
+        "1996-12-19T16:39:57-08:00",
+        "1937-01-01T12:00:27.87+00:20",
+    ]:
         w.read("date-time", "date-time", text)
         w.read("date", "date", text[:10])
         w.read("time", "time", text[11:])
@@ -692,17 +723,23 @@ def edits(text: str, replacements: str) -> list[str]:
 
 
 def dates(w: Writer) -> None:
-    w.family("date-grammar", "A full-date with each character put to a digit, a separator, a letter,"
-             " a space and characters beyond ASCII, cut at each length, and continued.")
+    w.family(
+        "date-grammar",
+        "A full-date with each character put to a digit, a separator, a letter,"
+        " a space and characters beyond ASCII, cut at each length, and continued.",
+    )
     for text in edits("2026-01-31", "5-:/xT \u00e9\uff12\u0661"):
         w.read("date", "date", text)
     for text in ["+2026-01-31", "-2026-01-31", "20260-01-31", "2026-1-31", "2026-01-1", "26-01-31",
-                 "2026-01-31T", "2026-01-31Z", "\t2026-01-31", "2026\u201301-31", "2026-01-31\u0000"]:
+                 "2026-01-31T", "2026-01-31Z", "\t2026-01-31", "2026\u201301-31", "2026-01-31\u0000"]:  # fmt: skip
         w.read("date", "date", text)
-    w.family("date-fields", "Every month from 00 to 13 and the days about each month's end, in leap and"
-             " common years and centuries, and February and the year's ends in years 0000 to 9999.")
+    w.family(
+        "date-fields",
+        "Every month from 00 to 13 and the days about each month's end, in leap and"
+        " common years and centuries, and February and the year's ends in years 0000 to 9999.",
+    )
     for year in [1900, 2000, 2023, 2024]:
-        for month in range(0, 14):
+        for month in range(14):
             for day in [0, 1, 28, 29, 30, 31, 32] if 1 <= month <= 12 else [1]:
                 w.read("date", "date", f"{year:04d}-{month:02d}-{day:02d}")
     for year in [0, 1, 4, 100, 400, 2100, 9999]:
@@ -717,17 +754,23 @@ def dates(w: Writer) -> None:
 
 
 def times(w: Writer) -> None:
-    w.family("time-grammar", "A full-time with each character put to a digit, a separator, a letter,"
-             " a space and characters beyond ASCII, cut at each length, and continued.")
+    w.family(
+        "time-grammar",
+        "A full-time with each character put to a digit, a separator, a letter,"
+        " a space and characters beyond ASCII, cut at each length, and continued.",
+    )
     for base in ["12:34:56Z", "12:34:56.789+05:30", "12:34:56-08:00"]:
         for text in edits(base, "5:.-+Zz \u00e9\u2212"):
             w.read("time", "time", text)
     for text in ["12:34:56", "12:34:56.", "12:34:56.Z", "12:34:56.5", "12:34:56+0530", "12:34:56+05",
                  "12:34:56+05:3", "12:34:56 Z", "12:34:56UTC", "12:34:56GMT", "12:34Z", "1:02:03Z",
-                 "12:34:56.5.5Z", "12:34:56,5Z", "T12:34:56Z", "12:34:56Zz", "12:34:56+05:30Z"]:
+                 "12:34:56.5.5Z", "12:34:56,5Z", "T12:34:56Z", "12:34:56Zz", "12:34:56+05:30Z"]:  # fmt: skip
         w.read("time", "time", text)
-    w.family("time-fields", "Each field of a time at the edges of its range and past them: hour,"
-             " minute and second, and the offset's hour and minute.")
+    w.family(
+        "time-fields",
+        "Each field of a time at the edges of its range and past them: hour,"
+        " minute and second, and the offset's hour and minute.",
+    )
     for hour in [0, 9, 10, 19, 20, 23, 24, 29, 99]:
         w.read("hour", "time", f"{hour:02d}:00:00Z")
     for minute in [0, 9, 50, 59, 60, 99]:
@@ -738,18 +781,24 @@ def times(w: Writer) -> None:
         for oh in [0, 1, 12, 17, 18, 19, 23, 24, 99]:
             for om in [0, 30, 59, 60]:
                 w.read("offset", "time", f"10:15:30{sign}{oh:02d}:{om:02d}")
-    for text in ["24:60:61+24:60", "23:60:61+24:60", "23:59:61+24:60", "23:59:59+24:60", "23:59:59+23:60"]:
+    for text in ["24:60:61+24:60", "23:60:61+24:60", "23:59:61+24:60", "23:59:59+24:60", "23:59:59+23:60"]:  # fmt: skip
         w.read("first", "time", text)
-    w.family("fractions", "A time's fraction of one to nine digits, read to nanoseconds and written"
-             " in the fewest digits that state it.")
+    w.family(
+        "fractions",
+        "A time's fraction of one to nine digits, read to nanoseconds and written"
+        " in the fewest digits that state it.",
+    )
     for n in range(1, 10):
-        for digits in ["1" * n, "0" * (n - 1) + "1", "9" * n, "0" * n, "5" + "0" * (n - 1), "123456789"[:n]]:
+        for digits in ["1" * n, "0" * (n - 1) + "1", "9" * n, "0" * n, "5" + "0" * (n - 1), "123456789"[:n]]:  # fmt: skip
             w.read("time", "time", f"23:59:59.{digits}Z")
             w.read("date-time", "date-time", f"2026-12-31T23:59:59.{digits}+01:00")
-    w.family("offsets", "Offsets of every kind: Z and z, -00:00 as the unknown local offset, and the"
-             " widest RFC 3339 writes, past the eighteen hours some hosts hold.")
+    w.family(
+        "offsets",
+        "Offsets of every kind: Z and z, -00:00 as the unknown local offset, and the"
+        " widest RFC 3339 writes, past the eighteen hours some hosts hold.",
+    )
     for offset in ["Z", "z", "+00:00", "-00:00", "+00:01", "-00:01", "+05:30", "-05:30", "+14:00", "-12:00",
-                   "+18:00", "-18:00", "+18:01", "-18:01", "+20:00", "-20:00", "+23:59", "-23:59"]:
+                   "+18:00", "-18:00", "+18:01", "-18:01", "+20:00", "-20:00", "+23:59", "-23:59"]:  # fmt: skip
         w.read("time", "time", f"21:30:00{offset}")
         w.read("date-time", "date-time", f"2026-12-31T21:30:00{offset}")
         w.read("date-time-edge", "date-time", f"0000-01-01T00:00:00.5{offset}")
@@ -757,138 +806,166 @@ def times(w: Writer) -> None:
 
 
 def date_times(w: Writer) -> None:
-    w.family("date-time-grammar", "A date-time with each character put to another, its separator T, t,"
-             " a space and others, its parts cut and continued, and the order its faults are judged in.")
+    w.family(
+        "date-time-grammar",
+        "A date-time with each character put to another, its separator T, t,"
+        " a space and others, its parts cut and continued, and the order its faults are judged in.",
+    )
     for text in edits("2026-01-31T12:34:56Z", "5-:Tt .\u00e9"):
         w.read("date-time", "date-time", text)
     for sep in ["T", "t", " ", "_", "Z", "\u00a0", "TT", ""]:
         w.read("separator", "date-time", f"2026-01-31{sep}12:34:56Z")
     for text in ["2026-01-31", "2026-01-31T", "2026-01-31T12", "2026-01-31T12:34:56", "2026-01-31T12:34:56.",
-                 "2026-01-31t12:34:56z", "2026-01-31T12:34:56.123456789-23:59"]:
+                 "2026-01-31t12:34:56z", "2026-01-31T12:34:56.123456789-23:59"]:  # fmt: skip
         w.read("parts", "date-time", text)
 
 
 def first_fault(w: Writer) -> None:
-    w.family("first-fault", "Texts breaking two rules, refused for the one judged first: the form"
-             " from the left, then the fraction's length, then each field from the left.")
+    w.family(
+        "first-fault",
+        "Texts breaking two rules, refused for the one judged first: the form"
+        " from the left, then the fraction's length, then each field from the left.",
+    )
     for text in ["2026-13-32T25:61:61+24:60", "2026-02-30T24:00:00Z", "2026-13-01T24:00:00Z",
                  "2026-01-01T24:60:00Z", "2026-01-01T23:60:61Z", "2026-01-01T23:59:61+24:00",
                  "2026-01-01T23:59:59+24:61", "2026-01-01T23:59:59+23:61", "2026-13-01T00:00:00.1234567890Z",
                  "2026-13-01T00:00:00.1234567890", "2026-13-01T00:00:00", "2026-13-01X00:00:00Z",
-                 "2026-13-01T00:00:00Zx", "2026-02-29T23:59:60Z", "2026-01-01T23:59:60+24:00"]:
+                 "2026-13-01T00:00:00Zx", "2026-02-29T23:59:60Z", "2026-01-01T23:59:60+24:00"]:  # fmt: skip
         w.read("date-time", "date-time", text)
     for text in ["24:60:60Z", "23:60:60Z", "23:59:60+24:00", "25:00:00.1234567890Z", "25:00:00.1234567890",
-                 "25:00:00Zz", "99:99:99+99:99"]:
+                 "25:00:00Zz", "99:99:99+99:99"]:  # fmt: skip
         w.read("time", "time", text)
     for text in ["2026-13-32x", "2026-13-3", "2026-00-00"]:
         w.read("date", "date", text)
     for text in ["P1Y1Y", "PT1M1H1H", "PT0.1234567890M", "-P", "PT1H1H0.1234567890S", "PT99999999999999999999H1H",
-                 "P99999999999999999999DT0.0000000000S"]:
+                 "P99999999999999999999DT0.0000000000S"]:  # fmt: skip
         w.read("duration", "duration", text)
     for text in ["P1M1Y", "P99999999999Y1Y", "P99999999999Y1M1Y", "-P1D"]:
         w.read("period", "period", text)
 
 
 def durations(w: Writer) -> None:
-    w.family("duration-grammar", "A duration with each character put to a digit, a designator, a sign"
-             " or a character beyond ASCII, cut at each length, and continued.")
+    w.family(
+        "duration-grammar",
+        "A duration with each character put to a digit, a designator, a sign"
+        " or a character beyond ASCII, cut at each length, and continued.",
+    )
     for base in ["P1DT2H3M4.5S", "PT36H", "P2W", "-PT0.5S"]:
         for text in edits(base, "1WDTHMSY.-+ \u00e9"):
             w.read("duration", "duration", text)
-    w.family("duration-values", "Durations of each component and their sums, read to seconds and"
-             " nanoseconds as a signed count of seconds holds them, and written in hours.")
+    w.family(
+        "duration-values",
+        "Durations of each component and their sums, read to seconds and"
+        " nanoseconds as a signed count of seconds holds them, and written in hours.",
+    )
     for text in ["PT0S", "P0D", "-PT0S", "PT0H", "PT0M", "PT0.0S", "P0DT0H0M0S", "PT1S", "PT1M", "PT1H", "P1D",
                  "PT90M", "PT1H30M", "P0DT5400S", "PT59S", "PT60S", "PT3600S", "PT86400S", "P1DT1H1M1S",
                  "P1DT1H1M1.5S", "-P1DT1H1M1.5S", "-PT1.5S", "-PT0.000000001S", "PT0.000000001S",
                  "PT10.12S", "PT1H30S", "PT1M1S", "P9DT1H", "PT100H0.000000001S", "P365D",
                  "P10000D", "PT2562047H47M16.854775807S", "-PT2562047H47M16.854775807S", "P106751D",
                  "P106751DT23H47M16.854775807S", "-P106751DT23H47M16.854775807S", "PT9223372036.854775807S",
-                 "PT00001S", "P007D", "PT000.000S", "PT1.100S", "PT0.999999999S", "-PT0.999999999S"]:
+                 "PT00001S", "P007D", "PT000.000S", "PT1.100S", "PT0.999999999S", "-PT0.999999999S"]:  # fmt: skip
         w.read("duration", "duration", text)
 
 
 def periods(w: Writer) -> None:
-    w.family("period-grammar", "A period with each character put to a digit, a designator, a sign or"
-             " a character beyond ASCII, cut at each length, and continued.")
+    w.family(
+        "period-grammar",
+        "A period with each character put to a digit, a designator, a sign or"
+        " a character beyond ASCII, cut at each length, and continued.",
+    )
     for base in ["P1Y2M", "-P18M", "P3Y"]:
         for text in edits(base, "1YMDWT.-+ \u00e9"):
             w.read("period", "period", text)
-    w.family("period-values", "Periods of years, months and both, read to a signed number of months"
-             " and written with years carrying every twelve.")
+    w.family(
+        "period-values",
+        "Periods of years, months and both, read to a signed number of months"
+        " and written with years carrying every twelve.",
+    )
     for text in ["P0Y", "P0M", "-P0M", "P0Y0M", "P1Y", "P12M", "P1Y6M", "P18M", "P6M", "-P3M", "-P1Y6M",
                  "P2147483647M", "-P2147483648M", "P178956970Y7M", "-P178956970Y8M", "P11M", "P13M",
-                 "P0Y12M", "P001Y", "P10Y11M", "P100Y", "P1Y0M"]:
+                 "P0Y12M", "P001Y", "P10Y11M", "P100Y", "P1Y0M"]:  # fmt: skip
         w.read("period", "period", text)
 
 
 def octets(w: Writer) -> None:
-    w.family("octets", "Octets that are no UTF-8, read where a text's octets are: refused at the first"
-             " octet out of place, the index counting octets.")
+    w.family(
+        "octets",
+        "Octets that are no UTF-8, read where a text's octets are: refused at the first"
+        " octet out of place, the index counting octets.",
+    )
     cases = [("date", "2026-0", "-01"), ("date", "", "026-01-01"), ("date", "2026-01-01", ""),
              ("time", "12:3", "4:56Z"), ("time", "12:34:56", ""), ("time", "12:34:56.5", "Z"),
              ("date-time", "2026-01-01", "12:00:00Z"), ("date-time", "2026-01-01T12:00:00", ""),
-             ("duration", "P", "1D"), ("duration", "PT1", "H"), ("period", "P1", "Y"), ("period", "", "P1Y")]
+             ("duration", "P", "1D"), ("duration", "PT1", "H"), ("period", "P1", "Y"), ("period", "", "P1Y")]  # fmt: skip
     for fmt, before, after in cases:
         for bad in (b"\xff", b"\x80", b"\xc3", b"\xed\xa0\x80"):
             w.read(fmt, fmt, "", octets=before.encode() + bad + after.encode())
 
 
 def options(w: Writer) -> None:
-    w.family("options", "Each option of each format at its bound and either side, together, after a"
-             " text refused for its form, and options that admit nothing, which build no parser.")
+    w.family(
+        "options",
+        "Each option of each format at its bound and either side, together, after a"
+        " text refused for its form, and options that admit nothing, which build no parser.",
+    )
     date_opts = [{"min": "2026-01-01"}, {"exclusive_min": "2026-01-01"}, {"max": "2026-12-31"},
                  {"exclusive_max": "2026-12-31"}, {"min": "2026-01-01", "max": "2026-12-31"},
-                 {"min": "2026-06-15", "max": "2026-06-15"}, {"exclusive_min": "2025-12-31", "exclusive_max": "2027-01-01"}]
+                 {"min": "2026-06-15", "max": "2026-06-15"}, {"exclusive_min": "2025-12-31", "exclusive_max": "2027-01-01"}]  # fmt: skip
     for opts in date_opts:
         for text in ["2025-12-31", "2026-01-01", "2026-01-02", "2026-06-15", "2026-12-30", "2026-12-31",
-                     "2027-01-01", "2026-13-01"]:
+                     "2027-01-01", "2026-13-01"]:  # fmt: skip
             w.read("date", "date", text, opts)
     time_opts = [{"fraction_digits": 0}, {"fraction_digits": 3}, {"fraction_digits": 9}, {"min": "09:00:00Z"},
                  {"exclusive_min": "09:00:00Z"}, {"max": "17:00:00+01:00"}, {"exclusive_max": "17:00:00Z"},
                  {"min": "09:00:00Z", "max": "17:00:00Z", "fraction_digits": 3},
-                 {"min": "02:00:00+20:00", "max": "23:30:00Z"}]
+                 {"min": "02:00:00+20:00", "max": "23:30:00Z"}]  # fmt: skip
     for opts in time_opts:
         for text in ["08:59:59.999Z", "09:00:00Z", "09:00:00.001Z", "10:00:00+01:00", "12:00:00.5Z",
                      "12:00:00.0001Z", "16:00:00Z", "17:00:00Z", "18:00:00+01:00", "17:00:00.000000001Z",
-                     "03:30:00+20:00", "23:00:00Z", "25:00:00Z"]:
+                     "03:30:00+20:00", "23:00:00Z", "25:00:00Z"]:  # fmt: skip
             w.read("time", "time", text, opts)
     dt_opts = [{"fraction_digits": 0}, {"fraction_digits": 6}, {"min": "2026-01-01T00:00:00Z"},
                {"exclusive_min": "2026-01-01T00:00:00Z"}, {"max": "2026-01-01T00:00:00+01:00"},
                {"exclusive_max": "2026-01-01T00:00:00Z"},
-               {"min": "2025-12-31T23:00:00-01:00", "max": "2026-01-01T00:00:00.5Z", "fraction_digits": 1}]
+               {"min": "2025-12-31T23:00:00-01:00", "max": "2026-01-01T00:00:00.5Z", "fraction_digits": 1}]  # fmt: skip
     for opts in dt_opts:
         for text in ["2025-12-31T23:59:59.999999999Z", "2026-01-01T00:00:00Z", "2026-01-01T01:00:00+01:00",
                      "2025-12-31T23:00:00-01:00", "2026-01-01T00:00:00.5Z", "2026-01-01T00:00:00.000001Z",
                      "2026-01-01T00:00:00.0000001Z", "2026-01-01T19:00:00+20:00", "2026-01-01T00:00:00-00:00",
-                     "2026-02-30T00:00:00Z"]:
+                     "2026-02-30T00:00:00Z"]:  # fmt: skip
             w.read("date-time", "date-time", text, opts)
     dur_opts = [{"fraction_digits": 0}, {"fraction_digits": 3}, {"min": "PT0S"}, {"exclusive_min": "PT0S"},
                 {"max": "PT8H"}, {"exclusive_max": "PT8H"}, {"multiple_of": "PT15M"}, {"multiple_of": "PT0.001S"},
                 {"min": "-PT1H", "max": "P1D", "multiple_of": "PT1H"},
-                {"min": "PT0S", "max": "PT8H", "multiple_of": "PT15M", "fraction_digits": 0}]
+                {"min": "PT0S", "max": "PT8H", "multiple_of": "PT15M", "fraction_digits": 0}]  # fmt: skip
     for opts in dur_opts:
         for text in ["-PT1H", "-PT15M", "-PT0.001S", "PT0S", "PT0.001S", "PT0.0001S", "PT15M", "PT1H45M",
-                     "PT1H50M", "PT8H", "PT8H0.5S", "P1D", "P1W", "PT1X"]:
+                     "PT1H50M", "PT8H", "PT8H0.5S", "P1D", "P1W", "PT1X"]:  # fmt: skip
             w.read("duration", "duration", text, opts)
     per_opts = [{"min": "P0M"}, {"exclusive_min": "P0M"}, {"max": "P1Y"}, {"exclusive_max": "P1Y"},
-                {"multiple_of": "P3M"}, {"multiple_of": "P1Y"}, {"min": "-P1Y", "max": "P2Y", "multiple_of": "P6M"}]
+                {"multiple_of": "P3M"}, {"multiple_of": "P1Y"}, {"min": "-P1Y", "max": "P2Y", "multiple_of": "P6M"}]  # fmt: skip
     for opts in per_opts:
-        for text in ["-P2Y", "-P1Y", "-P3M", "P0M", "P1M", "P3M", "P6M", "P1Y", "P13M", "P2Y", "P3Y", "P1D"]:
+        for text in ["-P2Y", "-P1Y", "-P3M", "P0M", "P1M", "P3M", "P6M", "P1Y", "P13M", "P2Y", "P3Y", "P1D"]:  # fmt: skip
             w.read("period", "period", text, opts)
     bounds = {"date": ("2026-01-01", "2026-12-31"), "time": ("09:00:00Z", "17:00:00Z"),
               "date-time": ("2026-01-01T00:00:00Z", "2026-12-31T00:00:00Z"), "duration": ("PT0S", "PT8H"),
-              "period": ("P0M", "P1Y")}
+              "period": ("P0M", "P1Y")}  # fmt: skip
     for fmt, (lo, hi) in bounds.items():
         for opts in [{"min": lo, "exclusive_min": lo}, {"max": hi, "exclusive_max": hi}, {"min": hi, "max": lo},
                      {"exclusive_min": lo, "max": lo}, {"min": lo, "exclusive_max": lo},
-                     {"exclusive_min": hi, "exclusive_max": lo}]:
+                     {"exclusive_min": hi, "exclusive_max": lo}]:  # fmt: skip
             w.refuse_options(fmt, fmt, opts)
         if fmt in ("time", "date-time", "duration"):
             for digits in (-1, 10):
                 w.refuse_options(fmt, fmt, {"fraction_digits": digits})
     w.refuse_options("time", "time", {"min": "10:00:00+01:00", "max": "08:59:59Z"})
     w.refuse_options("time", "time", {"min": "22:00:00Z", "max": "23:30:00+20:00"})
-    w.refuse_options("date-time", "date-time", {"min": "2026-01-01T01:00:00+01:00", "exclusive_max": "2026-01-01T00:00:00Z"})
+    w.refuse_options(
+        "date-time",
+        "date-time",
+        {"min": "2026-01-01T01:00:00+01:00", "exclusive_max": "2026-01-01T00:00:00Z"},
+    )
     for step in ["PT0S", "-PT1S", "-PT0.000000001S", "P0D"]:
         w.refuse_options("duration", "duration", {"multiple_of": step})
     for step in ["P0M", "-P1M", "P0Y"]:
@@ -896,8 +973,11 @@ def options(w: Writer) -> None:
 
 
 def module_tables(w: Writer) -> None:
-    w.family("module-tables", "The refusals the Java module's ReasonTest and SpanReasonTest state, each"
-             " answered here by the README's rules and the standards.")
+    w.family(
+        "module-tables",
+        "The refusals the Java module's ReasonTest and SpanReasonTest state, each"
+        " answered here by the README's rules and the standards.",
+    )
     rows = [("date", "2026-0x-01"), ("date", "+2026-01-01"), ("date", "\uff12026-01-01"), ("date", "2026/01-01"),
             ("date", "20260-01-01"), ("date", "2026-01-1"), ("date", ""), ("date", "2026-01-011"),
             ("date", "2026-13-01"), ("date", "2026-00-01"), ("date", "2026-13-32x"), ("date", "2026-01-00"),
@@ -931,13 +1011,16 @@ def module_tables(w: Writer) -> None:
 
 
 def sampled(w: Writer) -> None:
-    w.family("sampled", "Valid texts of each format with one to three characters changed, removed or"
-             " added at random, seeded so that every run draws the same.")
+    w.family(
+        "sampled",
+        "Valid texts of each format with one to three characters changed, removed or"
+        " added at random, seeded so that every run draws the same.",
+    )
     rng = random.Random(3339)
     bases = {"date": ["2024-02-29", "1999-12-31", "0001-01-01"],
              "time": ["23:59:59.999999999-23:59", "00:00:00Z", "12:30:45.5+05:45"],
              "date-time": ["2024-02-29T12:30:45.123+05:30", "1985-04-12T23:20:50.52Z"],
-             "duration": ["P1DT2H3M4.5S", "-PT36H", "P2W", "PT0.25S"], "period": ["P1Y2M", "-P18M", "P3Y"]}
+             "duration": ["P1DT2H3M4.5S", "-PT36H", "P2W", "PT0.25S"], "period": ["P1Y2M", "-P18M", "P3Y"]}  # fmt: skip
     pool = "0123456789-:.TtZz+PWDHMSY \u00e9"
     for fmt, items in bases.items():
         for _ in range(80):
@@ -958,7 +1041,7 @@ def choice_leap_second(w: Writer) -> None:
     w.family("choice-leap-second")
     for text in ["1990-12-31T23:59:60Z", "1990-12-31T15:59:60-08:00", "2016-12-31T23:59:60Z",
                  "2016-12-31T23:59:60.5Z", "2026-06-30T23:59:60+00:00", "2026-01-01T00:00:60+19:00",
-                 "2026-01-01T12:34:60z"]:
+                 "2026-01-01T12:34:60z"]:  # fmt: skip
         w.read("date-time", "date-time", text)
     for text in ["23:59:60Z", "00:00:60+19:00", "23:59:60.999999999-23:59", "12:00:60Z"]:
         w.read("time", "time", text)
@@ -976,7 +1059,7 @@ def choice_fraction_length(w: Writer) -> None:
 def choice_duration_forms(w: Writer) -> None:
     w.family("choice-duration-forms")
     for text in ["P1W", "P0W", "-P1W", "P52W", "P1WT1H", "P1W1D", "P1DT", "-P1DT", "P0DT", "PT1H1S",
-                 "PT1.5S", "PT.5S", "PT1.S", "P1.5W", "-P2W"]:
+                 "PT1.5S", "PT.5S", "PT1.S", "P1.5W", "-P2W"]:  # fmt: skip
         w.read("duration", "duration", text)
 
 
@@ -984,10 +1067,10 @@ def choice_span_range(w: Writer) -> None:
     w.family("choice-span-range")
     for text in ["PT9223372036.854775808S", "-PT9223372036.854775808S", "P106752D", "-P106752D",
                  "P106751DT23H47M16.854775808S", "P106751DT24H", "PT99999999999999999999999H",
-                 "P15250W", "P15251W", "PT2562047H47M17S", "PT2562048H", "P1DT2562047H", "PT153722867M281S"]:
+                 "P15250W", "P15251W", "PT2562047H47M17S", "PT2562048H", "P1DT2562047H", "PT153722867M281S"]:  # fmt: skip
         w.read("duration", "duration", text)
     for text in ["P2147483648M", "-P2147483649M", "P178956970Y8M", "-P178956970Y9M", "P99999999999999999999Y",
-                 "P178956971Y", "P178956970Y99999999999M"]:
+                 "P178956971Y", "P178956970Y99999999999M"]:  # fmt: skip
         w.read("period", "period", text)
 
 
@@ -995,7 +1078,7 @@ def choice_writing(w: Writer) -> None:
     w.family("choice-writing")
     for v in [{"year": 2026, "month": 1, "day": 31}, {"year": 0, "month": 1, "day": 1},
               {"year": 9999, "month": 12, "day": 31}, {"year": 10000, "month": 1, "day": 1},
-              {"year": -1, "month": 12, "day": 31}, {"year": 1, "month": 2, "day": 3}]:
+              {"year": -1, "month": 12, "day": 31}, {"year": 1, "month": 2, "day": 3}]:  # fmt: skip
         w.value("date", "date", v)
     times = [{"hour": 10, "minute": 15, "second": 30, "nano": 250000000, "offset_seconds": 19800},
              {"hour": 0, "minute": 0, "second": 0, "nano": 0, "offset_seconds": 0},
@@ -1003,23 +1086,26 @@ def choice_writing(w: Writer) -> None:
              {"hour": 12, "minute": 0, "second": 0, "nano": 1, "offset_seconds": 64800},
              {"hour": 12, "minute": 0, "second": 0, "nano": 500, "offset_seconds": -60},
              {"hour": 12, "minute": 0, "second": 0, "nano": 0, "offset_seconds": 30},
-             {"hour": 12, "minute": 0, "second": 0, "nano": 0, "offset_seconds": -3601}]
+             {"hour": 12, "minute": 0, "second": 0, "nano": 0, "offset_seconds": -3601}]  # fmt: skip
     times = [t | {"unknown_offset": False} for t in times]
     for v in times:
         w.value("time", "time", v)
-    for date in [{"year": 2026, "month": 1, "day": 31}, {"year": 10000, "month": 1, "day": 1},
-                 {"year": -5, "month": 1, "day": 1}]:
+    for date in [
+        {"year": 2026, "month": 1, "day": 31},
+        {"year": 10000, "month": 1, "day": 1},
+        {"year": -5, "month": 1, "day": 1},
+    ]:
         for time in times[:2] + times[-2:]:
             w.value("date-time", "date-time", date | time)
     for seconds, nano in [(0, 0), (5400, 0), (21 * 86400, 0), (9 * 86400 + 3600, 0), (3630, 0), (61, 0),
                           (-3600, 0), (0, 500000000), (-2, 500000000), (0, 1), (-1, 999999990),
                           (10, 120000000), (360000, 1), (9223372036, 854775807), (-9223372037, 145224193),
-                          (9223372036, 854775808), (-9223372037, 145224192), (10**12, 0), (-(10**12), 0)]:
+                          (9223372036, 854775808), (-9223372037, 145224192), (10**12, 0), (-(10**12), 0)]:  # fmt: skip
         w.value("duration", "duration", {"seconds": seconds, "nano": nano})
     # A period's value is its count of months: None keeps retired an id whose case spelled a count of months
     # another holds, or days, which a period has none of.
     for months in [0, 12, None, 18, None, 6, -3, -18, INT_MAX, INT_MIN, None, INT_MAX + 1, INT_MIN - 1, None, None,
-                   None]:
+                   None]:  # fmt: skip
         if months is None:
             w.retire("period")
         else:

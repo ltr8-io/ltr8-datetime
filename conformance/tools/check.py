@@ -32,12 +32,12 @@ CLOCK = {"hour": lc.an_int(0, 23), "minute": lc.an_int(0, 59), "second": lc.an_i
          "nano": lc.an_int(0, 999_999_999)}  # fmt: skip
 TIME = CLOCK | {"offset_seconds": lc.an_int(-86340, 86340), "unknown_offset": lc.a_bool}
 DURATION = {"seconds": ANY, "nano": lc.an_int(0, 999_999_999)}
-DATE_TIME_REASONS = {reason: True for reason in (
-    "DIGIT", "SEPARATOR", "OFFSET", "END", "TRAILING", "FRACTION_LENGTH", "MONTH", "DAY", "HOUR", "MINUTE",
-    "SECOND", "LEAP_SECOND", "OFFSET_HOUR", "OFFSET_MINUTE")}  # fmt: skip
-SPAN_REASONS = {reason: True for reason in (
-    "DIGIT", "DESIGNATOR", "COMPONENT", "ORDER", "END", "TRAILING", "EMPTY", "FRACTION_LENGTH", "MAGNITUDE",
-    "MONTHS_RANGE")}  # fmt: skip
+DATE_TIME_REASONS = dict.fromkeys((
+    "DIGIT", "SEPARATOR", "OFFSET", "END", "TRAILING", "FRACTION_LENGTH", "MONTH", "DAY", "HOUR",
+    "MINUTE", "SECOND", "LEAP_SECOND", "OFFSET_HOUR", "OFFSET_MINUTE"), True)  # fmt: skip
+SPAN_REASONS = dict.fromkeys((
+    "DIGIT", "DESIGNATOR", "COMPONENT", "ORDER", "END", "TRAILING", "EMPTY", "FRACTION_LENGTH",
+    "MAGNITUDE", "MONTHS_RANGE"), True)  # fmt: skip
 
 
 def reader(name: str, options: dict, reasons: dict, writes: tuple, value: dict) -> lc.Format:
@@ -54,8 +54,13 @@ SPEC = lc.Spec(
         for f in [
             reader("date", BOUNDS, DATE_TIME_REASONS, ("YEAR",), DATE),
             reader("time", BOUNDS | FRACTION, DATE_TIME_REASONS, ("OFFSET_SECONDS",), TIME),
-            reader("date-time", BOUNDS | FRACTION, DATE_TIME_REASONS, ("YEAR", "OFFSET_SECONDS"),
-                   DATE | TIME),
+            reader(
+                "date-time",
+                BOUNDS | FRACTION,
+                DATE_TIME_REASONS,
+                ("YEAR", "OFFSET_SECONDS"),
+                DATE | TIME,
+            ),
             reader("duration", BOUNDS | FRACTION | STEP, SPAN_REASONS, (), DURATION),
             reader("period", BOUNDS | STEP, SPAN_REASONS, (), {"months": ANY}),
         ]
