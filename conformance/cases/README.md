@@ -79,13 +79,17 @@ A case is a JSON object with these keys, in this order:
   - with none of the three, `refused`, holding `options`: the options build no parser.
 - `refused`: an object with exactly one of these, in this order:
   - `reason`, a string, one of the format's reasons in this README, and `index`, an integer of
-    zero or more, which is absent exactly where this README says the reason names no position.
-    The port refuses the text with its syntax refusal, of that reason, at that index.
-  - `constraint`, a string, the name of the option the value read breaks, as `options` names it.
-    The text is of the format, and the port refuses its value with its constraint refusal, naming
-    that option.
+    zero or more. With `input` or `octets`, the port refuses the text with its syntax refusal, of
+    that reason, at that index, and `index` is absent exactly where this README says the reason
+    names no position. With `value`, the port's writer refuses the value with its refusal of that
+    reason, and `index` is absent: a value has no position.
+  - `constraint`, a string, the name of the option the value read breaks, as `options` names it,
+    or of a rule this README lists for the format: one its parser holds every value to, which no
+    option sets. The text is of the format, and the port refuses its value with its constraint
+    refusal, naming that option or rule.
   - `options`, the value `true`: building a parser with the case's options is refused.
-- `accepted`: the value read, in the shape this README gives the format.
+- `accepted`: the value read, in the shape this README gives the format. A format that asks only
+  whether a text is of it reads no value, and its `accepted` is `true`.
 - `written`: a text value, the text the format writes for the value: the value read, for a case
   with `input` or `octets`, or `value`.
 
@@ -128,18 +132,22 @@ the larger text. It holds each to the case:
 
 - **Refused, with a reason.** The raising read raises the port's syntax refusal for the format,
   whose reason is the case's and whose index is the case's, or has none where the case states
-  none. Every other entry point refuses.
+  none. Every other entry point refuses. A port that gives the format no raising read, only a
+  boolean or an optional, is held to the verdict alone: the reason, which this README then names
+  itself, and the index are checked only where this README says how the port answers them.
 - **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming
-  the case's option. Every other entry point refuses.
+  the case's option or rule. Every other entry point refuses.
 - **Refused, the options.** Building the parser with the case's options is refused.
 - **Accepted.** Every entry point accepts, and the value read equals `accepted` as this README says
   for the format. Where the case holds `written`, the port's writer for the format, given the value
   read, writes exactly that text.
 - **A value.** The reader makes the port's value from `value`, as this README says, and writes it:
-  the text is exactly `written`, or the writer refuses, as `refused` says.
+  the text is exactly `written`, or the writer refuses with the reason `refused` names.
 
 Raising anything else, a refusal of another type or reason, or any abnormal end, fails the case.
-A case passes when all of this holds.
+A case passes when all of this holds. Where this README allows a port another answer, a rule that
+names the port's entry in the hub's `docs/differences.md` and allows that and nothing wider, a
+reader holds the port to the rule.
 
 ## Families
 
@@ -185,7 +193,7 @@ no fault.
 
 ## The formats
 
-Five formats read a text, and five write a value the host holds.
+Five formats, each of which reads a text and writes a value.
 
 | Format | Reads | Standard | `accepted` holds |
 |---|---|---|---|
@@ -195,7 +203,7 @@ Five formats read a text, and five write a value the host holds.
 | `duration` | `-`?`P`, a week alone, or a day and a time part | XML Schema 1.1 Part 2 section 3.4.27 `dayTimeDuration`, RFC 3339 Appendix A `dur-week` | `seconds`, `nano` |
 | `period` | `-`?`P`, years and months | XML Schema 1.1 Part 2 section 3.4.26 `yearMonthDuration` | `months` |
 
-A read format's case holds `input` or `octets`, and every accepted case holds `written`.
+A case reading a text holds `input` or `octets`, and every accepted case holds `written`.
 
 - **A value read** is the fields the library's value function receives, each an integer but
   `unknown_offset`, a boolean. `nano` is the fraction in nanoseconds, its digits padded to nine.
@@ -220,19 +228,19 @@ A read format's case holds `input` or `octets`, and every accepted case holds `w
   `PT0S`; a period in years and months, years carrying every twelve months, zero `P0M`. No standard
   fixes one text of a value; this is the library's, and the `choice-writing` family states it.
 
-The writing formats, `date-text`, `time-text`, `date-time-text`, `duration-text` and
-`period-text`, hold a `value`, which the reader turns into its host's value and writes as text.
-Their values are the host's fields: a date's `year` of any sign; a time's `offset_seconds` within
-`±18:00`, possibly with seconds; a duration's `seconds` and `nano`; a period's `years`, `months`
-and `days`, each of any sign. Each answers `written`, or a refusal with a reason and no index:
+A case holding a `value` asks the format's writer to write it: the reader makes its host's value
+from the fields and writes it as text. A value has the fields of a value read, and may hold what
+no read gives, where a host's value is wider than the form: a date's `year` of any sign, a time's
+`offset_seconds` with seconds, a duration past 2^63 - 1 nanoseconds, a period's `months` outside
+an `int`. `unknown_offset` is false in every value written, and `offset_seconds` within `±18:00`.
+Each answers `written`, or a writer's refusal with a reason and, as for every value, no index:
 
 | Reason | Of | What is wrong |
 |---|---|---|
-| `YEAR` | `date-text`, `date-time-text` | a year outside `0000` to `9999`, which the form cannot write |
-| `OFFSET_SECONDS` | `time-text`, `date-time-text` | an offset of whole minutes and some seconds, which the form cannot write; judged after `YEAR` |
-| `MAGNITUDE` | `duration-text` | a magnitude past 2^63 - 1 nanoseconds, which no duration read has |
-| `DAYS` | `period-text` | days, which a period of months cannot write |
-| `MONTHS_RANGE` | `period-text` | a number of months outside an `int`, which no period read has; judged after `DAYS` |
+| `YEAR` | `date`, `date-time` | a year outside `0000` to `9999`, which the form cannot write |
+| `OFFSET_SECONDS` | `time`, `date-time` | an offset of whole minutes and some seconds, which the form cannot write; judged after `YEAR` |
+| `MAGNITUDE` | `duration` | a magnitude past 2^63 - 1 nanoseconds, which no duration read has |
+| `MONTHS_RANGE` | `period` | a number of months outside an `int`, which no period read has |
 
 ## The reasons a text is refused for
 
@@ -312,7 +320,7 @@ answers are this README's.
 | [`choice-fraction-length`](choice-fraction-length.json) | 22 | Fractions of ten digits or more, refused | the module README |
 | [`choice-leap-second`](choice-leap-second.json) | 11 | Second 60, refused | the module README and the owner's ruling |
 | [`choice-span-range`](choice-span-range.json) | 20 | A duration past 2^63 - 1 ns and a period past an `int` of months, refused | the `Durations` and `Periods` Javadoc and README |
-| [`choice-writing`](choice-writing.json) | 60 | Host values written as text, and the values the form cannot write | the module README's table of `text` |
+| [`choice-writing`](choice-writing.json) | 54 | Values written as text, and the values the form cannot write | the module README's table of `text` |
 | [`date-fields`](date-fields.json) | 428 | Every month 00 to 13 and the days about each month's end, leap and common years, centuries, years 0000 to 9999 | RFC 3339 sections 5.6 and 5.7 |
 | [`date-grammar`](date-grammar.json) | 122 | Each character of a date put to another, the date cut and continued | section 5.6 |
 | [`date-time-grammar`](date-time-grammar.json) | 192 | Each character of a date-time put to another, its separator, its parts | section 5.6 and its note |
@@ -330,7 +338,7 @@ answers are this README's.
 | [`sampled`](sampled.json) | 399 | Valid texts with one to three characters changed, removed or added, seeded | as each case's format |
 | [`time-fields`](time-fields.json) | 99 | Each field of a time and its offset at the edges of its range and past them | section 5.6 |
 | [`time-grammar`](time-grammar.json) | 461 | Each character of a time put to another, the time cut and continued | section 5.6 |
-| Total | 3,311 | | |
+| Total | 3,305 | | |
 
 Every verdict and every value read is computed twice: by `../tools/write_cases.py`'s own scan,
 written from this README, and by regular expressions written from RFC 3339 section 5.6's ABNF and
