@@ -443,25 +443,17 @@ def written(fmt: str, v: dict) -> str:
 
 
 def write_value(fmt: str, v: dict):
-    """What a ``*-text`` format writes for a value the host holds: ``("written", text)`` or
-    ``("refused", reason)``."""
-    if fmt in ("date-text", "date-time-text") and not 0 <= v["year"] <= 9999:
+    """What a format writes for a value that may be wider than a read gives: ``("written", text)``
+    or ``("refused", reason)``."""
+    if fmt in ("date", "date-time") and not 0 <= v["year"] <= 9999:
         return ("refused", "YEAR")
-    if fmt in ("time-text", "date-time-text") and v["offset_seconds"] % 60:
+    if fmt in ("time", "date-time") and v["offset_seconds"] % 60:
         return ("refused", "OFFSET_SECONDS")
-    if fmt == "duration-text":
-        total = v["seconds"] * NANOS + v["nano"]
-        if abs(total) > LONGEST_NANOS:
-            return ("refused", "MAGNITUDE")
-        return ("written", duration_text(v["seconds"], v["nano"]))
-    if fmt == "period-text":
-        if v["days"]:
-            return ("refused", "DAYS")
-        months = v["years"] * 12 + v["months"]
-        if not INT_MIN <= months <= INT_MAX:
-            return ("refused", "MONTHS_RANGE")
-        return ("written", period_text(months))
-    return ("written", written(fmt[: -len("-text")], v))
+    if fmt == "duration" and abs(v["seconds"] * NANOS + v["nano"]) > LONGEST_NANOS:
+        return ("refused", "MAGNITUDE")
+    if fmt == "period" and not INT_MIN <= v["months"] <= INT_MAX:
+        return ("refused", "MONTHS_RANGE")
+    return ("written", written(fmt, v))
 
 
 # Options
@@ -543,7 +535,7 @@ CHOICES = {
     " section 3.4.27 differ from the library, answered as its Durations states.",
     "choice-span-range": "Spans past the library's range, a duration past 2^63 - 1 nanoseconds and a"
     " period past an int of months, refused though both standards admit them.",
-    "choice-writing": "Values of each host type written as text, in the library's own form: the fewest"
+    "choice-writing": "Values of each format written as text, in the library's own form: the fewest"
     " fraction digits, Z for a zero offset, hours carrying days, years carrying months.",
 }
 
@@ -623,6 +615,11 @@ class Writer:
         else:
             case["refused"] = {"reason": answer[1]}
         return self.add(self.current, group, case)
+
+    def retire(self, group: str) -> None:
+        """Takes the next id of the group without a case: an id taken out is never given again."""
+        k = f"{self.current}.{group}"
+        self.counters[k] = self.counters.get(k, 0) + 1
 
     def refuse_options(self, group: str, fmt: str, options: dict) -> None:
         assert not builds(fmt, options), options
@@ -999,7 +996,7 @@ def choice_writing(w: Writer) -> None:
     for v in [{"year": 2026, "month": 1, "day": 31}, {"year": 0, "month": 1, "day": 1},
               {"year": 9999, "month": 12, "day": 31}, {"year": 10000, "month": 1, "day": 1},
               {"year": -1, "month": 12, "day": 31}, {"year": 1, "month": 2, "day": 3}]:
-        w.value("date", "date-text", v)
+        w.value("date", "date", v)
     times = [{"hour": 10, "minute": 15, "second": 30, "nano": 250000000, "offset_seconds": 19800},
              {"hour": 0, "minute": 0, "second": 0, "nano": 0, "offset_seconds": 0},
              {"hour": 23, "minute": 59, "second": 59, "nano": 999999999, "offset_seconds": -64800},
@@ -1007,21 +1004,26 @@ def choice_writing(w: Writer) -> None:
              {"hour": 12, "minute": 0, "second": 0, "nano": 500, "offset_seconds": -60},
              {"hour": 12, "minute": 0, "second": 0, "nano": 0, "offset_seconds": 30},
              {"hour": 12, "minute": 0, "second": 0, "nano": 0, "offset_seconds": -3601}]
+    times = [t | {"unknown_offset": False} for t in times]
     for v in times:
-        w.value("time", "time-text", v)
+        w.value("time", "time", v)
     for date in [{"year": 2026, "month": 1, "day": 31}, {"year": 10000, "month": 1, "day": 1},
                  {"year": -5, "month": 1, "day": 1}]:
         for time in times[:2] + times[-2:]:
-            w.value("date-time", "date-time-text", date | time)
+            w.value("date-time", "date-time", date | time)
     for seconds, nano in [(0, 0), (5400, 0), (21 * 86400, 0), (9 * 86400 + 3600, 0), (3630, 0), (61, 0),
                           (-3600, 0), (0, 500000000), (-2, 500000000), (0, 1), (-1, 999999990),
                           (10, 120000000), (360000, 1), (9223372036, 854775807), (-9223372037, 145224193),
                           (9223372036, 854775808), (-9223372037, 145224192), (10**12, 0), (-(10**12), 0)]:
-        w.value("duration", "duration-text", {"seconds": seconds, "nano": nano})
-    for years, months, days in [(0, 0, 0), (1, 0, 0), (0, 12, 0), (0, 18, 0), (2, -6, 0), (0, 6, 0), (0, -3, 0),
-                                (-1, -6, 0), (0, INT_MAX, 0), (0, INT_MIN, 0), (178956970, 7, 0),
-                                (178956970, 8, 0), (-178956970, -9, 0), (0, 0, 3), (1, 1, 1), (0, 0, -1)]:
-        w.value("period", "period-text", {"years": years, "months": months, "days": days})
+        w.value("duration", "duration", {"seconds": seconds, "nano": nano})
+    # A period's value is its count of months: None keeps retired an id whose case spelled a count of months
+    # another holds, or days, which a period has none of.
+    for months in [0, 12, None, 18, None, 6, -3, -18, INT_MAX, INT_MIN, None, INT_MAX + 1, INT_MIN - 1, None, None,
+                   None]:
+        if months is None:
+            w.retire("period")
+        else:
+            w.value("period", "period", {"months": months})
 
 
 if __name__ == "__main__":

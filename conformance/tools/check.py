@@ -25,12 +25,12 @@ ANY = lc.an_int(-lc.LARGEST)
 BOUNDS = {name: lc.a_string() for name in ("min", "exclusive_min", "max", "exclusive_max")}
 FRACTION = {"fraction_digits": ANY}
 STEP = {"multiple_of": lc.a_string()}
-DATE = {"year": lc.an_int(0, 9999), "month": lc.an_int(1, 12), "day": lc.an_int(1, 31)}
+# A value written may be wider than a read gives (a year of any sign, an offset with seconds), and
+# the writer refuses what its form cannot write; so a value's shape admits both.
+DATE = {"year": ANY, "month": lc.an_int(1, 12), "day": lc.an_int(1, 31)}
 CLOCK = {"hour": lc.an_int(0, 23), "minute": lc.an_int(0, 59), "second": lc.an_int(0, 59),
          "nano": lc.an_int(0, 999_999_999)}  # fmt: skip
 TIME = CLOCK | {"offset_seconds": lc.an_int(-86340, 86340), "unknown_offset": lc.a_bool}
-HOST_DATE = {"year": ANY, "month": lc.an_int(1, 12), "day": lc.an_int(1, 31)}
-HOST_TIME = CLOCK | {"offset_seconds": lc.an_int(-64800, 64800)}
 DURATION = {"seconds": ANY, "nano": lc.an_int(0, 999_999_999)}
 DATE_TIME_REASONS = {reason: True for reason in (
     "DIGIT", "SEPARATOR", "OFFSET", "END", "TRAILING", "FRACTION_LENGTH", "MONTH", "DAY", "HOUR", "MINUTE",
@@ -40,30 +40,24 @@ SPAN_REASONS = {reason: True for reason in (
     "MONTHS_RANGE")}  # fmt: skip
 
 
-def reader(name: str, options: dict, reasons: dict, value: dict) -> lc.Format:
-    return lc.Format(name, octets=True, written=True, options=options, reasons=reasons,
-                     constraints=frozenset(options), value=lc.an_object(value), options_refused=True)  # fmt: skip
-
-
-def writer(name: str, reasons: tuple[str, ...], value: dict) -> lc.Format:
-    return lc.Format(name, reads=False, writes=True, reasons=dict.fromkeys(reasons, False),
-                     value=lc.an_object(value))  # fmt: skip
+def reader(name: str, options: dict, reasons: dict, writes: tuple, value: dict) -> lc.Format:
+    """A format that reads a text and writes a value; ``writes`` are the reasons a writer alone
+    gives."""
+    return lc.Format(name, writes=True, octets=True, written=True, options=options,
+                     reasons=reasons | dict.fromkeys(writes, False), constraints=frozenset(options),
+                     value=lc.an_object(value), options_refused=True)  # fmt: skip
 
 
 SPEC = lc.Spec(
     {
         f.name: f
         for f in [
-            reader("date", BOUNDS, DATE_TIME_REASONS, DATE),
-            reader("time", BOUNDS | FRACTION, DATE_TIME_REASONS, TIME),
-            reader("date-time", BOUNDS | FRACTION, DATE_TIME_REASONS, DATE | TIME),
-            reader("duration", BOUNDS | FRACTION | STEP, SPAN_REASONS, DURATION),
-            reader("period", BOUNDS | STEP, SPAN_REASONS, {"months": lc.an_int(-(2**31), 2**31 - 1)}),
-            writer("date-text", ("YEAR",), HOST_DATE),
-            writer("time-text", ("OFFSET_SECONDS",), HOST_TIME),
-            writer("date-time-text", ("YEAR", "OFFSET_SECONDS"), HOST_DATE | HOST_TIME),
-            writer("duration-text", ("MAGNITUDE",), DURATION),
-            writer("period-text", ("DAYS", "MONTHS_RANGE"), {"years": ANY, "months": ANY, "days": ANY}),
+            reader("date", BOUNDS, DATE_TIME_REASONS, ("YEAR",), DATE),
+            reader("time", BOUNDS | FRACTION, DATE_TIME_REASONS, ("OFFSET_SECONDS",), TIME),
+            reader("date-time", BOUNDS | FRACTION, DATE_TIME_REASONS, ("YEAR", "OFFSET_SECONDS"),
+                   DATE | TIME),
+            reader("duration", BOUNDS | FRACTION | STEP, SPAN_REASONS, (), DURATION),
+            reader("period", BOUNDS | STEP, SPAN_REASONS, (), {"months": ANY}),
         ]
     }
 )
