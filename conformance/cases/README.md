@@ -25,7 +25,9 @@ a suite whose files hold no case.
 A file is ASCII alone: every byte is a printable ASCII character (0x20 to 0x7E) or a line feed
 (0x0A), and there is no byte order mark. It is strict JSON (RFC 8259): no object holds a key
 twice, no number is `NaN` or `Infinity`, and nothing follows the object but its final line feed.
-`null` appears nowhere.
+`null` appears nowhere. A reader's JSON parser may keep the last of a repeated key, so a reader is
+not asked to catch one: the hub's own checker does, and a port reads a pinned commit that passed
+it.
 
 A file is one JSON object with exactly these keys:
 
@@ -64,8 +66,8 @@ A case is a JSON object with these keys, in this order:
 - `format`: a string, the question asked: one of the formats this README's table lists. A format
   reads a text to a value, writes a value as text, or both.
 - `options`: absent, or an object of the options the question is asked under, each named and
-  valued as this README's table of options says for the format. Absent, the question is asked of
-  the port's parser with no option set; an option the object does not name is unset.
+  valued as this README's table of options says for the format. An option the object does not
+  name is unset. Which reads the question is asked of follows from it (Judging a case).
 - At most one of:
   - `input`: a text value (below), read by the format.
   - `octets`: a string of lower-case base16 digits, the octets read by a format this README says
@@ -106,8 +108,7 @@ A text value is a sequence of Unicode code points, written in one of two ways:
 
 "Exactly when" holds both ways: an array that holds no lone surrogate, the empty array among them,
 is a fault, and so is a string that holds a lone surrogate. A port whose string type cannot hold a
-lone surrogate skips each case whose input or written text is an array, and reports how many it
-skipped. No other case may be skipped.
+lone surrogate declares that it lacks the capability `lone_surrogates` (below).
 
 ## Indexes and lengths
 
@@ -120,15 +121,18 @@ JavaScript or octets in Go and Rust, converts it before comparing. The conversio
 index stands before a character or at the end, never inside one.
 
 A length a format judges a text by, a whole number of quanta or a maximum, counts code points too,
-unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees.
+unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees. A
+length an option states is another: it counts the value's own unit, which this README names for
+the option, and not the text's.
 
 ## Judging a case
 
-A reader builds the port's parser for the format with the case's options, or takes the one with no
-option set, and asks the question through every entry point the port gives the format: the read
-that refuses by raising, each read that answers without raising (an optional, a boolean), and a
-read of a range of a larger text where the port has one, the index then counted from the start of
-the larger text. It holds each to the case:
+A case with no `options` is asked of every read the port has for the format: its plain reads and a
+parser made with no option. A case with `options` is asked of the parser made with them alone. Of
+each, the reader asks the question through every entry point it gives the format: the read that
+refuses by raising, each read that answers without raising (an optional, a boolean), and a read of
+a range of a larger text where the port has one, the index then counted from the start of the
+larger text. It holds each to the case:
 
 - **Refused, with a reason.** The raising read raises the port's syntax refusal for the format,
   whose reason is the case's and whose index is the case's, or has none where the case states
@@ -137,7 +141,9 @@ the larger text. It holds each to the case:
   itself, and the index are checked only where this README says how the port answers them.
 - **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming
   the case's option or rule. Every other entry point refuses.
-- **Refused, the options.** Building the parser with the case's options is refused.
+- **Refused, the options.** Building the parser with the case's options is refused. This is a
+  verdict alone: a case never states why options admit nothing, and the names a port gives to why
+  are its own, in its language's idiom.
 - **Accepted.** Every entry point accepts, and the value read equals `accepted` as this README says
   for the format. Where the case holds `written`, the port's writer for the format, given the value
   read, writes exactly that text.
@@ -148,6 +154,23 @@ Raising anything else, a refusal of another type or reason, or any abnormal end,
 A case passes when all of this holds. Where this README allows a port another answer, a rule that
 names the port's entry in the hub's `docs/differences.md` and allows that and nothing wider, a
 reader holds the port to the rule.
+
+## Capabilities
+
+A capability is a question some cases ask that a port may be unable to ask. A case's content marks
+each capability it asks, and there are three kinds:
+
+- `octets`: a case holding `octets`. Reading octets is optional for a port.
+- `lone_surrogates`: a case whose `input` or `written` is an array of code points.
+- a writer's reason, named as the reason is: a `value` case refused for that reason. A port whose
+  value cannot hold what the writer refuses for that reason lacks it.
+
+The hub's README lists each capability a case of its suite marks, under the heading
+`## The capabilities`, in a table of one row a capability: its name in backquotes, then the number
+of cases it marks. A port declares each capability it lacks, and the hub's `docs/differences.md`
+states each port's declarations. A reader is given its port's declarations. It skips exactly the
+cases a declaration marks, and judges every other. A declaration that marks no case of the suite
+fails the reader, and so does a skip that no declaration marks. No other case is skipped.
 
 ## Families
 
@@ -185,10 +208,10 @@ its own choice; it judges every other file.
 ## What a reader reports
 
 A reader reports how many files it read, how many cases it ran, how many passed, how many it
-skipped by the rule for lone surrogates, each fault with its file, and, for each case that failed,
-its id and what differed: the expected and the actual verdict, reason, index, constraint, value or
-text, and the entry point that answered so. It passes only when no case failed and the suite held
-no fault.
+skipped for each capability its port declares, each fault with its file, and, for each case that
+failed, its id and what differed: the expected and the actual verdict, reason, index, constraint,
+value or text, and the entry point that answered so. It passes only when no case failed and the
+suite held no fault.
 <!-- common: end -->
 
 ## The formats
@@ -198,22 +221,25 @@ Five formats, each of which reads a text and writes a value.
 | Format | Reads | Standard | `accepted` holds |
 |---|---|---|---|
 | `date` | `YYYY-MM-DD` | RFC 3339 section 5.6 `full-date` | `year`, `month`, `day` |
-| `time` | `HH:MM:SS`, a fraction, an offset | section 5.6 `full-time` | `hour`, `minute`, `second`, `nano`, `offset_seconds`, `unknown_offset` |
+| `time` | `HH:MM:SS`, a fraction, an offset | section 5.6 `full-time` | `hour`, `minute`, `second`, `nanosecond`, `offset_minutes`, `unknown_offset` |
 | `date-time` | a date, `T` or `t`, a time | section 5.6 `date-time` | the fields of both |
-| `duration` | `-`?`P`, a week alone, or a day and a time part | XML Schema 1.1 Part 2 section 3.4.27 `dayTimeDuration`, RFC 3339 Appendix A `dur-week` | `seconds`, `nano` |
+| `duration` | `-`?`P`, a week alone, or a day and a time part | XML Schema 1.1 Part 2 section 3.4.27 `dayTimeDuration`, RFC 3339 Appendix A `dur-week` | `nanoseconds` |
 | `period` | `-`?`P`, years and months | XML Schema 1.1 Part 2 section 3.4.26 `yearMonthDuration` | `months` |
 
 A case reading a text holds `input` or `octets`, and every accepted case holds `written`.
 
 - **A value read** is the fields the library's value function receives, each an integer but
-  `unknown_offset`, a boolean. `nano` is the fraction in nanoseconds, its digits padded to nine.
-  `offset_seconds` is the offset as written, east positive, to `±23:59`: `Z`, `z` and `+00:00` are
-  `0`, and `-00:00`, RFC 3339 section 4.3's unknown local offset, is `0` with `unknown_offset` true,
-  which is false for every other offset. A port whose own value cannot hold an offset past
-  `±18:00` (Java's `ZoneOffset`) reads it as the same instant at UTC; the fields are still as
-  written. A duration is a signed count of seconds and a `nano` from 0 to 999999999 added to it, as
-  a floor division gives them: `-PT1.5S` is `seconds` -2 and `nano` 500000000. A period is a signed
-  count of months, a year twelve.
+  `unknown_offset`, a boolean, and `nanoseconds`, a string. `nanosecond` is the fraction in
+  nanoseconds, its digits padded to nine. `offset_minutes` is the offset as written, in minutes as
+  RFC 3339 writes it, east positive, to `±23:59` (1439): `Z`, `z` and `+00:00` are `0`, and
+  `-00:00`, RFC 3339 section 4.3's unknown local offset, is `0` with `unknown_offset` true, which
+  is false for every other offset. A duration is one signed count of nanoseconds, `nanoseconds`,
+  in decimal digits with `-` before a negative count, no leading zero, and `0` for zero: `-PT1.5S`
+  is `"-1500000000"`. A period is a signed count of months, a year twelve.
+- **An offset past `±18:00`** is read by a port whose value cannot hold it as
+  [`docs/differences.md`](../../docs/differences.md) allows under *An offset past ±18:00*, and in
+  no other way: the fields its value function receives, and the text it writes from them, are as
+  stated.
 - **A text** is ASCII digits and the format's letters and separators: a character beyond ASCII,
   a full-width digit among them, is refused where it stands. `T`, `t`, `Z` and `z` are read in
   either case, as RFC 3339 section 5.6's note allows; a duration's and a period's letters are upper
@@ -221,26 +247,34 @@ A case reading a text holds `input` or `octets`, and every accepted case holds `
 - **Octets** are read where a text's UTF-8 is. `octets` cases are octets that are no UTF-8, refused
   at the first octet out of place, the index counting octets; an octet beyond ASCII is out of place
   wherever it stands.
-- **`written`** is what the library writes from the fields read: the date and time fields in two
-  digits, the year in four, a fraction in the fewest digits that state it and none for zero, `Z`
-  for a known zero offset and `-00:00` for the unknown one; a duration in hours, minutes and
-  seconds, hours carrying every day and week (`P3W` is `PT504H`), zero components left out, zero
-  `PT0S`; a period in years and months, years carrying every twelve months, zero `P0M`. No standard
-  fixes one text of a value; this is the library's, and the `choice-writing` family states it.
+- **`written`**, in a case reading a text, is the text the library writes from the fields read; in
+  a `value` case, the text it writes of the host's value the reader makes from the fields (below).
+  The date and time fields are in two digits, the year in four, a fraction in the fewest digits
+  that state it and none for zero, `Z` for a known zero offset and `-00:00` for the unknown one; a
+  duration in hours, minutes and seconds, hours carrying every day and week (`P3W` is `PT504H`),
+  zero components left out, zero `PT0S`; a period in years and months, years carrying every twelve
+  months, zero `P0M`, XML Schema 1.1 Part 2 Appendix E.2's canonical text
+  (`duYearMonthCanonicalFragmentMap`). A duration's text is the library's choice: Appendix E.2's
+  `duDayTimeCanonicalFragmentMap` states a canonical text that carries days (`P21D`), and the
+  library writes hours carrying them, because an hour is no unit a consumer reads as nominal. A
+  calendar-aware consumer adds a `D` as a wall-clock day, so that `P21D` across a change of
+  daylight saving time is not 504 hours there. Either way a value has one text. The
+  `choice-writing` family states the library's.
 
 A case holding a `value` asks the format's writer to write it: the reader makes its host's value
 from the fields and writes it as text. A value has the fields of a value read, and may hold what
-no read gives, where a host's value is wider than the form: a date's `year` of any sign, a time's
-`offset_seconds` with seconds, a duration past 2^63 - 1 nanoseconds, a period's `months` outside
-an `int`. `unknown_offset` is false in every value written, and `offset_seconds` within `±18:00`.
-Each answers `written`, or a writer's refusal with a reason and, as for every value, no index:
+no read gives, where a host's value is wider than the form: a date's `year` of any sign, a
+duration past 2^63 - 1 nanoseconds, a period's `months` outside 32 bits. `unknown_offset` is false
+in every value written, and `offset_minutes` within `±18:00` (1080). Each answers `written`, or a
+writer's refusal with a reason and, as for every value, no index:
 
 | Reason | Of | What is wrong |
 |---|---|---|
 | `YEAR` | `date`, `date-time` | a year outside `0000` to `9999`, which the form cannot write |
-| `OFFSET_SECONDS` | `time`, `date-time` | an offset of whole minutes and some seconds, which the form cannot write; judged after `YEAR` |
-| `MAGNITUDE` | `duration` | a magnitude past 2^63 - 1 nanoseconds, which no duration read has |
-| `MONTHS_RANGE` | `period` | a number of months outside an `int`, which no period read has |
+| `MAGNITUDE` | `duration` | a magnitude past 2^63 - 1 nanoseconds, the library's range, which no duration read has |
+| `MONTHS_RANGE` | `period` | a number of months outside -2^31 to 2^31 - 1, the library's range, which no period read has |
+
+A port whose value cannot hold what one of these refuses lacks that reason's capability.
 
 ## The reasons a text is refused for
 
@@ -312,15 +346,27 @@ or at it where either is exclusive; where `fraction_digits` is outside 0 to 9; w
 is zero or negative. Options are the library's own surface, which no standard speaks of; their
 answers are this README's.
 
+## The capabilities
+
+| Capability | Cases | A port lacks it where |
+|---|---:|---|
+| `octets` | 48 | it reads no octets |
+| `YEAR` | 6 | its date cannot hold a year outside `0000` to `9999` |
+| `MAGNITUDE` | 4 | its duration cannot hold more than 2^63 - 1 nanoseconds either side of zero |
+| `MONTHS_RANGE` | 2 | its period cannot hold months outside -2^31 to 2^31 - 1 |
+
+No text of a case holds a lone surrogate. Each port's declarations are in
+[`docs/differences.md`](../../docs/differences.md).
+
 ## The families
 
 | Family | Cases | What it aims at | Answers from |
 |---|---:|---|---|
-| [`choice-duration-forms`](choice-duration-forms.json) | 16 | Duration forms where RFC 3339 and XML Schema differ from each other or from the library | the library's `Durations` Javadoc and README |
+| [`choice-duration-forms`](choice-duration-forms.json) | 16 | Duration forms where RFC 3339 and XML Schema differ from each other or from the library, and `P1DT`, which all three refuse | the library's `Durations` Javadoc and README |
 | [`choice-fraction-length`](choice-fraction-length.json) | 22 | Fractions of ten digits or more, refused | the module README |
-| [`choice-leap-second`](choice-leap-second.json) | 11 | Second 60, refused | the module README and the owner's ruling |
-| [`choice-span-range`](choice-span-range.json) | 20 | A duration past 2^63 - 1 ns and a period past an `int` of months, refused | the `Durations` and `Periods` Javadoc and README |
-| [`choice-writing`](choice-writing.json) | 54 | Values written as text, and the values the form cannot write | the module README's table of `text` |
+| [`choice-leap-second`](choice-leap-second.json) | 11 | Second 60, refused | the owner's ruling |
+| [`choice-span-range`](choice-span-range.json) | 20 | A duration past 2^63 - 1 ns and a period past 32 bits of months, refused | this README, The library's choices |
+| [`choice-writing`](choice-writing.json) | 46 | Values written as text, and the values the form cannot write | this README, The formats |
 | [`date-fields`](date-fields.json) | 428 | Every month 00 to 13 and the days about each month's end, leap and common years, centuries, years 0000 to 9999 | RFC 3339 sections 5.6 and 5.7 |
 | [`date-grammar`](date-grammar.json) | 122 | Each character of a date put to another, the date cut and continued | section 5.6 |
 | [`date-time-grammar`](date-time-grammar.json) | 192 | Each character of a date-time put to another, its separator, its parts | section 5.6 and its note |
@@ -333,12 +379,12 @@ answers are this README's.
 | [`offsets`](offsets.json) | 72 | `Z`, `z`, `-00:00`, and offsets to `±23:59`, past `±18:00` among them | sections 4.3 and 5.6 |
 | [`options`](options.json) | 513 | Each option at its bound and either side, together, after a syntax refusal, and refused | this README |
 | [`period-grammar`](period-grammar.json) | 158 | Each character of a period put to another, cut and continued | XML Schema section 3.4.26 |
-| [`period-values`](period-values.json) | 22 | Periods of years, months and both, to an `int`'s edge | the same |
+| [`period-values`](period-values.json) | 22 | Periods of years, months and both, to the edge of 32 bits | the same |
 | [`rfc-examples`](rfc-examples.json) | 9 | RFC 3339 section 5.8's examples the library reads, whole and in parts | section 5.8 |
 | [`sampled`](sampled.json) | 399 | Valid texts with one to three characters changed, removed or added, seeded | as each case's format |
 | [`time-fields`](time-fields.json) | 99 | Each field of a time and its offset at the edges of its range and past them | section 5.6 |
 | [`time-grammar`](time-grammar.json) | 461 | Each character of a time put to another, the time cut and continued | section 5.6 |
-| Total | 3,305 | | |
+| Total | 3,297 | | |
 
 Every verdict and every value read is computed twice: by `../tools/write_cases.py`'s own scan,
 written from this README, and by regular expressions written from RFC 3339 section 5.6's ABNF and
@@ -355,18 +401,23 @@ Each `choice-` family holds the cases whose answers rest on a choice of the libr
 port makes as the document named makes it.
 
 - **`choice-leap-second`**: second `60`, which RFC 3339 sections 5.6 and 5.7 admit, is refused for
-  `LEAP_SECOND`, as the module README states and its owner has ruled: `java.time` has no 61st second.
+  `LEAP_SECOND`, by the owner's ruling.
 - **`choice-fraction-length`**: a fraction of ten digits or more, which RFC 3339 and XML Schema
   admit, is refused for `FRACTION_LENGTH` whatever its digits, not rounded (the module README).
 - **`choice-duration-forms`**: the library's duration (the `Durations` Javadoc) is wider than RFC
-  3339's `duration` by the sign, the fraction, an omitted middle component (`PT1H1S`) and a bare `T`
-  (`P1DT`), and wider than `dayTimeDuration` by the week and `P1DT`. A week stands alone, as in RFC
-  3339. Seconds of `PT.5S` and `PT1.S` are refused, as section 3.3.6.2's expression refuses them,
-  though its production `duSecondFrag`, through decimal's `unsignedDecimalPtNumeral`, admits them.
-- **`choice-span-range`**: a duration past 2^63 - 1 nanoseconds and a period past an `int` of months
-  are refused for `MAGNITUDE` and `MONTHS_RANGE` (the `Durations` and `Periods` Javadoc).
-- **`choice-writing`**: the text written of a value, as the module README's table of `text` says,
-  and the values it refuses to write.
+  3339's `duration` by the sign, the fraction and an omitted middle component (`PT1H1S`), and wider
+  than `dayTimeDuration` by the week. A week stands alone, as in RFC 3339. Seconds of `PT.5S` and
+  `PT1.S` are refused, as section 3.3.6.2's expression refuses them, though its production
+  `duSecondFrag`, through decimal's `unsignedDecimalPtNumeral`, admits them. The family also holds
+  `P1DT`, `-P1DT` and `P0DT`, a `T` with nothing after it, which no choice admits: RFC 3339
+  Appendix A's `dur-time` and XML Schema 1.1 Part 2 production [13] `duTimeFrag` each require a
+  component after the `T`, and the library refuses it with them, for `END` at the text's length.
+- **`choice-span-range`**: a duration past 2^63 - 1 nanoseconds either side of zero and a period
+  past 32 bits of months (-2^31 to 2^31 - 1) are refused for `MAGNITUDE` and `MONTHS_RANGE`. Neither
+  standard bounds either; the ranges are the library's own limits, which every target language holds
+  natively.
+- **`choice-writing`**: the text written of a value, as The formats says under `written`, and the
+  values the writer refuses.
 
 ## Disputed cases
 

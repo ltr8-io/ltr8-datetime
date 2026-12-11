@@ -1,18 +1,18 @@
-{"family": "choice-duration-forms", "about": "Duration forms on which RFC 3339 Appendix A and XML Schema 1.1 Part 2 section 3.4.27 differ from the library, answered as its Durations states.", "cases": [
-{"id": "choice-duration-forms.duration-grammar-duration.1", "format": "duration", "input": "P1DT", "accepted": {"nano": 0, "seconds": 86400}, "written": "PT24H"},
-{"id": "choice-duration-forms.duration.1", "format": "duration", "input": "P1W", "accepted": {"nano": 0, "seconds": 604800}, "written": "PT168H"},
-{"id": "choice-duration-forms.duration.2", "format": "duration", "input": "P0W", "accepted": {"nano": 0, "seconds": 0}, "written": "PT0S"},
-{"id": "choice-duration-forms.duration.3", "format": "duration", "input": "-P1W", "accepted": {"nano": 0, "seconds": -604800}, "written": "-PT168H"},
-{"id": "choice-duration-forms.duration.4", "format": "duration", "input": "P52W", "accepted": {"nano": 0, "seconds": 31449600}, "written": "PT8736H"},
+{"family": "choice-duration-forms", "about": "Duration forms on which RFC 3339 Appendix A, XML Schema 1.1 Part 2 section 3.4.27 and the library differ, and a T with nothing after it, which all three refuse.", "cases": [
+{"id": "choice-duration-forms.duration-grammar-duration.1", "format": "duration", "input": "P1DT", "refused": {"reason": "END", "index": 4}},
+{"id": "choice-duration-forms.duration.1", "format": "duration", "input": "P1W", "accepted": {"nanoseconds": "604800000000000"}, "written": "PT168H"},
+{"id": "choice-duration-forms.duration.2", "format": "duration", "input": "P0W", "accepted": {"nanoseconds": "0"}, "written": "PT0S"},
+{"id": "choice-duration-forms.duration.3", "format": "duration", "input": "-P1W", "accepted": {"nanoseconds": "-604800000000000"}, "written": "-PT168H"},
+{"id": "choice-duration-forms.duration.4", "format": "duration", "input": "P52W", "accepted": {"nanoseconds": "31449600000000000"}, "written": "PT8736H"},
 {"id": "choice-duration-forms.duration.5", "format": "duration", "input": "P1WT1H", "refused": {"reason": "TRAILING", "index": 3}},
 {"id": "choice-duration-forms.duration.6", "format": "duration", "input": "P1W1D", "refused": {"reason": "TRAILING", "index": 3}},
-{"id": "choice-duration-forms.duration.7", "format": "duration", "input": "P1DT", "accepted": {"nano": 0, "seconds": 86400}, "written": "PT24H"},
-{"id": "choice-duration-forms.duration.8", "format": "duration", "input": "-P1DT", "accepted": {"nano": 0, "seconds": -86400}, "written": "-PT24H"},
-{"id": "choice-duration-forms.duration.9", "format": "duration", "input": "P0DT", "accepted": {"nano": 0, "seconds": 0}, "written": "PT0S"},
-{"id": "choice-duration-forms.duration.10", "format": "duration", "input": "PT1H1S", "accepted": {"nano": 0, "seconds": 3601}, "written": "PT1H1S"},
-{"id": "choice-duration-forms.duration.11", "format": "duration", "input": "PT1.5S", "accepted": {"nano": 500000000, "seconds": 1}, "written": "PT1.5S"},
+{"id": "choice-duration-forms.duration.7", "format": "duration", "input": "P1DT", "refused": {"reason": "END", "index": 4}},
+{"id": "choice-duration-forms.duration.8", "format": "duration", "input": "-P1DT", "refused": {"reason": "END", "index": 5}},
+{"id": "choice-duration-forms.duration.9", "format": "duration", "input": "P0DT", "refused": {"reason": "END", "index": 4}},
+{"id": "choice-duration-forms.duration.10", "format": "duration", "input": "PT1H1S", "accepted": {"nanoseconds": "3601000000000"}, "written": "PT1H1S"},
+{"id": "choice-duration-forms.duration.11", "format": "duration", "input": "PT1.5S", "accepted": {"nanoseconds": "1500000000"}, "written": "PT1.5S"},
 {"id": "choice-duration-forms.duration.12", "format": "duration", "input": "PT.5S", "refused": {"reason": "DIGIT", "index": 2}},
 {"id": "choice-duration-forms.duration.13", "format": "duration", "input": "PT1.S", "refused": {"reason": "DIGIT", "index": 4}},
 {"id": "choice-duration-forms.duration.14", "format": "duration", "input": "P1.5W", "refused": {"reason": "DESIGNATOR", "index": 2}},
-{"id": "choice-duration-forms.duration.15", "format": "duration", "input": "-P2W", "accepted": {"nano": 0, "seconds": -1209600}, "written": "-PT336H"}
+{"id": "choice-duration-forms.duration.15", "format": "duration", "input": "-P2W", "accepted": {"nanoseconds": "-1209600000000000"}, "written": "-PT336H"}
 ]}
