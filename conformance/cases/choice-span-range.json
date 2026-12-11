@@ -6,7 +6,7 @@
 {"id": "choice-span-range.duration.5", "format": "duration", "input": "P106751DT23H47M16.854775808S", "refused": {"reason": "MAGNITUDE", "index": 15}},
 {"id": "choice-span-range.duration.6", "format": "duration", "input": "P106751DT24H", "refused": {"reason": "MAGNITUDE", "index": 9}},
 {"id": "choice-span-range.duration.7", "format": "duration", "input": "PT99999999999999999999999H", "refused": {"reason": "MAGNITUDE", "index": 2}},
-{"id": "choice-span-range.duration.8", "format": "duration", "input": "P15250W", "accepted": {"nano": 0, "seconds": 9223200000}, "written": "PT2562000H"},
+{"id": "choice-span-range.duration.8", "format": "duration", "input": "P15250W", "accepted": {"nanoseconds": "9223200000000000000"}, "written": "PT2562000H"},
 {"id": "choice-span-range.duration.9", "format": "duration", "input": "P15251W", "refused": {"reason": "MAGNITUDE", "index": 1}},
 {"id": "choice-span-range.duration.10", "format": "duration", "input": "PT2562047H47M17S", "refused": {"reason": "MAGNITUDE", "index": 13}},
 {"id": "choice-span-range.duration.11", "format": "duration", "input": "PT2562048H", "refused": {"reason": "MAGNITUDE", "index": 2}},

@@ -25,13 +25,13 @@ ANY = lc.an_int(-lc.LARGEST)
 BOUNDS = {name: lc.a_string() for name in ("min", "exclusive_min", "max", "exclusive_max")}
 FRACTION = {"fraction_digits": ANY}
 STEP = {"multiple_of": lc.a_string()}
-# A value written may be wider than a read gives (a year of any sign, an offset with seconds), and
-# the writer refuses what its form cannot write; so a value's shape admits both.
+# A value written may be wider than a read gives (a year of any sign, a duration past 2^63 - 1
+# nanoseconds), and the writer refuses what its form cannot write; so a value's shape admits both.
 DATE = {"year": ANY, "month": lc.an_int(1, 12), "day": lc.an_int(1, 31)}
 CLOCK = {"hour": lc.an_int(0, 23), "minute": lc.an_int(0, 59), "second": lc.an_int(0, 59),
-         "nano": lc.an_int(0, 999_999_999)}  # fmt: skip
-TIME = CLOCK | {"offset_seconds": lc.an_int(-86340, 86340), "unknown_offset": lc.a_bool}
-DURATION = {"seconds": ANY, "nano": lc.an_int(0, 999_999_999)}
+         "nanosecond": lc.an_int(0, 999_999_999)}  # fmt: skip
+TIME = CLOCK | {"offset_minutes": lc.an_int(-1439, 1439), "unknown_offset": lc.a_bool}
+DURATION = {"nanoseconds": lc.a_string(r"0|-?[1-9][0-9]*")}
 DATE_TIME_REASONS = dict.fromkeys((
     "DIGIT", "SEPARATOR", "OFFSET", "END", "TRAILING", "FRACTION_LENGTH", "MONTH", "DAY", "HOUR",
     "MINUTE", "SECOND", "LEAP_SECOND", "OFFSET_HOUR", "OFFSET_MINUTE"), True)  # fmt: skip
@@ -53,14 +53,8 @@ SPEC = lc.Spec(
         f.name: f
         for f in [
             reader("date", BOUNDS, DATE_TIME_REASONS, ("YEAR",), DATE),
-            reader("time", BOUNDS | FRACTION, DATE_TIME_REASONS, ("OFFSET_SECONDS",), TIME),
-            reader(
-                "date-time",
-                BOUNDS | FRACTION,
-                DATE_TIME_REASONS,
-                ("YEAR", "OFFSET_SECONDS"),
-                DATE | TIME,
-            ),
+            reader("time", BOUNDS | FRACTION, DATE_TIME_REASONS, (), TIME),
+            reader("date-time", BOUNDS | FRACTION, DATE_TIME_REASONS, ("YEAR",), DATE | TIME),
             reader("duration", BOUNDS | FRACTION | STEP, SPAN_REASONS, (), DURATION),
             reader("period", BOUNDS | STEP, SPAN_REASONS, (), {"months": ANY}),
         ]

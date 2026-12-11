@@ -130,11 +130,11 @@ def fraction_length(at: int, offset: int) -> None:
 def time_fields(u: list[int], at: int, offset: int) -> dict:
     digits = "".join(chr(c) for c in u[at + 9 : offset])
     sign = chr(u[offset])
-    seconds = 0 if sign in "Zz" else number(u, offset + 1, 2) * 3600 + number(u, offset + 4, 2) * 60
+    minutes = 0 if sign in "Zz" else number(u, offset + 1, 2) * 60 + number(u, offset + 4, 2)
     return {"hour": number(u, at, 2), "minute": number(u, at + 3, 2), "second": number(u, at + 6, 2),
-            "nano": int((digits + "000000000")[:9]) if digits else 0,
-            "offset_seconds": -seconds if sign == "-" else seconds,
-            "unknown_offset": sign == "-" and seconds == 0}  # fmt: skip
+            "nanosecond": int((digits + "000000000")[:9]) if digits else 0,
+            "offset_minutes": -minutes if sign == "-" else minutes,
+            "unknown_offset": sign == "-" and minutes == 0}  # fmt: skip
 
 
 def scan_date(u: list[int]) -> dict:
@@ -220,6 +220,8 @@ def scan_duration(u: list[int]) -> dict:
         if u[i] != ord("T"):
             raise Refused("DESIGNATOR" if any_component else "DIGIT", i)
         i += 1
+        if i == to and any_component:
+            raise Refused("END", i)
         passed = 0
         while i < to:
             if not is_digit(u[i]):
@@ -259,8 +261,7 @@ def scan_duration(u: list[int]) -> dict:
         raise Refused("FRACTION_LENGTH", fraction + 9)
     if total > LONGEST_NANOS:
         raise Refused("MAGNITUDE", past_at)
-    signed = -total if negative else total
-    return {"seconds": signed // NANOS, "nano": signed % NANOS}
+    return {"nanoseconds": str(-total if negative else total)}
 
 
 def scan_period(u: list[int]) -> dict:
@@ -347,10 +348,10 @@ def standard_time(text: str) -> dict | None:
         oh, om = int(m[7]), int(m[8])
         if oh > 23 or om > 59:
             return None
-        offset = (oh * 60 + om) * 60 * (-1 if m[6] == "-" else 1)
+        offset = (oh * 60 + om) * (-1 if m[6] == "-" else 1)
     nano = Fraction("0." + m[4]) * NANOS if m[4] else Fraction(0)
-    return {"hour": hour, "minute": minute, "second": second, "nano": nano, "offset_seconds": offset,
-            "unknown_offset": m[6] == "-" and offset == 0}  # fmt: skip
+    return {"hour": hour, "minute": minute, "second": second, "nanosecond": nano,
+            "offset_minutes": offset, "unknown_offset": m[6] == "-" and offset == 0}  # fmt: skip
 
 
 def standard_date_time(text: str) -> dict | None:
@@ -385,7 +386,7 @@ STANDARDS = {"date": standard_date, "time": standard_time, "date-time": standard
 
 def agrees(fmt: str, scanned: dict, standard: dict) -> bool:
     if fmt == "duration":
-        return Fraction(scanned["seconds"]) * NANOS + scanned["nano"] == standard["nanos"]
+        return int(scanned["nanoseconds"]) == standard["nanos"]
     return scanned == standard
 
 
@@ -396,11 +397,11 @@ def fraction_text(nano: int) -> str:
     return "" if nano == 0 else "." + f"{nano:09d}".rstrip("0")
 
 
-def offset_text(seconds: int, unknown: bool) -> str:
-    if seconds == 0 and not unknown:
+def offset_text(minutes: int, unknown: bool) -> str:
+    if minutes == 0 and not unknown:
         return "Z"
-    minutes = abs(seconds) // 60
-    return ("-" if seconds < 0 or unknown else "+") + f"{minutes // 60:02d}:{minutes % 60:02d}"
+    sign = "-" if minutes < 0 or unknown else "+"
+    return sign + f"{abs(minutes) // 60:02d}:{abs(minutes) % 60:02d}"
 
 
 def date_text(v: dict) -> str:
@@ -408,12 +409,11 @@ def date_text(v: dict) -> str:
 
 
 def time_text(v: dict) -> str:
-    return (f"{v['hour']:02d}:{v['minute']:02d}:{v['second']:02d}{fraction_text(v['nano'])}"
-            + offset_text(v["offset_seconds"], v.get("unknown_offset", False)))  # fmt: skip
+    return (f"{v['hour']:02d}:{v['minute']:02d}:{v['second']:02d}{fraction_text(v['nanosecond'])}"
+            + offset_text(v["offset_minutes"], v.get("unknown_offset", False)))  # fmt: skip
 
 
-def duration_text(seconds: int, nano: int) -> str:
-    total = seconds * NANOS + nano
+def duration_text(total: int) -> str:
     if total == 0:
         return "PT0S"
     whole, frac = divmod(abs(total), NANOS)
@@ -447,7 +447,7 @@ def written(fmt: str, v: dict) -> str:
     if fmt == "date-time":
         return date_text(v) + "T" + time_text(v)
     if fmt == "duration":
-        return duration_text(v["seconds"], v["nano"])
+        return duration_text(int(v["nanoseconds"]))
     return period_text(v["months"])
 
 
@@ -456,9 +456,7 @@ def write_value(fmt: str, v: dict):
     or ``("refused", reason)``."""
     if fmt in ("date", "date-time") and not 0 <= v["year"] <= 9999:
         return ("refused", "YEAR")
-    if fmt in ("time", "date-time") and v["offset_seconds"] % 60:
-        return ("refused", "OFFSET_SECONDS")
-    if fmt == "duration" and abs(v["seconds"] * NANOS + v["nano"]) > LONGEST_NANOS:
+    if fmt == "duration" and abs(int(v["nanoseconds"])) > LONGEST_NANOS:
         return ("refused", "MAGNITUDE")
     if fmt == "period" and not INT_MIN <= v["months"] <= INT_MAX:
         return ("refused", "MONTHS_RANGE")
@@ -473,16 +471,14 @@ def key(fmt: str, v: dict):
     if fmt == "date":
         return (v["year"], v["month"], v["day"])
     if fmt == "time":
-        local = (v["hour"] * 3600 + v["minute"] * 60 + v["second"]) * NANOS + v["nano"]
-        return (local - v["offset_seconds"] * NANOS) % (86400 * NANOS)
+        local = (v["hour"] * 3600 + v["minute"] * 60 + v["second"]) * NANOS + v["nanosecond"]
+        return (local - v["offset_minutes"] * 60 * NANOS) % (86400 * NANOS)
     if fmt == "date-time":
         days = ordinal(v["year"], v["month"], v["day"])
-        seconds = (
-            days * 86400 + v["hour"] * 3600 + v["minute"] * 60 + v["second"] - v["offset_seconds"]
-        )
-        return seconds * NANOS + v["nano"]
+        minutes = days * 1440 + v["hour"] * 60 + v["minute"] - v["offset_minutes"]
+        return (minutes * 60 + v["second"]) * NANOS + v["nanosecond"]
     if fmt == "duration":
-        return v["seconds"] * NANOS + v["nano"]
+        return int(v["nanoseconds"])
     return v["months"]
 
 
@@ -516,7 +512,8 @@ def builds(fmt: str, options: dict) -> bool:
 
 
 def constraint(fmt: str, options: dict, v: dict) -> str | None:
-    if "fraction_digits" in options and v.get("nano", 0) % 10 ** (9 - options["fraction_digits"]):
+    nanoseconds = int(v["nanoseconds"]) if fmt == "duration" else v.get("nanosecond", 0)
+    if "fraction_digits" in options and nanoseconds % 10 ** (9 - options["fraction_digits"]):
         return "fraction_digits"
     k = key(fmt, v)
     if "min" in options and k < bound(fmt, options["min"]):
@@ -542,13 +539,18 @@ CHOICES = {
     " with a reason of its own, as its README states and its owner has ruled.",
     "choice-fraction-length": "Fractions of a second of ten digits or more, which RFC 3339 and XML Schema"
     " admit and the library refuses whatever the digits, finer than a nanosecond.",
-    "choice-duration-forms": "Duration forms on which RFC 3339 Appendix A and XML Schema 1.1 Part 2"
-    " section 3.4.27 differ from the library, answered as its Durations states.",
+    "choice-duration-forms": "Duration forms on which RFC 3339 Appendix A, XML Schema 1.1 Part 2"
+    " section 3.4.27 and the library differ, and a T with nothing after it, which all three refuse.",
     "choice-span-range": "Spans past the library's range, a duration past 2^63 - 1 nanoseconds and a"
     " period past an int of months, refused though both standards admit them.",
     "choice-writing": "Values of each format written as text, in the library's own form: the fewest"
     " fraction digits, Z for a zero offset, hours carrying days, years carrying months.",
 }
+
+
+# Drawn cases kept in the choice- family whose ids they hold, though the scan and the standards agree on
+# each: P1DT, a T with nothing after it, which the library once admitted.
+KEPT = {("duration-grammar", "duration", "P1DT"): "choice-duration-forms"}
 
 
 def choice(fmt: str, answer, standard) -> str | None:
@@ -599,7 +601,10 @@ class Writer:
         if octets is None:
             standard = STANDARDS[fmt](text)
             accepted = not isinstance(answer, Refused)
-            if accepted != (standard is not None) and not family.startswith("choice-"):
+            if (family, fmt, text) in KEPT:
+                family = KEPT[family, fmt, text]
+                group = f"{self.current}-{group}"
+            elif accepted != (standard is not None) and not family.startswith("choice-"):
                 family = choice(fmt, answer, standard)
                 if family is None:
                     raise SystemExit(f"{self.current}: {fmt} {text!r}: the scan answers {vars_of(answer)},"
@@ -1080,28 +1085,34 @@ def choice_writing(w: Writer) -> None:
               {"year": 9999, "month": 12, "day": 31}, {"year": 10000, "month": 1, "day": 1},
               {"year": -1, "month": 12, "day": 31}, {"year": 1, "month": 2, "day": 3}]:  # fmt: skip
         w.value("date", "date", v)
-    times = [{"hour": 10, "minute": 15, "second": 30, "nano": 250000000, "offset_seconds": 19800},
-             {"hour": 0, "minute": 0, "second": 0, "nano": 0, "offset_seconds": 0},
-             {"hour": 23, "minute": 59, "second": 59, "nano": 999999999, "offset_seconds": -64800},
-             {"hour": 12, "minute": 0, "second": 0, "nano": 1, "offset_seconds": 64800},
-             {"hour": 12, "minute": 0, "second": 0, "nano": 500, "offset_seconds": -60},
-             {"hour": 12, "minute": 0, "second": 0, "nano": 0, "offset_seconds": 30},
-             {"hour": 12, "minute": 0, "second": 0, "nano": 0, "offset_seconds": -3601}]  # fmt: skip
-    times = [t | {"unknown_offset": False} for t in times]
+    # None keeps retired an id whose case held an offset of seconds, which a value of minutes cannot state.
+    times = [{"hour": 10, "minute": 15, "second": 30, "nanosecond": 250000000, "offset_minutes": 330},
+             {"hour": 0, "minute": 0, "second": 0, "nanosecond": 0, "offset_minutes": 0},
+             {"hour": 23, "minute": 59, "second": 59, "nanosecond": 999999999, "offset_minutes": -1080},
+             {"hour": 12, "minute": 0, "second": 0, "nanosecond": 1, "offset_minutes": 1080},
+             {"hour": 12, "minute": 0, "second": 0, "nanosecond": 500, "offset_minutes": -1},
+             None, None]  # fmt: skip
+    times = [t and t | {"unknown_offset": False} for t in times]
     for v in times:
-        w.value("time", "time", v)
+        if v is None:
+            w.retire("time")
+        else:
+            w.value("time", "time", v)
     for date in [
         {"year": 2026, "month": 1, "day": 31},
         {"year": 10000, "month": 1, "day": 1},
         {"year": -5, "month": 1, "day": 1},
     ]:
         for time in times[:2] + times[-2:]:
-            w.value("date-time", "date-time", date | time)
+            if time is None:
+                w.retire("date-time")
+            else:
+                w.value("date-time", "date-time", date | time)
     for seconds, nano in [(0, 0), (5400, 0), (21 * 86400, 0), (9 * 86400 + 3600, 0), (3630, 0), (61, 0),
                           (-3600, 0), (0, 500000000), (-2, 500000000), (0, 1), (-1, 999999990),
                           (10, 120000000), (360000, 1), (9223372036, 854775807), (-9223372037, 145224193),
                           (9223372036, 854775808), (-9223372037, 145224192), (10**12, 0), (-(10**12), 0)]:  # fmt: skip
-        w.value("duration", "duration", {"seconds": seconds, "nano": nano})
+        w.value("duration", "duration", {"nanoseconds": str(seconds * NANOS + nano)})
     # A period's value is its count of months: None keeps retired an id whose case spelled a count of months
     # another holds, or days, which a period has none of.
     for months in [0, 12, None, 18, None, 6, -3, -18, INT_MAX, INT_MIN, None, INT_MAX + 1, INT_MIN - 1, None, None,
