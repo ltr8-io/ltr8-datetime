@@ -3,8 +3,13 @@
 The same questions asked of every port, and the answers held to each other and to RFC 3339 and
 XML Schema 1.1 Part 2. It is what "the ports agree" means.
 
-The suite is not written. This page says what it is held to when it is, so that the first port
-and the suite are designed together.
+Half of it is written: the stated cases. [`cases/`](cases/) holds texts, octets, values and their
+answers in JSON, with the contract a port's reader is written to in
+[`cases/README.md`](cases/README.md); [`tools/`](tools/) writes and checks them; and `disputed/`
+would hold the cases on which a port and the suite differ, until the owner rules, of which there
+are none. The comparison of ports, with its entry point, its adapters and its run in CI, is not
+written. This page says what the whole is held to, so that the first port and the suite are
+designed together.
 
 ## What it is held to
 

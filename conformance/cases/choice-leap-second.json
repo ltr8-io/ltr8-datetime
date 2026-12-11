@@ -1,0 +1,13 @@
+{"family": "choice-leap-second", "about": "Second 60, which RFC 3339 sections 5.6 and 5.7 admit and the library refuses with a reason of its own, as its README states and its owner has ruled.", "cases": [
+{"id": "choice-leap-second.date-time.1", "format": "date-time", "input": "1990-12-31T23:59:60Z", "refused": {"reason": "LEAP_SECOND", "index": 17}},
+{"id": "choice-leap-second.date-time.2", "format": "date-time", "input": "1990-12-31T15:59:60-08:00", "refused": {"reason": "LEAP_SECOND", "index": 17}},
+{"id": "choice-leap-second.date-time.3", "format": "date-time", "input": "2016-12-31T23:59:60Z", "refused": {"reason": "LEAP_SECOND", "index": 17}},
+{"id": "choice-leap-second.date-time.4", "format": "date-time", "input": "2016-12-31T23:59:60.5Z", "refused": {"reason": "LEAP_SECOND", "index": 17}},
+{"id": "choice-leap-second.date-time.5", "format": "date-time", "input": "2026-06-30T23:59:60+00:00", "refused": {"reason": "LEAP_SECOND", "index": 17}},
+{"id": "choice-leap-second.date-time.6", "format": "date-time", "input": "2026-01-01T00:00:60+19:00", "refused": {"reason": "LEAP_SECOND", "index": 17}},
+{"id": "choice-leap-second.date-time.7", "format": "date-time", "input": "2026-01-01T12:34:60z", "refused": {"reason": "LEAP_SECOND", "index": 17}},
+{"id": "choice-leap-second.time.1", "format": "time", "input": "23:59:60Z", "refused": {"reason": "LEAP_SECOND", "index": 6}},
+{"id": "choice-leap-second.time.2", "format": "time", "input": "00:00:60+19:00", "refused": {"reason": "LEAP_SECOND", "index": 6}},
+{"id": "choice-leap-second.time.3", "format": "time", "input": "23:59:60.999999999-23:59", "refused": {"reason": "LEAP_SECOND", "index": 6}},
+{"id": "choice-leap-second.time.4", "format": "time", "input": "12:00:60Z", "refused": {"reason": "LEAP_SECOND", "index": 6}}
+]}
