@@ -14,9 +14,9 @@ A port is the library in another language: the same questions, answered in that 
    standards refuse: the port reads that text itself. The ports agree in their answers, not in
    their types. It is the port's first design decision and goes in its `CLAUDE.md`.
 3. **How it refuses.** A parser refuses with a typed syntax exception that carries a stable reason
-   code and an index, and nothing returns null. The reason and the index are the contract between
-   ports; the message is each port's own. A check that answers a boolean, with no exception, may
-   stand beside a parser.
+   code and an index. The reason and the index are the contract between ports; the message is each
+   port's own. A read that answers whether, and one that answers nothing, an absent value, where it
+   refuses, may stand beside the parser.
 4. **The names**, in the language's idiom, as a column of [`surface.md`](surface.md). The
    questions are fixed; a method, a function, a builder or a record is the language's choice.
 5. **What it will not have**, and why, as entries of [`differences.md`](differences.md).
