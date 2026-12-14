@@ -18,5 +18,14 @@
 {"id": "choice-span-range.period.4", "format": "period", "input": "-P178956970Y9M", "refused": {"reason": "MONTHS_RANGE", "index": 12}},
 {"id": "choice-span-range.period.5", "format": "period", "input": "P99999999999999999999Y", "refused": {"reason": "MONTHS_RANGE", "index": 1}},
 {"id": "choice-span-range.period.6", "format": "period", "input": "P178956971Y", "refused": {"reason": "MONTHS_RANGE", "index": 1}},
-{"id": "choice-span-range.period.7", "format": "period", "input": "P178956970Y99999999999M", "refused": {"reason": "MONTHS_RANGE", "index": 11}}
+{"id": "choice-span-range.period.7", "format": "period", "input": "P178956970Y99999999999M", "refused": {"reason": "MONTHS_RANGE", "index": 11}},
+{"id": "choice-span-range.duration.14", "format": "duration", "input": "PT99999999H1M", "refused": {"reason": "MAGNITUDE", "index": 2}},
+{"id": "choice-span-range.duration.15", "format": "duration", "input": "-PT99999999H1M1S", "refused": {"reason": "MAGNITUDE", "index": 3}},
+{"id": "choice-span-range.duration.16", "format": "duration", "input": "P99999999DT1H", "refused": {"reason": "MAGNITUDE", "index": 1}},
+{"id": "choice-span-range.duration.17", "format": "duration", "input": "PT1H999999999999M1S", "refused": {"reason": "MAGNITUDE", "index": 4}},
+{"id": "choice-span-range.duration.18", "format": "duration", "input": "P99999999DT99999999H", "refused": {"reason": "MAGNITUDE", "index": 1}},
+{"id": "choice-span-range.period.8", "format": "period", "input": "P178956971Y1M", "refused": {"reason": "MONTHS_RANGE", "index": 1}},
+{"id": "choice-span-range.period.9", "format": "period", "input": "-P178956971Y1M", "refused": {"reason": "MONTHS_RANGE", "index": 2}},
+{"id": "choice-span-range.period.10", "format": "period", "input": "P178956971Y0M", "refused": {"reason": "MONTHS_RANGE", "index": 1}},
+{"id": "choice-span-range.period.11", "format": "period", "input": "P178956971Y99999999999M", "refused": {"reason": "MONTHS_RANGE", "index": 1}}
 ]}

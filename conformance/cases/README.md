@@ -76,13 +76,14 @@ A case is a JSON object with these keys, in this order:
   case. A reader reports a failure by it.
 - `format`: a string, the question asked: one of the formats this README's table lists. A format
   reads a text to a value, writes a value as text, or both.
-- `options`: absent, or an object of the options the question is asked under, each named and
-  valued as this README's table of options says for the format. An option the object does not
-  name is unset. Which reads the question is asked of follows from it (Judging a case). An
-  option whose value is a list is the set the list holds, never a way of saying the option is
-  unset. A list this README says admits what it holds admits nothing when it is empty, so no
-  parser is made with it and the case refuses the options; a list that excludes what it holds
-  excludes nothing when it is empty, and the parser is made as the options are written.
+- `options`: absent, or an object of the options the question is asked under, each named and valued
+  as this README's table of options says for the format. An option the object does not name is
+  unset, and one this README gives a default then holds it. Which reads the question is asked of
+  follows from the object (Judging a case). An option whose value is a list is the set the list
+  holds, never a way of saying the option is unset. A list this README says admits what it holds
+  admits nothing when it is empty, so no parser is made with it and the case refuses the options; a
+  list that excludes what it holds excludes nothing when it is empty, and the parser is made as the
+  options are written.
 - At most one of:
   - `input`: a text value (below), read by the format.
   - `octets`: a string of lower-case base16 digits, the octets read by a format this README says
@@ -101,11 +102,13 @@ A case is a JSON object with these keys, in this order:
     names no position. With `value`, the port's writer refuses the value, and `index` is absent: a
     value has no position. The reason is the case's name for why the value is refused, and a
     port's writer refusal need not carry it as data (Judging a case).
-  - `constraint`, a string, the name of the option the value read breaks, as `options` names it,
-    or of a rule this README lists for the format: one its parser holds every value to, which no
-    option sets. The text is of the format, and the port refuses its value with its constraint
-    refusal, naming that option or rule. A port names a constraint as it names the option or the
-    rule, in its own casing: `allow_idn` is `ALLOW_IDN` or `allowIdn`, and nothing else.
+  - `constraint`, a string, the name of the option broken, as `options` names it, which the case
+    sets or which has a default; or of a rule this README lists for the format: one its parser
+    holds every value to, which no option sets. The port refuses with its constraint refusal,
+    naming that option or rule, and no index. What breaks it is the value read, from a text of the
+    format, unless this README says that the constraint is on the text: then the text is refused
+    for it whether or not it is of the format. A port names a constraint as it names the option or
+    the rule, in its own casing: `allow_idn` is `ALLOW_IDN` or `allowIdn`, and nothing else.
   - `options`, the value `true`: building a parser with the case's options is refused.
 - `accepted`: the value read, in the shape this README gives the format. A format that answers
   only whether a text is of it reads no value: its `accepted` is `true` where the text is of it
@@ -133,9 +136,9 @@ text, so a reader tells a text written as an array by its content. A port whose 
 cannot hold a lone surrogate declares that it lacks the capability `lone_surrogates` (below).
 
 A text that holds a lone surrogate has no octets: no UTF-8 encodes it, and it is never read as
-octets. An encoder that writes U+FFFD in its place, as JavaScript's `TextEncoder` and Java's
-`String.getBytes` do, gives the octets of another text, so a reader that reads a case's `input`
-as its UTF-8 octets asks no such read of such an input.
+octets. An encoder that writes another character in its place, as JavaScript's `TextEncoder` writes
+U+FFFD and Java's `String.getBytes` a question mark, gives the octets of another text, so a reader
+that reads a case's `input` as its UTF-8 octets asks no such read of such an input.
 
 ## Indexes and lengths
 
@@ -150,8 +153,12 @@ outside the text, or inside a character, fails the case: the reader never reads 
 
 A length a format judges a text by, a whole number of quanta or a maximum, counts code points too,
 unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees. A
-length an option states is another: it counts the value's own unit, which this README names for
-the option, and not the text's.
+length an option states of the value counts the value's own unit, which this README names for the
+option.
+
+A length an option states of the text is the number of octets of its UTF-8, in every port. A lone
+surrogate, which has no UTF-8, counts three, and a surrogate pair four. Where the input is `octets`,
+the length is their number.
 
 ## Judging a case
 
@@ -181,9 +188,12 @@ case:
   none. The refusal answered without raising gives the same. Every other read refuses. A port that
   gives the format no raising read, only a boolean or an absent value, is held to the verdict
   alone.
-- **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming
-  the case's option or rule. The judgement by the case's options of the value read with none
-  names the same. Every other read refuses.
+- **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming the
+  case's option or rule, and the refusal answered without raising names the same. So does the
+  judgement, by the case's options, of the value that the text reads to with every option taken away
+  that names a constraint on the value, and none that names one on the text. The judgement is not
+  asked where the constraint is on the text, since no value is judged, nor where no read of the port
+  gives the value, as where each holds the rule that is broken. Every other read refuses.
 - **Refused, the options.** Making the parser with the case's options is refused. This is a
   verdict alone: a case never states why options admit nothing, and the names a port gives to why
   are its own, in its language's idiom.
@@ -330,14 +340,41 @@ writer's refusal with a reason and, as for every value, no index:
 
 A port whose value cannot hold what one of these refuses lacks that reason's capability.
 
+## The length of a text
+
+A `duration` and a `period` hold the length of the text they read to two options, before any
+character is read. Each is an integer.
+
+| Option | Admits | Where a case does not set it |
+|---|---|---|
+| `min_length` | a text of at least this length, 0 or more | any length |
+| `max_length` | a text of at most this length, 1 to 512 | 64 |
+
+The length is the octets of the text's UTF-8 (Indexes and lengths). A span is ASCII, so the unit
+changes no span's answer, but only why a text beyond ASCII is refused: for its length where its
+octets break an option, and otherwise for its form. A read of a range holds the range's length, and
+a read of octets their number.
+
+A text of a length they refuse is refused for that, whatever else is wrong with it, naming the
+option and no index. The refusal is a constraint on the text: there is no value to judge or to hand
+back.
+
+The default and the upper bound are the library's own: no standard bounds a span's digits. Every
+value the library reads has a text of 27 octets or fewer, so a longer one is led by zeros. A limit
+is on a text that is read, and a writer is not held to it: a duration's text may be longer than the
+one it was read from, as `P3W` is written `PT504H`.
+
+A `date`, a `time` and a `date-time` have neither option, since their form bounds them: the longest
+read are 10, 24 and 35 octets.
+
 ## The reasons a text is refused for
 
 Each names an index, of the code point (of the octet, for `octets`) it was found at.
 
 **A date, a time and a date-time.** The form is judged from the left first: a date is `dddd-dd-dd`,
-a time `dd:dd:dd`, then `.` and one or more digits if a `.` follows, then `Z`, `z`, or `+` or `-` and
-`dd:dd`; a date-time is a date, `T` or `t`, and a time. Then the fraction's length, then each field
-from the left: month, day (the proleptic Gregorian calendar's, year 0000 a leap year), hour,
+a time `dd:dd:dd`, then `.` and one or more digits if a `.` follows, then `Z`, `z`, or `+` or `-`
+and `dd:dd`; a date-time is a date, `T` or `t`, and a time. Then the fraction's length, then each
+field from the left: month, day (the proleptic Gregorian calendar's, year 0000 a leap year), hour,
 minute, second, offset hour, offset minute.
 
 | Reason | What is wrong | `index` |
@@ -378,13 +415,15 @@ digits and `Y`, digits and `M`, or both in that order, and nothing after `M`.
 
 ## The options
 
-A parser of each read format takes options, each unset until given. A bound is a text of the
-format; the others are integers or texts of the format as the table says. A text refused for its
-form is refused for that first, and an accepted value is judged against each option in the
-table's order, the first it breaks named as the constraint.
+A parser of each read format takes options, each unset until given. A bound is a text of the format;
+the others are integers or texts of the format as the table says. The two of a length are judged
+before the text is read. A text refused for its form is refused for that next, and an accepted value
+is judged against each other option in the table's order, the first it breaks named as the
+constraint.
 
 | Option | Of | Admits |
 |---|---|---|
+| `min_length`, `max_length` | `duration`, `period` | a text of that length (The length of a text) |
 | `fraction_digits` | `time`, `date-time`, `duration` | a fraction that is a whole number of 10^-n seconds, n from 0 to 9 |
 | `min` | all five | the bound and after |
 | `exclusive_min` | all five | after the bound |
@@ -393,23 +432,27 @@ table's order, the first it breaks named as the constraint.
 | `multiple_of` | `duration`, `period` | a magnitude that is a whole multiple of it |
 
 Before and after are the time line's order: a time by its time of day at UTC, the offset as written
-taken from it, modulo a day; a date-time by its instant; a duration by its signed length; a period by
-its signed months. A parser is not built, and the case is `{"options": true}`, where `min` and
-`exclusive_min` are both set, or `max` and `exclusive_max`; where the lower bound is after the upper,
-or at it where either is exclusive; where `fraction_digits` is outside 0 to 9; where `multiple_of`
-is zero or negative. Options are the library's own surface, which no standard speaks of; their
-answers are this README's.
+taken from it, modulo a day; a date-time by its instant; a duration by its signed length; a period
+by its signed months. A parser is not built, and the case is `{"options": true}`, where `min` and
+`exclusive_min` are both set, or `max` and `exclusive_max`; where the lower bound is after the
+upper, or at it where either is exclusive; where `fraction_digits` is outside 0 to 9; where
+`multiple_of` is zero or negative; where `min_length` is negative, `max_length` is 0, negative or
+above 512, or `min_length` is above `max_length`, set or by default. Options that admit nothing in
+another way make a parser that refuses every text, as a `min` of `P1M`, a `max` of `P2M` and a
+`multiple_of` of `P3M` do, or an `exclusive_min` of the last time of the day. Options are the
+library's own surface, which no standard speaks of; their answers are this README's.
 
 ## The capabilities
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `octets` | 48 | it reads no octets |
+| `octets` | 52 | it reads no octets |
+| `lone_surrogates` | 20 | its string cannot hold a lone surrogate |
 | `YEAR` | 6 | its date cannot hold a year outside `0000` to `9999` |
 | `MAGNITUDE` | 4 | its duration cannot hold more than 2^63 - 1 nanoseconds either side of zero |
 | `MONTHS_RANGE` | 2 | its period cannot hold months outside -2^31 to 2^31 - 1 |
 
-No text of a case holds a lone surrogate. Each port's declarations are in
+Each port's declarations are in
 [`docs/differences.md`](../../docs/differences.md).
 
 ## The families
@@ -419,7 +462,8 @@ No text of a case holds a lone surrogate. Each port's declarations are in
 | [`choice-duration-forms`](choice-duration-forms.json) | 16 | Duration forms where RFC 3339 and XML Schema differ from each other or from the library, and `P1DT`, which all three refuse | the library's `Durations` Javadoc and README |
 | [`choice-fraction-length`](choice-fraction-length.json) | 22 | Fractions of ten digits or more, refused | the module README |
 | [`choice-leap-second`](choice-leap-second.json) | 11 | Second 60, refused | the owner's ruling |
-| [`choice-span-range`](choice-span-range.json) | 20 | A duration past 2^63 - 1 ns and a period past 32 bits of months, refused | this README, The library's choices |
+| [`choice-length-limit`](choice-length-limit.json) | 156 | Durations and periods at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, spans and not, in ASCII and beyond it; lengths that admit nothing | this README, The length of a text |
+| [`choice-span-range`](choice-span-range.json) | 29 | A duration past 2^63 - 1 ns and a period past 32 bits of months, refused, the index staying at the component that passes the range where others follow | this README, The library's choices |
 | [`choice-writing`](choice-writing.json) | 46 | Values written as text, and the values the form cannot write | this README, The formats |
 | [`date-fields`](date-fields.json) | 428 | Every month 00 to 13 and the days about each month's end, leap and common years, centuries, years 0000 to 9999 | RFC 3339 sections 5.6 and 5.7 |
 | [`date-grammar`](date-grammar.json) | 122 | Each character of a date put to another, the date cut and continued | section 5.6 |
@@ -438,7 +482,7 @@ No text of a case holds a lone surrogate. Each port's declarations are in
 | [`sampled`](sampled.json) | 399 | Valid texts with one to three characters changed, removed or added, seeded | as each case's format |
 | [`time-fields`](time-fields.json) | 99 | Each field of a time and its offset at the edges of its range and past them | section 5.6 |
 | [`time-grammar`](time-grammar.json) | 461 | Each character of a time put to another, the time cut and continued | section 5.6 |
-| Total | 3,297 | | |
+| Total | 3,462 | | |
 
 Every verdict and every value read is computed twice: by `../tools/write_cases.py`'s own scan,
 written from this README, and by regular expressions written from RFC 3339 section 5.6's ABNF and
@@ -466,6 +510,8 @@ port makes as the document named makes it.
   `P1DT`, `-P1DT` and `P0DT`, a `T` with nothing after it, which no choice admits: RFC 3339
   Appendix A's `dur-time` and XML Schema 1.1 Part 2 production [13] `duTimeFrag` each require a
   component after the `T`, and the library refuses it with them, for `END` at the text's length.
+- **`choice-length-limit`**: a duration and a period longer than 64 octets are refused unless an
+  option raises the limit, to 512 at most. Neither standard bounds a span's length.
 - **`choice-span-range`**: a duration past 2^63 - 1 nanoseconds either side of zero and a period
   past 32 bits of months (-2^31 to 2^31 - 1) are refused for `MAGNITUDE` and `MONTHS_RANGE`. Neither
   standard bounds either; the ranges are the library's own limits, which every target language holds
