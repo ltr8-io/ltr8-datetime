@@ -470,7 +470,7 @@ cases run and not skipped, and asserts their number.
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
 | `octets` | 52 | it reads no octets |
-| `lone_surrogates` | 20 | its string cannot hold a lone surrogate, or is octets |
+| `lone_surrogates` | 20 | its string cannot hold a lone surrogate |
 | `YEAR` | 6 | its date cannot hold a year outside `0000` to `9999` |
 | `MAGNITUDE` | 4 | its duration cannot hold more than 2^63 - 1 nanoseconds either side of zero |
 | `MONTHS_RANGE` | 2 | its period cannot hold months outside -2^31 to 2^31 - 1 |
