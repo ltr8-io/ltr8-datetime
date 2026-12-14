@@ -939,6 +939,58 @@ def octets(w: Writer) -> None:
     for fmt, before, after in cases:
         for bad in (b"\xff", b"\x80", b"\xc3", b"\xed\xa0\x80"):
             w.read(fmt, fmt, "", octets=before.encode() + bad + after.encode())
+    # A text or two of each format, and an octet or more that are no UTF-8 in each place of it.
+    stems = [("date", b"2026-01-01"), ("time", b"12:34:56.5+01:30"), ("time", b"12:34:56Z"),
+             ("date-time", b"2026-01-01T12:34:56.5-01:30"), ("duration", b"-P1DT2H3M4.5S"),
+             ("duration", b"P3W"), ("period", b"-P1Y2M")]  # fmt: skip
+    cuts = [b"\xc2", b"\xe2\x82", b"\xf0\x9f\x98"]
+    wholes = ["\u00e9".encode(), "\U0001f600".encode()]
+    for fmt, stem in stems:
+
+        def add(group: str, *texts: bytes, fmt: str = fmt, options: dict | None = None) -> None:
+            for text in texts:
+                w.read(f"{fmt}.{group}", fmt, "", options, octets=text)
+
+        n = len(stem)
+        # An octet that continues no character, before each character, at the end, and in place of each.
+        add("added", *(stem[:at] + b"\xbf" + stem[at:] for at in range(n + 1)))
+        add("placed", *(stem[:at] + b"\xbf" + stem[at + 1 :] for at in range(n)))
+        add("alone", b"\xbf" * n, b"\xff" * n, b"\xc3" * n)
+        # One that begins a character and is not continued to its end, where the text ends.
+        for cut in cuts:
+            add("cut", stem[:-1] + cut, stem + cut)
+        # A whole character beyond ASCII beside a fault.
+        for whole in wholes:
+            add("whole", whole + b"\xbf" + stem, b"\xbf" + whole + stem[1:])
+            add("whole", stem[:2] + whole + b"\xff" + stem[2:], stem[:-1] + whole + b"\xbf")
+            add("whole", stem + whole + b"\xbf", stem + b"\xbf" + whole)
+    for fmt in READS:
+        for text in [b"\x80", b"\xff", *cuts]:
+            w.read(f"{fmt}.alone", fmt, "", octets=text)
+    # Beside a fault in ASCII. The form is judged from the left, before a field, a fraction's length
+    # and a magnitude, and all of them before an option of the value.
+    faults = {
+        "date": [b"2026-13-01\xbf", b"2026-13-0\xbf", b"2026-02-30\xff", b"2026/01\xbf01",
+                 b"2026\xbf01/01", b"2026-01-01 \xbf", b"20260101\xbf"],
+        "time": [b"25:00:00Z\xbf", b"12:34:60\xbf", b"12:34:60Z\xff", b"12:34:56.1234567890\xbf",
+                 b"12:34:56.1234567890Z\xbf", b"12:34:56.123456789\xbfZ", b"12:34:56.\xbf",
+                 b"12:34:56+24:00\xbf", b"12-34:56\xbf", b"12\xbf34-56Z"],
+        "date-time": [b"2026-13-01T12:00:00Z\xbf", b"2026-13-01\xbf12:00:00Z", b"2026-01-01 12:00:00\xbf",
+                      b"2026-01-01T25:00:00\xbf", b"2026-01-01T12:00:00.1234567890\xbf",
+                      b"2026-01-01T12:34:60Z\xbf", b"2026/01-01\xbf"],
+        "duration": [b"PT1.1234567890\xbf", b"PT1.1234567890S\xbf", b"PT99999999999999999999S\xbf",
+                     b"PT99999999999999999999\xbf", b"P1Y\xbf", b"P1\xbfY", b"PT\xbf", b"P1W\xbf", b"PT1S2\xbf"],
+        "period": [b"P99999999999Y\xbf", b"P99999999999\xbf", b"P1M2\xbf", b"P1D\xbf", b"P1\xbfD", b"P\xbf"],
+    }  # fmt: skip
+    bounds = {"date": "2030-01-01", "time": "23:00:00Z", "date-time": "2030-01-01T00:00:00Z",
+              "duration": "P2D", "period": "P9Y"}  # fmt: skip
+    whole_texts = {"date": b"2026-01-01", "time": b"12:34:56Z", "date-time": b"2026-01-01T12:34:56Z",
+                   "duration": b"P1D", "period": b"P1Y"}  # fmt: skip
+    for fmt, texts in faults.items():
+        for text in texts:
+            w.read(f"{fmt}.order", fmt, "", octets=text)
+        for bad in (b"\xbf", b"\xff"):
+            w.read(f"{fmt}.options", fmt, "", {"min": bounds[fmt]}, octets=whole_texts[fmt] + bad)
 
 
 def options(w: Writer) -> None:
@@ -1400,6 +1452,24 @@ def choice_length_limit(w: Writer) -> None:
                         {"min_length": 4, "max_length": 3}, {"min_length": MAX_LENGTH + 1},
                         {"min_length": UPPER + 1, "max_length": UPPER + 1}]:  # fmt: skip
             w.refuse_options(f"{fmt}.refused", fmt, options)
+
+        def octets(text: bytes, options: dict | None = None, fmt: str = fmt) -> None:
+            w.read(f"{fmt}.octets", fmt, "", options, octets=text)
+
+        # Octets that are no UTF-8, each of them one, whether or not it begins a character.
+        e_acute = "\u00e9".encode()
+        for n in (MAX_LENGTH, MAX_LENGTH + 1):
+            octets(span(n - 1).encode() + b"\xbf")
+            octets(b"\xbf" * n)
+            octets(b"\xff" * n)
+            octets(b"\xbf" + e_acute * 16 + b"0" * (n - 33))
+            octets(span(n - 5).encode() + b"\xf0\x9f\x98\x80\xbf")
+        text = span(8).encode()
+        for least, most in [(8, 8), (9, 9), (10, 10), (9, 10)]:
+            octets(text + b"\xbf", {"min_length": least, "max_length": most})
+        for least in (3, 4):
+            octets(b"\xbf" * 3, {"min_length": least})
+            octets(e_acute + b"\xbf", {"min_length": least})
 
 
 if __name__ == "__main__":
