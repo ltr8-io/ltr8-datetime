@@ -323,7 +323,9 @@ A case reading a text holds `input` or `octets`, and every accepted case holds `
   case only.
 - **Octets** are read where a text's UTF-8 is. `octets` cases are octets that are no UTF-8, refused
   at the first octet out of place, the index counting octets; an octet beyond ASCII is out of place
-  wherever it stands.
+  wherever it stands. Each is judged alone, whether it begins a character, continues one or does
+  neither, so one that continues nothing is refused at its own place, after a text that is
+  complete as elsewhere.
 - **`written`**, in a case reading a text, is the text the library writes from the fields read; in
   a `value` case, the text it writes of the host's value the reader makes from the fields (below).
   The date and time fields are in two digits, the year in four, a fraction in the fewest digits
@@ -469,7 +471,7 @@ cases run and not skipped, and asserts their number.
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `octets` | 52 | it reads no octets |
+| `octets` | 484 | it reads no octets |
 | `lone_surrogates` | 20 | its string cannot hold a lone surrogate, or is octets |
 | `YEAR` | 8 | its date cannot hold a year outside `0000` to `9999` |
 | `MAGNITUDE` | 4 | its duration cannot hold more than 2^63 - 1 nanoseconds either side of zero |
@@ -485,7 +487,7 @@ Each port's declarations are in
 | [`choice-duration-forms`](choice-duration-forms.json) | 16 | Duration forms where RFC 3339 and XML Schema differ from each other or from the library, and `P1DT`, which all three refuse | the library's `Durations` Javadoc and README |
 | [`choice-fraction-length`](choice-fraction-length.json) | 22 | Fractions of ten digits or more, refused | the module README |
 | [`choice-leap-second`](choice-leap-second.json) | 11 | Second 60, refused | the owner's ruling |
-| [`choice-length-limit`](choice-length-limit.json) | 156 | Durations and periods at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, spans and not, in ASCII and beyond it; lengths that admit nothing | this README, The length of a text |
+| [`choice-length-limit`](choice-length-limit.json) | 192 | Durations and periods at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, spans and not, in ASCII and beyond it, and octets that are no UTF-8; lengths that admit nothing | this README, The length of a text |
 | [`choice-span-range`](choice-span-range.json) | 29 | A duration past 2^63 - 1 ns and a period past 32 bits of months, refused, the index staying at the component that passes the range where others follow | this README, The library's choices |
 | [`choice-writing`](choice-writing.json) | 46 | Values written as text, and the values the form cannot write | this README, The formats |
 | [`date-fields`](date-fields.json) | 428 | Every month 00 to 13 and the days about each month's end, leap and common years, centuries, years 0000 to 9999 | RFC 3339 sections 5.6 and 5.7 |
@@ -498,7 +500,7 @@ Each port's declarations are in
 | [`host-patterns`](host-patterns.json) | 322 | Texts that a host's own reader, its pattern or its reading of a number takes and the grammar does not: ISO 8601's other forms, digits of other scripts, a sign, a space or an underscore in a number, a letter that folds to ASCII's, a line's end | RFC 3339 section 5.6, XML Schema 1.1 Part 2 section 3.3.6.2 |
 | [`host-values`](host-values.json) | 328 | Instants before year 0000 and after 9999, bounds further apart than 64 bits of nanoseconds, a time its offset carries into another day, `-00:00` as a bound, each number of fraction digits, steps past what a floating point number holds, and date-times written at the edges of the years | this README, The formats and The options |
 | [`module-tables`](module-tables.json) | 98 | Refusals first stated as one port's test tables, of which no port is the reference | as each case's format |
-| [`octets`](octets.json) | 48 | Octets that are no UTF-8, in each place of each format | this README |
+| [`octets`](octets.json) | 444 | Octets that are no UTF-8: before, after and in place of each character of each format, alone, cut short where the text ends, beside a whole character beyond ASCII, beside a fault in ASCII, and under an option | this README |
 | [`offsets`](offsets.json) | 72 | `Z`, `z`, `-00:00`, and offsets to `±23:59`, past `±18:00` among them | sections 4.3 and 5.6 |
 | [`options`](options.json) | 513 | Each option at its bound and either side, together, after a syntax refusal, and refused | this README |
 | [`period-grammar`](period-grammar.json) | 158 | Each character of a period put to another, cut and continued | XML Schema section 3.4.26 |
@@ -507,7 +509,7 @@ Each port's declarations are in
 | [`sampled`](sampled.json) | 399 | Valid texts with one to three characters changed, removed or added, seeded | as each case's format |
 | [`time-fields`](time-fields.json) | 99 | Each field of a time and its offset at the edges of its range and past them | section 5.6 |
 | [`time-grammar`](time-grammar.json) | 461 | Each character of a time put to another, the time cut and continued | section 5.6 |
-| Total | 4,112 | | |
+| Total | 4,544 | | |
 
 Every verdict and every value read is computed twice: by `../tools/write_cases.py`'s own scan,
 written from this README, and by regular expressions written from RFC 3339 section 5.6's ABNF and
