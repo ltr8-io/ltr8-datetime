@@ -11,6 +11,9 @@ every one its port has. Each row of a date is asked of a time, a date-time, a du
 period alike, under the names of the class or the function of each (`Times`, `DateTimes`,
 `Durations`, `Periods`; `parseTime`, `parseDateTime`, `parseDuration`, `parsePeriod`).
 
+The names are those of each port's first implementation, but for the length of a text, whose rows no
+port has yet.
+
 ## The values
 
 | Question                                    | Java                                                 | TypeScript                                                                                                    |
@@ -25,7 +28,7 @@ period alike, under the names of the class or the function of each (`Times`, `Da
 | The order of two dates                      | `LocalDate.compareTo`, the JDK's                     | `compareDates(a, b)`                                                                                          |
 | The order of two times, by time of day, UTC |                                                      | `compareTimes(a, b)`                                                                                          |
 | The order of two date-times, by instant     | `OffsetDateTime.toInstant().compareTo`, the JDK's    | `compareDateTimes(a, b)`                                                                                      |
-| The instant of a date-time                  | `OffsetDateTime.toInstant()`, the JDK's              | `dateTimeInstant(dateTime)`                                                                                   |
+| The instant of a date-time                  | `OffsetDateTime.toInstant()`, the JDK's              | `dateTimeInstant(dateTime)`, an `EpochInstant`                                                                |
 
 ## Reading and writing
 
@@ -36,7 +39,7 @@ period alike, under the names of the class or the function of each (`Times`, `Da
 | Whether a text is a date                              | `Dates.isValid(text)`                                        | `isValidDate(text)`                              |
 | A date from its text given as octets                  | `Dates.parse(byte[], from, to)`, `isValid(byte[], from, to)` | every read takes `string \| Uint8Array`          |
 | A date from a range of a larger text                  | `(text, from, to)`, an overload of each read                 |                                                  |
-| Why and where a text is refused, without raising      | `Dates.parse(text, DateValue, DateRefusal)`, and `DateReader` bound once to the two |                       |
+| Why and where a text is refused, without raising      | `Dates.parse(text, DateValue, DateRefusal)`, and `DateReader` bound once to the two | `dateRefusal(text)` → a `DateRefusal`, frozen data, or `undefined` |
 | The text of a date                                    | `Dates.text(date)`                                           | `dateText(date)`                                 |
 | The text of a date's fields, into a caller's array    | `Dates.writeText(year, month, day, byte[], offset)`          |                                                  |
 
@@ -46,13 +49,16 @@ period alike, under the names of the class or the function of each (`Times`, `Da
 | ------------------------------------ | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | A parser made from options           | `Dates.parser()` → `DateParser.Builder`, `build()`; the same of each | `dateParser(options)`, `timeParser`, `dateTimeParser`, `durationParser`, `periodParser` |
 | The bounds                           | `min`, `exclusiveMin`, `max`, `exclusiveMax` on each builder         | `min`, `exclusiveMin`, `max`, `exclusiveMax` in each options object                     |
+| The greatest length of a duration's or a period's text, in octets of its UTF-8, 64 unless it is set and 512 at most | `maxLength(int)` on a duration and a period | `maxLength`, on the same two |
+| The least length of one, in the same octets | `minLength(int)` | `minLength` |
 | The most fraction digits of a second | `fractionDigits(int)` on a time, date-time and duration              | `fractionDigits`, on the same three                                                     |
 | A step every value is a multiple of  | `multipleOf` on a duration and a period                              | `multipleOf`, on the same two                                                           |
 | Reading under the options            | `parse`, `tryParse`, `isValid` of the parser, each form above        | `parse`, `tryParse`, `isValid` of the parser                                            |
-| The option a value breaks, if any    | `violation(value)` → `Optional<Constraint>`                          | `violation(value)` → the option's name, or `undefined`                                  |
+| Why and where a text is refused, without raising | `parser.parse(text, value, refusal)`, `parser.reader(value, refusal)` | `parser.refusal(text)` |
+| The option a value breaks, if any    | `violation(value)` → `Optional<Constraint>`                          | `violation(value)` → the option's name in upper case (`FRACTION_DIGITS`), or `undefined` |
 | The parser with no option            | `DateParser.ANY` and its like                                        | `dateParser()`, or the top-level functions                                              |
-| Options that admit nothing make no parser | `IllegalArgumentException` from `build()`                       | `RangeError` from the factory                                                           |
-| Why options admit nothing            | the message of that exception, the first reason                      | `dateOptionViolations(options)` and its like, every reason                              |
+| Options that make no parser: those the suite's README names, under The options | `IllegalArgumentException` from `build()`                       | `RangeError` from the factory                                                           |
+| Why those options make none          | the message of that exception, the first reason                      | `dateOptionViolations(options)` and its like, every reason: an `OptionViolation`, whose `rule` is an `OptionRule` |
 
 ## A refusal
 
@@ -62,8 +68,10 @@ period alike, under the names of the class or the function of each (`Times`, `Da
 | Its reasons                               | `DateTimeSyntaxException.Reason`                                       | the same names, as strings                                              |
 | A text that is no duration or period      | `SpanSyntaxException`: `reason()`, `index()`                           | `SpanSyntaxError`, a `SyntaxError`: `reason`, `index`                   |
 | Its reasons                               | `SpanSyntaxException.Reason`                                           | the same names, as strings                                              |
-| A value the options refuse                | `DateConstraintException`: `constraint()`; and of each                 | `DateConstraintError`, a `RangeError`: `constraint`; and of each        |
-| The option it names                       | the option's name in upper case (`MIN`, `FRACTION_DIGITS`)             | the option's name                                                       |
+| A value the options refuse, or a text of a length they refuse | `DateConstraintException`: `constraint()`; and of each                 | `DateConstraintError`, a `RangeError`: `constraint`; and of each        |
+| The option it names                       | the option's name in upper case (`MIN`, `FRACTION_DIGITS`, `MAX_LENGTH`) | the same names, as strings: a `DateConstraint`, and of each             |
+| The value it refused, or none where its length was refused | `date()` and of each; of a duration and a period, an `Optional` | `date` and of each; of a duration and a period, absent for none |
+| A refusal answered without raising, as data | the arguments of a `DateRefusal`'s `syntax` and `constraint`, and of each; of a duration and a period, `length` too | `DateTimeSyntaxRefusal` or `SpanSyntaxRefusal`, and `DateConstraintRefusal` and of each |
 | A date, time or date-time with no text    | `DateTimeTextException`: `reason()`, `YEAR` or `OFFSET_SECONDS`        | `DateTimeTextError`, a `RangeError`: `reason`, `YEAR`                   |
 | A duration or period with no text         | `SpanTextException`: `reason()`, `MAGNITUDE`, `DAYS` or `MONTHS_RANGE` | `SpanTextError`, a `RangeError`: `reason`, `MAGNITUDE` or `MONTHS_RANGE` |
 

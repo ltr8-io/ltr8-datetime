@@ -25,6 +25,7 @@ ANY = lc.an_int(-lc.LARGEST)
 BOUNDS = {name: lc.a_string() for name in ("min", "exclusive_min", "max", "exclusive_max")}
 FRACTION = {"fraction_digits": ANY}
 STEP = {"multiple_of": lc.a_string()}
+LENGTHS = dict.fromkeys(write_cases.LENGTHS, ANY)
 # A value written may be wider than a read gives (a year of any sign, a duration past 2^63 - 1
 # nanoseconds), and the writer refuses what its form cannot write; so a value's shape admits both.
 DATE = {"year": ANY, "month": lc.an_int(1, 12), "day": lc.an_int(1, 31)}
@@ -44,6 +45,7 @@ def reader(name: str, options: dict, reasons: dict, writes: tuple, value: dict) 
     """A format that reads a text and writes a value; ``writes`` are the reasons a writer alone
     gives."""
     return lc.Format(name, writes=True, octets=True, written=True, options=options,
+                     defaults=frozenset({"max_length"} & options.keys()),
                      reasons=reasons | dict.fromkeys(writes, False), constraints=frozenset(options),
                      value=lc.an_object(value), options_refused=True)  # fmt: skip
 
@@ -55,8 +57,8 @@ SPEC = lc.Spec(
             reader("date", BOUNDS, DATE_TIME_REASONS, ("YEAR",), DATE),
             reader("time", BOUNDS | FRACTION, DATE_TIME_REASONS, (), TIME),
             reader("date-time", BOUNDS | FRACTION, DATE_TIME_REASONS, ("YEAR",), DATE | TIME),
-            reader("duration", BOUNDS | FRACTION | STEP, SPAN_REASONS, (), DURATION),
-            reader("period", BOUNDS | STEP, SPAN_REASONS, (), {"months": ANY}),
+            reader("duration", LENGTHS | BOUNDS | FRACTION | STEP, SPAN_REASONS, (), DURATION),
+            reader("period", LENGTHS | BOUNDS | STEP, SPAN_REASONS, (), {"months": ANY}),
         ]
     }
 )

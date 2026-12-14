@@ -31,6 +31,10 @@ import ltr8cases as lc  # noqa: E402
 NANOS = 10**9
 LONGEST_NANOS = 2**63 - 1
 INT_MIN, INT_MAX = -(2**31), 2**31 - 1
+LENGTHS = ("min_length", "max_length")
+MAX_LENGTH = 64  # of a span's text, where a case sets none
+UPPER = 512  # the greatest max_length
+SPANS = ("duration", "period")
 READS = ("date", "time", "date-time", "duration", "period")
 
 
@@ -491,7 +495,21 @@ def bound(fmt: str, text: str):
     return key(fmt, SCANS[fmt](lc.code_points(text)))
 
 
+def length_refusal(fmt: str, options: dict, length: int) -> str | None:
+    """The option a text of ``length`` octets breaks."""
+    if fmt not in SPANS:
+        return None
+    if length < options.get("min_length", 0):
+        return "min_length"
+    return "max_length" if length > options.get("max_length", MAX_LENGTH) else None
+
+
 def builds(fmt: str, options: dict) -> bool:
+    if fmt in SPANS:
+        # No span is empty, so a greatest length of 0 admits nothing.
+        least = options.get("min_length", 0)
+        if least < 0 or not max(least, 1) <= options.get("max_length", MAX_LENGTH) <= UPPER:
+            return False
     if "min" in options and "exclusive_min" in options:
         return False
     if "max" in options and "exclusive_max" in options:
@@ -541,6 +559,9 @@ CHOICES = {
     " admit and the library refuses whatever the digits, finer than a nanosecond.",
     "choice-duration-forms": "Duration forms on which RFC 3339 Appendix A, XML Schema 1.1 Part 2"
     " section 3.4.27 and the library differ, and a T with nothing after it, which all three refuse.",
+    "choice-length-limit": "Durations and periods at the length limit and past it, by default, set lower, set"
+    " higher and to its upper bound, and below and at a least length, spans and not, in ASCII and beyond"
+    " it, a length being the octets of UTF-8; and lengths that admit nothing.",
     "choice-span-range": "Spans past the library's range, a duration past 2^63 - 1 nanoseconds and a"
     " period past an int of months, refused though both standards admit them.",
     "choice-writing": "Values of each format written as text, in the library's own form: the fewest"
@@ -594,6 +615,13 @@ class Writer:
         family = self.current
         assert not options or builds(fmt, options), options
         units = list(octets) if octets is not None else lc.code_points(text)
+        # A lone surrogate counts three, as any character of its size does.
+        encoded = octets if octets is not None else text.encode("utf-8", "surrogatepass")
+        length = length_refusal(fmt, options or {}, len(encoded))
+        if length and family != "choice-length-limit":
+            raise SystemExit(
+                f"{family}: {fmt} {text!r}: of a length refused, in a family not of it"
+            )
         try:
             answer = SCANS[fmt](units)
         except Refused as r:
@@ -620,8 +648,10 @@ class Writer:
         if octets is not None:
             case["octets"] = octets.hex()
         else:
-            case["input"] = text
-        if isinstance(answer, Refused):
+            case["input"] = lc.text(text)
+        if length:
+            case["refused"] = {"constraint": length}
+        elif isinstance(answer, Refused):
             case["refused"] = {"reason": answer.reason, "index": answer.index}
         else:
             broken = constraint(fmt, options or {}, answer)
@@ -675,6 +705,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     choice_duration_forms(w)
     choice_span_range(w)
     choice_writing(w)
+    choice_length_limit(w)
     apply_disputes(w)
     disputed = [lc.Family(name, f"The cases of {name} on which the Java module and this suite"
                           " differ.", cases) for name, cases in w.disputed.items()]  # fmt: skip
@@ -1077,6 +1108,12 @@ def choice_span_range(w: Writer) -> None:
     for text in ["P2147483648M", "-P2147483649M", "P178956970Y8M", "-P178956970Y9M", "P99999999999999999999Y",
                  "P178956971Y", "P178956970Y99999999999M"]:  # fmt: skip
         w.read("period", "period", text)
+    # A later component, which moves no index from the one that passes the range.
+    for text in ["PT99999999H1M", "-PT99999999H1M1S", "P99999999DT1H", "PT1H999999999999M1S",
+                 "P99999999DT99999999H"]:  # fmt: skip
+        w.read("duration", "duration", text)
+    for text in ["P178956971Y1M", "-P178956971Y1M", "P178956971Y0M", "P178956971Y99999999999M"]:
+        w.read("period", "period", text)
 
 
 def choice_writing(w: Writer) -> None:
@@ -1121,6 +1158,77 @@ def choice_writing(w: Writer) -> None:
             w.retire("period")
         else:
             w.value("period", "period", {"months": months})
+
+
+# Characters of two, three and four octets of UTF-8, and each half of a pair by itself.
+WIDE = ("\u00e9", "\u20ac", "\U0001f600", "\ud800", "\udc00")
+
+
+def choice_length_limit(w: Writer) -> None:
+    w.family("choice-length-limit")
+
+    def ended(text: str, character: str, count: int) -> str:
+        """``text`` with its end put to ``count`` of ``character``, of as many octets."""
+        wide = character * count
+        return text[: len(text) - len(wide.encode("utf-8", "surrogatepass"))] + wide
+
+    for fmt, unit, small in [("duration", "S", "PT5S"), ("period", "M", "P5M")]:
+
+        def span(n: int, unit: str = unit, small: str = small) -> str:
+            """A span of ``n`` octets, its digits led by zeros."""
+            head, digit = small[:-2], small[-2]
+            return head + "0" * (n - len(head) - 2) + digit + unit
+
+        def add(group: str, text: str, options: dict | None = None, fmt: str = fmt) -> None:
+            w.read(f"{fmt}.{group}", fmt, text, options)
+
+        for n in (MAX_LENGTH, MAX_LENGTH + 1):
+            add("default", span(n))
+            add("default", "-" + span(n - 1))
+            for character in WIDE:
+                add("default", ended(span(n), character, 15))
+            # Not of the format as well, and refused for its length first.
+            for text in [
+                "P" * n,
+                "P" + "9" * (n - 2) + span(3)[-1],
+                span(n - 1) + "X",
+                "P" + "0" * (n - 1),
+            ]:
+                add("malformed", text)
+            w.read(f"{fmt}.octets", fmt, "", octets=span(n - 1).encode() + b"\xff")
+        if fmt == "duration":
+            # A fraction of ten digits or more, which is refused for that within the limit.
+            for n in (MAX_LENGTH, MAX_LENGTH + 1):
+                add("malformed", "PT0." + "0" * (n - 5) + "S")
+        for n in (UPPER, UPPER + 1):
+            add("upper-bound", span(n), {"max_length": UPPER})
+            for character in WIDE[:3]:
+                add("upper-bound", ended(span(n), character, 100), {"max_length": UPPER})
+        for n in (UPPER - 1, UPPER):
+            add("upper-bound", span(n), {"min_length": UPPER, "max_length": UPPER})
+        for n in (12, 13, 14):
+            add("set", span(n), {"min_length": 13, "max_length": 13})
+            for character in WIDE:
+                add("set", ended(span(n), character, 3), {"min_length": 13, "max_length": 13})
+        for options, n in [({"min_length": 13}, 12), ({"min_length": 13}, 13), ({"max_length": 13}, 13),
+                           ({"min_length": 13}, MAX_LENGTH + 1), ({"max_length": 13}, 14),
+                           ({"max_length": MAX_LENGTH + 1}, MAX_LENGTH + 1),
+                           ({"min_length": MAX_LENGTH}, MAX_LENGTH)]:  # fmt: skip
+            add("set", span(n), options)
+        for options, text in [({"max_length": 3}, "P1" + ("D" if fmt == "duration" else "Y")),
+                              ({"max_length": 2}, "P1" + ("D" if fmt == "duration" else "Y")),
+                              ({"min_length": 1}, ""), ({"min_length": 0}, ""), ({"max_length": 1}, "P")]:  # fmt: skip
+            add("shortest", text, options)
+        # The length is judged first, then the format, then the options of the value.
+        others = {"max": small, "multiple_of": small}
+        for text in [span(7), span(8), span(8)[:-2] + "6" + unit, span(8)[:-2] + "X" + unit,
+                     "-" + span(8)[:-2] + "6" + unit]:  # fmt: skip
+            add("first", text, {"min_length": 8, "max_length": 8, **others})
+        for options in [{"min_length": -1}, {"max_length": -1}, {"max_length": 0},
+                        {"min_length": 0, "max_length": 0}, {"max_length": UPPER + 1},
+                        {"min_length": 4, "max_length": 3}, {"min_length": MAX_LENGTH + 1},
+                        {"min_length": UPPER + 1, "max_length": UPPER + 1}]:  # fmt: skip
+            w.refuse_options(f"{fmt}.refused", fmt, options)
 
 
 if __name__ == "__main__":

@@ -9,12 +9,12 @@ suite, named in the entry, so that the suite expects it and nothing else.
 A port declares each capability of the suite that it lacks, and its reader skips exactly the cases
 those mark ([`conformance/cases/README.md`](../conformance/cases/README.md), The capabilities).
 
-- **Java** declares none. It reads octets, and its values hold every value the writer refuses: a
-  `LocalDate` holds a year of any sign, a `Duration` more than 2^63 - 1 nanoseconds, and a
-  `Period` more than 32 bits of months, as years and months.
-- **TypeScript** declares none. It reads octets, given as a `Uint8Array`, and its values hold a
-  year of any sign, a duration as a `bigint` of nanoseconds, and a period's months as a number
-  past 32 bits.
+- **Java** declares none. It reads octets and a lone surrogate, and its values hold every value the
+  writer refuses: a `LocalDate` holds a year of any sign, a `Duration` more than 2^63 - 1
+  nanoseconds, and a `Period` more than 32 bits of months, as years and months.
+- **TypeScript** declares none. It reads octets, given as a `Uint8Array`, and a lone surrogate, and
+  its values hold a year of any sign, a duration as a `bigint` of nanoseconds, and a period's months
+  as a number past 32 bits.
 
 ## Ones that change an answer
 
