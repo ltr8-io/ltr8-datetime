@@ -487,7 +487,7 @@ Each port's declarations are in
 | [`choice-duration-forms`](choice-duration-forms.json) | 16 | Duration forms where RFC 3339 and XML Schema differ from each other or from the library, and `P1DT`, which all three refuse | the library's `Durations` Javadoc and README |
 | [`choice-fraction-length`](choice-fraction-length.json) | 22 | Fractions of ten digits or more, refused | the module README |
 | [`choice-leap-second`](choice-leap-second.json) | 11 | Second 60, refused | the owner's ruling |
-| [`choice-length-limit`](choice-length-limit.json) | 192 | Durations and periods at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, spans and not, in ASCII and beyond it, and octets that are no UTF-8; lengths that admit nothing | this README, The length of a text |
+| [`choice-length-limit`](choice-length-limit.json) | 196 | Durations and periods at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, spans and not, in ASCII and beyond it, with characters of each leading octet of UTF-8, and octets that are no UTF-8; lengths that admit nothing | this README, The length of a text |
 | [`choice-span-range`](choice-span-range.json) | 29 | A duration past 2^63 - 1 ns and a period past 32 bits of months, refused, the index staying at the component that passes the range where others follow | this README, The library's choices |
 | [`choice-writing`](choice-writing.json) | 46 | Values written as text, and the values the form cannot write | this README, The formats |
 | [`date-fields`](date-fields.json) | 428 | Every month 00 to 13 and the days about each month's end, leap and common years, centuries, years 0000 to 9999 | RFC 3339 sections 5.6 and 5.7 |
@@ -509,7 +509,7 @@ Each port's declarations are in
 | [`sampled`](sampled.json) | 399 | Valid texts with one to three characters changed, removed or added, seeded | as each case's format |
 | [`time-fields`](time-fields.json) | 99 | Each field of a time and its offset at the edges of its range and past them | section 5.6 |
 | [`time-grammar`](time-grammar.json) | 461 | Each character of a time put to another, the time cut and continued | section 5.6 |
-| Total | 4,544 | | |
+| Total | 4,548 | | |
 
 Every verdict and every value read is computed twice: by `../tools/write_cases.py`'s own scan,
 written from this README, and by regular expressions written from RFC 3339 section 5.6's ABNF and

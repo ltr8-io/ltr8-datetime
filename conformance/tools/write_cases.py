@@ -1387,6 +1387,20 @@ def host_values(w: Writer) -> None:
 WIDE = ("\u00e9", "\u20ac", "\U0001f600", "\ud800", "\udc00")
 
 
+def lead_pairs() -> list[str]:
+    """The first and the last character that each octet from C2 to F4 begins in UTF-8, by the Unicode
+    Standard's Table 3-7: 102 characters, of 256 octets."""
+    pairs = []
+    for lead in range(0xC2, 0xF5):
+        least = {0xE0: 0xA0, 0xF0: 0x90}.get(lead, 0x80)
+        greatest = {0xED: 0x9F, 0xF4: 0x8F}.get(lead, 0xBF)
+        after = (lead >= 0xE0) + (lead >= 0xF0)
+        first = bytes([lead, least]) + b"\x80" * after
+        last = bytes([lead, greatest]) + b"\xbf" * after
+        pairs.append((first + last).decode())
+    return pairs
+
+
 def choice_length_limit(w: Writer) -> None:
     w.family("choice-length-limit")
 
@@ -1470,6 +1484,10 @@ def choice_length_limit(w: Writer) -> None:
         for least in (3, 4):
             octets(b"\xbf" * 3, {"min_length": least})
             octets(e_acute + b"\xbf", {"min_length": least})
+        # Each octet that begins a character is counted, with those that follow it.
+        every = "P" + "".join(lead_pairs())
+        for n in (len(every.encode()), len(every.encode()) - 1):
+            add("lead", every, {"max_length": n})
 
 
 if __name__ == "__main__":
