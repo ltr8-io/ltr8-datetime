@@ -309,6 +309,10 @@ A case reading a text holds `input` or `octets`, and every accepted case holds `
   is false for every other offset. A duration is one signed count of nanoseconds, `nanoseconds`,
   in decimal digits with `-` before a negative count, no leading zero, and `0` for zero: `-PT1.5S`
   is `"-1500000000"`. A period is a signed count of months, a year twelve.
+- **A port with no value function** gives the same fields of the value its read answers: those of a
+  type of its own, or those its host's type gives in the offset as written, and never at UTC. A
+  host's type that has no unknown offset is marked in the port's own way, and the reader asks for
+  the mark.
 - **An offset past `±18:00`** is read by a port whose value cannot hold it as
   [`docs/differences.md`](../../docs/differences.md) allows under *An offset past ±18:00*, and in
   no other way: the fields its value function receives, and the text it writes from them, are as
@@ -347,7 +351,9 @@ writer's refusal with a reason and, as for every value, no index:
 | `MAGNITUDE` | `duration` | a magnitude past 2^63 - 1 nanoseconds, the library's range, which no duration read has |
 | `MONTHS_RANGE` | `period` | a number of months outside -2^31 to 2^31 - 1, the library's range, which no period read has |
 
-A port whose value cannot hold what one of these refuses lacks that reason's capability.
+A port whose value cannot hold what one of these refuses lacks that reason's capability. One whose
+value holds some of it lacks the capability too, and its own tests write what it holds: a signed
+64-bit count of nanoseconds holds -2^63, which is past the range and refused for `MAGNITUDE`.
 
 ## The length of a text
 
@@ -446,10 +452,18 @@ by its signed months. A parser is not built, and the case is `{"options": true}`
 `exclusive_min` are both set, or `max` and `exclusive_max`; where the lower bound is after the
 upper, or at it where either is exclusive; where `fraction_digits` is outside 0 to 9; where
 `multiple_of` is zero or negative; where `min_length` is negative, `max_length` is 0, negative or
-above 512, or `min_length` is above `max_length`, set or by default. Options that admit nothing in
-another way make a parser that refuses every text, as a `min` of `P1M`, a `max` of `P2M` and a
-`multiple_of` of `P3M` do, or an `exclusive_min` of the last time of the day. Options are the
-library's own surface, which no standard speaks of; their answers are this README's.
+above 512, or `min_length` is above `max_length`, set or by default. A 0 is an option that is set,
+and none left out. Options that admit nothing in another way make a parser that refuses every text,
+as a `min` of `P1M`, a `max` of `P2M` and a `multiple_of` of `P3M` do, or an `exclusive_min` of the
+last time of the day. Options are the library's own surface, which no standard speaks of; their
+answers are this README's.
+
+A language whose options are fields with a zero value tells a 0 from one left out, as with a pointer
+in Go. A port whose type for an option cannot hold a number that a case states cannot be given it,
+and that is its refusal. Seven cases state one below 0, which an unsigned integer cannot hold:
+`choice-length-limit.duration.refused.1` and `.2`, `choice-length-limit.period.refused.1` and `.2`,
+`options.time.124`, `options.date-time.77` and `options.duration.147`. Its reader passes those, as
+cases run and not skipped, and asserts their number.
 
 ## The capabilities
 
