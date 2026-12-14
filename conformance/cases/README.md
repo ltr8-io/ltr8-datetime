@@ -423,13 +423,13 @@ digits and `Y`, digits and `M`, or both in that order, and nothing after `M`.
 
 | Reason | What is wrong | `index` |
 |---|---|---|
-| `DIGIT` | no digit where one belongs: after `P` with no component, after `T`, after a component of the time part, after `.` | that character |
-| `DESIGNATOR` | a character where a designator or the `P` belongs, a lower-case one among them; in a duration, after a day, anything but `T` | that character |
-| `COMPONENT` | a component the format does not hold: `Y` or `M` before a duration's `T`; `W`, `D` or `T` in a period | that character |
+| `DIGIT` | no digit where one belongs: after `P` with no component, after a duration's `T`, after a component of its time part that others may follow, after `.`, after a period's `Y` | that character |
+| `DESIGNATOR` | a character where a designator or the `P` belongs, a lower-case one among them; in a duration, after a day, anything but `T`, and after a fraction's digits, anything but `S`; in a period, a `T` after digits | that character |
+| `COMPONENT` | a component the format does not hold: in a duration, `Y` or `M` after the digits that follow `P`; in a period, `W` or `D` after digits, or a `T` where a component begins | that character |
 | `ORDER` | a designator out of order or repeated | that designator |
 | `END` | the text ends where the form goes on | the text's length |
 | `TRAILING` | a character after `W`, a duration's `S` or a period's `M` | that character |
-| `EMPTY` | no component: `P`, `-P`, `PT` | the text's length |
+| `EMPTY` | no component: `P` and `-P`, and a duration's `PT` and `-PT` | the text's length |
 | `FRACTION_LENGTH` | ten fraction digits or more | the tenth digit |
 | `MAGNITUDE` | a duration past 2^63 - 1 nanoseconds either side of zero | the first digit of the component that carries the sum past it |
 | `MONTHS_RANGE` | a period past `2147483647` months, or `-2147483648` | the first digit of the component that carries the sum past it |
