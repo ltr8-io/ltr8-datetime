@@ -706,6 +706,8 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     choice_span_range(w)
     choice_writing(w)
     choice_length_limit(w)
+    host_patterns(w)
+    host_values(w)
     apply_disputes(w)
     disputed = [lc.Family(name, f"The cases of {name} on which the Java module and this suite"
                           " differ.", cases) for name, cases in w.disputed.items()]  # fmt: skip
@@ -1158,6 +1160,175 @@ def choice_writing(w: Writer) -> None:
             w.retire("period")
         else:
             w.value("period", "period", {"months": months})
+
+
+def host_patterns(w: Writer) -> None:
+    w.family(
+        "host-patterns",
+        "Texts that a host's own reader, its pattern or its reading of a number takes, and the"
+        " grammar does not: ISO 8601's other forms, digits of other scripts, a sign, a space or an"
+        " underscore in a number, a letter that folds to ASCII's, and a line's end.",
+    )
+    iso = {
+        "date": ["20260131", "2026-W05-6", "2026W056", "2026-W05", "2026-031", "2026031", "2026-01", "2026",
+                 "+002026-01-31", "-0001-01-31", "2026-01-31+01:00"],
+        "time": ["123456Z", "1234Z", "12Z", "12:34:56,5Z", "12:34.5Z", "12:34:56+05", "12:34:56+0530",
+                 "12:34:56+05:30:15", "12:34:56 +05:30", "12:34:56 UTC", "12:34:56+05:30[Asia/Kolkata]",
+                 "12:34:56Z[UTC]", "4:56:07Z"],
+        "date-time": ["20260131T123456Z", "2026-01-31T123456Z", "20260131T12:34:56Z", "2026-W05-6T12:34:56Z",
+                      "2026-031T12:34:56Z", "2026-01-31T12:34Z", "2026-01-31T12:34:56,5Z",
+                      "2026-01-31T12:34:56+05", "2026-01-31T12:34:56+0530", "2026-01-31T12:34:56+05:30:15",
+                      "2026-01-31T12:34:56+05:30[Asia/Kolkata]", "2026-01-31T12:34:56 Z", "2026-01-31  12:34:56Z",
+                      "2026-01-31_12:34:56Z", "1769862896", "2026-01-31T4:56:07Z"],
+        "duration": ["1h30m", "PT1H30", "PT1e3S", "PT1_000S", "PT+1H", "PT-1H", "P1DT-1H", "PT 1H", "PT1H ",
+                     "P0000-00-01T01:30:00", "PT1.5M", "PT1.0H", "PT0x10S", "PT1,5S"],
+        "period": ["P1_0M", "P+1Y", "P-1Y", "P1Y-6M", "P 1Y", "P0001-06", "P1Y6", "P1.0Y", "P1Y6M0D"],
+    }  # fmt: skip
+    for fmt, texts in iso.items():
+        for text in texts:
+            w.read(fmt, fmt, text)
+    plain = {"date": "2026-01-31", "time": "12:34:56.78+05:30", "date-time": "2026-01-31T12:34:56.78+05:30",
+             "duration": "P1DT2H3M4.5S", "period": "P1Y2M"}  # fmt: skip
+    # An Arabic, a fullwidth and a superscript digit, in the place of each digit.
+    for fmt, text in plain.items():
+        for i, c in enumerate(text):
+            if c.isdigit():
+                for d in "\u0661\uff11\u00b9":
+                    w.read("digit", fmt, text[:i] + d + text[i + 1 :])
+    # Two characters that a reading of a number takes for one or two digits.
+    for fmt, text, places in [("date", "2026-01-31", (0, 5, 8)), ("time", "12:34:56+05:30", (0, 3, 6, 9, 12)),
+                              ("date-time", "2026-01-31T12:34:56+05:30", (0, 5, 8, 11, 14, 17, 20, 23))]:  # fmt: skip
+        for i in places:
+            for two in ("+1", "-1", " 1", "1 ", "1_"):
+                w.read("number", fmt, text[:i] + two + text[i + 2 :])
+    for text in [
+        "12:34:56.+5Z",
+        "12:34:56.-5Z",
+        "12:34:56. 5Z",
+        "12:34:56.5 Z",
+        "12:34:56.1_0Z",
+        "12:34:56.5e1Z",
+    ]:
+        w.read("number", "time", text)
+    # A long s, an S to a pattern that takes no notice of case.
+    for text in ["PT1\u017f", "PT1.5\u017f"]:
+        w.read("folded", "duration", text)
+    for fmt, text in plain.items():
+        for t in (
+            text + "\n",
+            text + "\r\n",
+            "\n" + text,
+            text + "\u2028",
+            text[:4] + "\n" + text[4:],
+        ):
+            w.read("line-end", fmt, t)
+    for fmt, text in [("time", "12:34:56Z\n"), ("date-time", "2026-01-31T12:34:56Z\n"), ("duration", "P3W\n"),
+                      ("date", "2026-01-31\x00"), ("time", "12:34:56Z\x00")]:  # fmt: skip
+        w.read("line-end", fmt, text)
+
+
+def host_values(w: Writer) -> None:
+    w.family(
+        "host-values",
+        "Values at the edges of what a host's types hold and compare: instants before year 0000"
+        " and after 9999, bounds further apart than 64 bits of nanoseconds, a time that its offset"
+        " carries into another day, -00:00 as a bound, each number of fraction digits, and steps"
+        " past what a floating point number holds.",
+    )
+    for text in ["0000-01-01T00:00:00+00:01", "0000-01-01T00:00:00+23:59", "0001-01-01T00:00:00+00:01",
+                 "0001-01-01T00:00:00+23:59", "0000-02-29T12:00:00-00:00", "0000-12-31T23:59:59.999999999-05:00",
+                 "9999-12-31T23:59:59.999999999-00:01", "9999-12-31T23:59:59.999999999-23:59",
+                 "1677-09-21T00:12:43.145224191Z", "2262-04-11T23:47:16.854775808Z"]:  # fmt: skip
+        w.read("instant", "date-time", text)
+    first, last = "0000-01-01T00:00:00Z", "9999-12-31T23:59:59.999999999Z"
+    texts = [first, "0000-01-01T00:00:00+00:01", "0000-01-01T00:00:00-00:01", "0000-02-29T00:00:00Z",
+             "1677-09-21T00:12:43Z", "2026-01-01T00:00:00Z", "2262-04-11T23:47:17Z", last,
+             "9999-12-31T23:59:59.999999999+00:01", "9999-12-31T23:59:59.999999999-00:01"]  # fmt: skip
+    for opts in [{"min": first}, {"exclusive_min": first}, {"max": first}, {"min": last}, {"max": last},
+                 {"exclusive_max": last}, {"min": "2026-01-01T00:00:00Z"}, {"max": "2026-01-01T00:00:00Z"},
+                 {"min": first, "max": last}]:  # fmt: skip
+        for text in texts:
+            w.read("bound", "date-time", text, opts)
+    for opts in [
+        {"min": "0000-02-29"},
+        {"max": "0000-02-29"},
+        {"min": "0001-01-01"},
+        {"max": "9999-12-30"},
+    ]:
+        for text in [
+            "0000-01-01",
+            "0000-02-28",
+            "0000-02-29",
+            "0000-03-01",
+            "0000-12-31",
+            "0001-01-01",
+            "9999-12-31",
+        ]:
+            w.read("bound", "date", text, opts)
+    # The unknown offset orders as UTC, and so does a bound that has it.
+    for opts in [
+        {"min": "09:00:00-00:00"},
+        {"exclusive_min": "09:00:00-00:00"},
+        {"max": "09:00:00-00:00"},
+    ]:
+        for text in [
+            "08:59:59-00:00",
+            "09:00:00Z",
+            "09:00:00-00:00",
+            "10:00:00+01:00",
+            "09:00:01-00:00",
+        ]:
+            w.read("unknown", "time", text, opts)
+    noon = "2026-01-01T12:00:00"
+    for opts in [{"min": noon + "-00:00"}, {"exclusive_max": noon + "-00:00"}]:
+        for text in [noon + "Z", noon + "-00:00", noon + "+00:01", noon + "-00:01"]:
+            w.read("unknown", "date-time", text, opts)
+    # A time of day at UTC is of the one day, whatever its offset carries it into.
+    for opts in [{"min": "23:00:00Z"}, {"max": "01:00:00Z"}, {"min": "00:00:00Z", "max": "23:59:59.999999999Z"},
+                 {"exclusive_min": "00:00:00Z"}, {"max": "00:30:00+01:00"}]:  # fmt: skip
+        for text in ["00:30:00+01:00", "23:30:00-01:00", "00:00:00+23:59", "23:59:59-23:59", "00:00:00+00:00",
+                     "01:00:00+01:00", "23:00:00-01:00", "23:30:00Z"]:  # fmt: skip
+            w.read("day", "time", text, opts)
+    for n in range(10):
+        for text in [f"PT0.{'0' * k}1S" for k in (n - 1, n) if 0 <= k < 9] + [
+            "PT0.100000000S",
+            "-PT1.123456789S",
+        ]:
+            w.read("digits", "duration", text, {"fraction_digits": n})
+        for text in [f"12:00:00.{'0' * k}1Z" for k in (n - 1, n) if 0 <= k < 9] + [
+            "12:00:00.100000000Z"
+        ]:
+            w.read("digits", "time", text, {"fraction_digits": n})
+    for step, texts in [
+        ("PT0.000000002S", ["PT9007199.254740993S", "PT9007199.254740992S", "-PT9007199.254740993S", "PT0S"]),
+        ("PT0.1S", ["PT0.3S", "PT0.7S", "PT0.35S", "-PT0.3S", "PT0.300000001S"]),
+        ("PT2562047H47M16.854775807S", ["PT2562047H47M16.854775807S", "-PT2562047H47M16.854775807S",
+                                         "PT2562047H47M16.854775806S", "PT0S"]),
+    ]:  # fmt: skip
+        for text in texts:
+            w.read("step", "duration", text, {"multiple_of": step})
+    longest = "PT2562047H47M16.854775807S"
+    for opts in [{"max": longest}, {"exclusive_max": longest}, {"min": "-" + longest}, {"exclusive_min": "-" + longest},
+                 {"min": "-" + longest, "max": longest}]:  # fmt: skip
+        for text in [longest, "-" + longest, "PT2562047H47M16.854775806S", "PT0S"]:
+            w.read("bound", "duration", text, opts)
+    for opts in [{"max": "P2147483647M"}, {"exclusive_max": "P2147483647M"}, {"min": "-P2147483648M"},
+                 {"exclusive_min": "-P2147483648M"}, {"multiple_of": "P2147483647M"}, {"multiple_of": "P5M"}]:  # fmt: skip
+        for text in ["P2147483647M", "P2147483646M", "-P2147483648M", "-P2147483647M", "P0M"]:
+            w.read("bound", "period", text, opts)
+    midnight = {"hour": 0, "minute": 0, "second": 0, "nanosecond": 0, "unknown_offset": False}
+    evening = {
+        "hour": 23,
+        "minute": 59,
+        "second": 59,
+        "nanosecond": 999999999,
+        "unknown_offset": False,
+    }
+    for day, time, offset in [((0, 1, 1), midnight, 330), ((0, 2, 29), midnight, 0), ((1, 1, 1), midnight, 1080),
+                              ((987, 6, 5), midnight, -1), ((9999, 12, 31), evening, -1080), ((9999, 12, 31), evening, 0),
+                              ((-1, 12, 31), evening, -330), ((10000, 1, 1), midnight, 330)]:  # fmt: skip
+        date = dict(zip(("year", "month", "day"), day, strict=True))
+        w.value("written", "date-time", date | time | {"offset_minutes": offset})
 
 
 # Characters of two, three and four octets of UTF-8, and each half of a pair by itself.

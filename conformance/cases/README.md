@@ -102,6 +102,10 @@ A case is a JSON object with these keys, in this order:
     names no position. With `value`, the port's writer refuses the value, and `index` is absent: a
     value has no position. The reason is the case's name for why the value is refused, and a
     port's writer refusal need not carry it as data (Judging a case).
+  - beside a `reason` and its `index`, possibly `value`, a text value: the text that the read made
+    of the input and judged in its place, as by normalizing it. The index is then into that text. A
+    case holds it only where this README says that a refusal of the format carries a value, and then
+    exactly where the text made is not the input.
   - `constraint`, a string, the name of the option broken, as `options` names it, which the case
     sets or which has a default; or of a rule this README lists for the format: one its parser
     holds every value to, which no option sets. The port refuses with its constraint refusal,
@@ -150,6 +154,7 @@ first `i` code points. A port whose own index counts another unit, UTF-16 units 
 JavaScript or octets in Go and Rust, converts it before comparing. The conversion is exact: an
 index stands before a character or at the end, never inside one. A port's index that falls
 outside the text, or inside a character, fails the case: the reader never reads it as no index.
+Where a refusal holds a `value`, all of this is of that text in place of the one read.
 
 A length a format judges a text by, a whole number of quanta or a maximum, counts code points too,
 unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees. A
@@ -178,6 +183,9 @@ port's name for each:
 - why and where a text is refused, answered without raising;
 - a write.
 
+In a language that raises nothing, as Go and Rust, the read that raises a refusal is the one that
+returns it as an error. What this contract says of a refusal raised holds of one returned.
+
 A reader asks a case through every one of these its port has. A port that lacks a read of a range
 or a refusal answered without raising skips no case for it, and declares nothing; a port that
 cannot answer a case at all declares a capability (below). The reader holds each answer to the
@@ -185,9 +193,10 @@ case:
 
 - **Refused, with a reason.** The raising read raises the port's syntax refusal for the format,
   whose reason is the case's and whose index is the case's, or has none where the case states
-  none. The refusal answered without raising gives the same. Every other read refuses. A port that
-  gives the format no raising read, only a boolean or an absent value, is held to the verdict
-  alone.
+  none. Where this README says that a refusal of the format carries a value, it has the case's, or
+  none where the case states none. The refusal answered without raising gives the same. Every other
+  read refuses. A port that gives the format no raising read, only a boolean or an absent value, is
+  held to the verdict alone.
 - **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming the
   case's option or rule, and the refusal answered without raising names the same. So does the
   judgement, by the case's options, of the value that the text reads to with every option taken away
@@ -206,12 +215,12 @@ case:
   alone: it is the port's own error, which need not carry the reason as data, and the reader fails
   the case only where the value is written.
 
-What a read's refusal carries, by this contract, is its reason and its index, or its constraint. Its
-message, the text it quotes, the value it refused and its cause are each port's own, and no case
-states them. Raising anything else, a refusal of another type or reason, or any abnormal end, fails
-the case. A case passes when all of this holds. Where this README allows a port another answer, a
-rule that names the port's entry in the hub's `docs/differences.md` and allows that and nothing
-wider, a reader holds the port to the rule.
+What a read's refusal carries, by this contract, is its reason and its index, or its constraint, and
+the value of a format whose refusals carry one. Its message, the text it quotes, any other value it
+refused and its cause are each port's own, and no case states them. Raising anything else, a refusal
+of another type or reason, or any abnormal end, fails the case. A case passes when all of this
+holds. Where this README allows a port another answer, a rule that names the port's entry in the
+hub's `docs/differences.md` and allows that and nothing wider, a reader holds the port to the rule.
 
 ## Capabilities
 
@@ -447,8 +456,8 @@ library's own surface, which no standard speaks of; their answers are this READM
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
 | `octets` | 52 | it reads no octets |
-| `lone_surrogates` | 20 | its string cannot hold a lone surrogate |
-| `YEAR` | 6 | its date cannot hold a year outside `0000` to `9999` |
+| `lone_surrogates` | 20 | its string cannot hold a lone surrogate, or is octets |
+| `YEAR` | 8 | its date cannot hold a year outside `0000` to `9999` |
 | `MAGNITUDE` | 4 | its duration cannot hold more than 2^63 - 1 nanoseconds either side of zero |
 | `MONTHS_RANGE` | 2 | its period cannot hold months outside -2^31 to 2^31 - 1 |
 
@@ -472,6 +481,8 @@ Each port's declarations are in
 | [`duration-values`](duration-values.json) | 43 | Durations of each component and their sums, to the magnitude's edge | the same |
 | [`first-fault`](first-fault.json) | 35 | Texts with two faults, refused for the one judged first | this README's order |
 | [`fractions`](fractions.json) | 108 | Fractions of one to nine digits | section 5.6 |
+| [`host-patterns`](host-patterns.json) | 322 | Texts that a host's own reader, its pattern or its reading of a number takes and the grammar does not: ISO 8601's other forms, digits of other scripts, a sign, a space or an underscore in a number, a letter that folds to ASCII's, a line's end | RFC 3339 section 5.6, XML Schema 1.1 Part 2 section 3.3.6.2 |
+| [`host-values`](host-values.json) | 328 | Instants before year 0000 and after 9999, bounds further apart than 64 bits of nanoseconds, a time its offset carries into another day, `-00:00` as a bound, each number of fraction digits, steps past what a floating point number holds, and date-times written at the edges of the years | this README, The formats and The options |
 | [`module-tables`](module-tables.json) | 98 | Refusals first stated as one port's test tables, of which no port is the reference | as each case's format |
 | [`octets`](octets.json) | 48 | Octets that are no UTF-8, in each place of each format | this README |
 | [`offsets`](offsets.json) | 72 | `Z`, `z`, `-00:00`, and offsets to `±23:59`, past `±18:00` among them | sections 4.3 and 5.6 |
@@ -482,7 +493,7 @@ Each port's declarations are in
 | [`sampled`](sampled.json) | 399 | Valid texts with one to three characters changed, removed or added, seeded | as each case's format |
 | [`time-fields`](time-fields.json) | 99 | Each field of a time and its offset at the edges of its range and past them | section 5.6 |
 | [`time-grammar`](time-grammar.json) | 461 | Each character of a time put to another, the time cut and continued | section 5.6 |
-| Total | 3,462 | | |
+| Total | 4,112 | | |
 
 Every verdict and every value read is computed twice: by `../tools/write_cases.py`'s own scan,
 written from this README, and by regular expressions written from RFC 3339 section 5.6's ABNF and
@@ -529,8 +540,8 @@ with a `D`.
 
 | Choice | Made by | Cases |
 |---|---|---|
-| A time and a date-time are written with `T` and `Z` in upper case, `Z` for `+00:00`, and a fraction in the fewest digits that state it, where RFC 3339 states no canonical text | this README, The formats | `date-time-grammar.date-time.82`, `date-time-grammar.separator.2`, `date-time-grammar.parts.6`, `fractions.time.4`, `fractions.date-time.4`, `fractions.time.10`, `fractions.date-time.10`, `fractions.time.11`, `fractions.date-time.11`, `fractions.time.16`, `fractions.date-time.16`, `fractions.time.17`, `fractions.date-time.17`, `fractions.time.22`, `fractions.date-time.22`, `fractions.time.23`, `fractions.date-time.23`, `fractions.time.28`, `fractions.date-time.28`, `fractions.time.29`, `fractions.date-time.29`, `fractions.time.34`, `fractions.date-time.34`, `fractions.time.35`, `fractions.date-time.35`, `fractions.time.40`, `fractions.date-time.40`, `fractions.time.41`, `fractions.date-time.41`, `fractions.time.46`, `fractions.date-time.46`, `fractions.time.47`, `fractions.date-time.47`, `fractions.time.52`, `fractions.date-time.52`, `fractions.time.53`, `fractions.date-time.53`, `offsets.time.2`, `offsets.date-time.2`, `offsets.date-time-edge.3`, `offsets.date-time-edge.4`, `offsets.time.3`, `offsets.date-time.3`, `offsets.date-time-edge.5`, `offsets.date-time-edge.6`, `time-fields.offset.1`, `time-grammar.time.83` |
-| A duration is written in hours carrying its days and weeks, where Appendix E.2's canonical text carries days | this README, The formats | `duration-grammar.duration.50`, `duration-grammar.duration.63`, `duration-grammar.duration.75`, `duration-grammar.duration.88`, `duration-grammar.duration.100`, `duration-grammar.duration.113`, `duration-grammar.duration.125`, `duration-grammar.duration.153`, `duration-grammar.duration.155`, `duration-grammar.duration.157`, `duration-grammar.duration.202`, `duration-grammar.duration.248`, `duration-grammar.duration.262`, `duration-values.duration.11`, `duration-values.duration.18`, `duration-values.duration.19`, `duration-values.duration.20`, `duration-values.duration.21`, `duration-values.duration.28`, `duration-values.duration.29`, `duration-values.duration.30`, `duration-values.duration.31`, `duration-values.duration.32`, `duration-values.duration.33`, `duration-values.duration.34`, `duration-values.duration.35`, `duration-values.duration.36`, `duration-values.duration.37`, `duration-values.duration.39`, `options.duration.12`, `options.duration.13`, `options.duration.26`, `options.duration.27`, `options.duration.40`, `options.duration.41`, `options.duration.54`, `options.duration.55`, `options.duration.96`, `options.duration.97`, `options.duration.110`, `options.duration.111`, `options.duration.124`, `sampled.duration.24`, `sampled.duration.30`, `sampled.duration.34`, `sampled.duration.46`, `sampled.duration.54`, `sampled.duration.57`, `sampled.duration.68`, `sampled.duration.74` |
+| A time and a date-time are written with `T` and `Z` in upper case, `Z` for `+00:00`, and a fraction in the fewest digits that state it, where RFC 3339 states no canonical text | this README, The formats | `date-time-grammar.date-time.82`, `date-time-grammar.separator.2`, `date-time-grammar.parts.6`, `fractions.time.4`, `fractions.date-time.4`, `fractions.time.10`, `fractions.date-time.10`, `fractions.time.11`, `fractions.date-time.11`, `fractions.time.16`, `fractions.date-time.16`, `fractions.time.17`, `fractions.date-time.17`, `fractions.time.22`, `fractions.date-time.22`, `fractions.time.23`, `fractions.date-time.23`, `fractions.time.28`, `fractions.date-time.28`, `fractions.time.29`, `fractions.date-time.29`, `fractions.time.34`, `fractions.date-time.34`, `fractions.time.35`, `fractions.date-time.35`, `fractions.time.40`, `fractions.date-time.40`, `fractions.time.41`, `fractions.date-time.41`, `fractions.time.46`, `fractions.date-time.46`, `fractions.time.47`, `fractions.date-time.47`, `fractions.time.52`, `fractions.date-time.52`, `fractions.time.53`, `fractions.date-time.53`, `offsets.time.2`, `offsets.date-time.2`, `offsets.date-time-edge.3`, `offsets.date-time-edge.4`, `offsets.time.3`, `offsets.date-time.3`, `offsets.date-time-edge.5`, `offsets.date-time-edge.6`, `time-fields.offset.1`, `time-grammar.time.83`, `host-values.day.13`, `host-values.day.21`, `host-values.day.37`, `host-values.digits.12`, `host-values.digits.19`, `host-values.digits.26`, `host-values.digits.33`, `host-values.digits.40`, `host-values.digits.47`, `host-values.digits.54`, `host-values.digits.61`, `host-values.digits.66` |
+| A duration is written in hours carrying its days and weeks, where Appendix E.2's canonical text carries days | this README, The formats | `duration-grammar.duration.50`, `duration-grammar.duration.63`, `duration-grammar.duration.75`, `duration-grammar.duration.88`, `duration-grammar.duration.100`, `duration-grammar.duration.113`, `duration-grammar.duration.125`, `duration-grammar.duration.153`, `duration-grammar.duration.155`, `duration-grammar.duration.157`, `duration-grammar.duration.202`, `duration-grammar.duration.248`, `duration-grammar.duration.262`, `duration-values.duration.11`, `duration-values.duration.18`, `duration-values.duration.19`, `duration-values.duration.20`, `duration-values.duration.21`, `duration-values.duration.28`, `duration-values.duration.29`, `duration-values.duration.30`, `duration-values.duration.31`, `duration-values.duration.32`, `duration-values.duration.33`, `duration-values.duration.34`, `duration-values.duration.35`, `duration-values.duration.36`, `duration-values.duration.37`, `duration-values.duration.39`, `options.duration.12`, `options.duration.13`, `options.duration.26`, `options.duration.27`, `options.duration.40`, `options.duration.41`, `options.duration.54`, `options.duration.55`, `options.duration.96`, `options.duration.97`, `options.duration.110`, `options.duration.111`, `options.duration.124`, `sampled.duration.24`, `sampled.duration.30`, `sampled.duration.34`, `sampled.duration.46`, `sampled.duration.54`, `sampled.duration.57`, `sampled.duration.68`, `sampled.duration.74`, `host-values.step.2`, `host-values.step.10`, `host-values.step.11`, `host-values.bound.119`, `host-values.bound.120`, `host-values.bound.121`, `host-values.bound.124`, `host-values.bound.125`, `host-values.bound.127`, `host-values.bound.128`, `host-values.bound.129`, `host-values.bound.131`, `host-values.bound.133`, `host-values.bound.135`, `host-values.bound.136`, `host-values.bound.137` |
 
 ## Disputed cases
 
