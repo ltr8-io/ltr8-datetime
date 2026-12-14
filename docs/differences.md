@@ -32,6 +32,8 @@ the value its `parse` answers is the one that differs. The rule is in
 
 ### An offset with seconds
 
-The Java port's writer refuses a time or a date-time whose offset is whole minutes and some
-seconds (`OFFSET_SECONDS`), which its `ZoneOffset` can hold and RFC 3339's form cannot write. A
-port whose offset is minutes, as RFC 3339's is, has no such value. No case states it.
+The Java port's writer refuses a time or a date-time whose offset is whole minutes and some seconds
+(`OFFSET_SECONDS`), which its `ZoneOffset` can hold and RFC 3339's form cannot write. A port whose
+offset is minutes, as RFC 3339's is, has no such value. A port whose value holds one refuses it for
+that reason too, and a port whose value holds an offset of 24 hours or more refuses that for
+`OFFSET_RANGE`. No case states either.

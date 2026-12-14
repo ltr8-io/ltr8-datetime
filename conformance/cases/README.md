@@ -102,6 +102,10 @@ A case is a JSON object with these keys, in this order:
     names no position. With `value`, the port's writer refuses the value, and `index` is absent: a
     value has no position. The reason is the case's name for why the value is refused, and a
     port's writer refusal need not carry it as data (Judging a case).
+  - beside a `reason` and its `index`, possibly `value`, a text value: the text that the read made
+    of the input and judged in its place, as by normalizing it. The index is then into that text. A
+    case holds it only where this README says that a refusal of the format carries a value, and then
+    exactly where the text made is not the input.
   - `constraint`, a string, the name of the option broken, as `options` names it, which the case
     sets or which has a default; or of a rule this README lists for the format: one its parser
     holds every value to, which no option sets. The port refuses with its constraint refusal,
@@ -150,6 +154,7 @@ first `i` code points. A port whose own index counts another unit, UTF-16 units 
 JavaScript or octets in Go and Rust, converts it before comparing. The conversion is exact: an
 index stands before a character or at the end, never inside one. A port's index that falls
 outside the text, or inside a character, fails the case: the reader never reads it as no index.
+Where a refusal holds a `value`, all of this is of that text in place of the one read.
 
 A length a format judges a text by, a whole number of quanta or a maximum, counts code points too,
 unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees. A
@@ -178,6 +183,9 @@ port's name for each:
 - why and where a text is refused, answered without raising;
 - a write.
 
+In a language that raises nothing, as Go and Rust, the read that raises a refusal is the one that
+returns it as an error. What this contract says of a refusal raised holds of one returned.
+
 A reader asks a case through every one of these its port has. A port that lacks a read of a range
 or a refusal answered without raising skips no case for it, and declares nothing; a port that
 cannot answer a case at all declares a capability (below). The reader holds each answer to the
@@ -185,9 +193,10 @@ case:
 
 - **Refused, with a reason.** The raising read raises the port's syntax refusal for the format,
   whose reason is the case's and whose index is the case's, or has none where the case states
-  none. The refusal answered without raising gives the same. Every other read refuses. A port that
-  gives the format no raising read, only a boolean or an absent value, is held to the verdict
-  alone.
+  none. Where this README says that a refusal of the format carries a value, it has the case's, or
+  none where the case states none. The refusal answered without raising gives the same. Every other
+  read refuses. A port that gives the format no raising read, only a boolean or an absent value, is
+  held to the verdict alone.
 - **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming the
   case's option or rule, and the refusal answered without raising names the same. So does the
   judgement, by the case's options, of the value that the text reads to with every option taken away
@@ -206,12 +215,12 @@ case:
   alone: it is the port's own error, which need not carry the reason as data, and the reader fails
   the case only where the value is written.
 
-What a read's refusal carries, by this contract, is its reason and its index, or its constraint. Its
-message, the text it quotes, the value it refused and its cause are each port's own, and no case
-states them. Raising anything else, a refusal of another type or reason, or any abnormal end, fails
-the case. A case passes when all of this holds. Where this README allows a port another answer, a
-rule that names the port's entry in the hub's `docs/differences.md` and allows that and nothing
-wider, a reader holds the port to the rule.
+What a read's refusal carries, by this contract, is its reason and its index, or its constraint, and
+the value of a format whose refusals carry one. Its message, the text it quotes, any other value it
+refused and its cause are each port's own, and no case states them. Raising anything else, a refusal
+of another type or reason, or any abnormal end, fails the case. A case passes when all of this
+holds. Where this README allows a port another answer, a rule that names the port's entry in the
+hub's `docs/differences.md` and allows that and nothing wider, a reader holds the port to the rule.
 
 ## Capabilities
 
@@ -300,6 +309,10 @@ A case reading a text holds `input` or `octets`, and every accepted case holds `
   is false for every other offset. A duration is one signed count of nanoseconds, `nanoseconds`,
   in decimal digits with `-` before a negative count, no leading zero, and `0` for zero: `-PT1.5S`
   is `"-1500000000"`. A period is a signed count of months, a year twelve.
+- **A port with no value function** gives the same fields of the value its read answers: those of a
+  type of its own, or those its host's type gives in the offset as written, and never at UTC. A
+  host's type that has no unknown offset is marked in the port's own way, and the reader asks for
+  the mark.
 - **An offset past `±18:00`** is read by a port whose value cannot hold it as
   [`docs/differences.md`](../../docs/differences.md) allows under *An offset past ±18:00*, and in
   no other way: the fields its value function receives, and the text it writes from them, are as
@@ -338,7 +351,9 @@ writer's refusal with a reason and, as for every value, no index:
 | `MAGNITUDE` | `duration` | a magnitude past 2^63 - 1 nanoseconds, the library's range, which no duration read has |
 | `MONTHS_RANGE` | `period` | a number of months outside -2^31 to 2^31 - 1, the library's range, which no period read has |
 
-A port whose value cannot hold what one of these refuses lacks that reason's capability.
+A port whose value cannot hold what one of these refuses lacks that reason's capability. One whose
+value holds some of it lacks the capability too, and its own tests write what it holds: a signed
+64-bit count of nanoseconds holds -2^63, which is past the range and refused for `MAGNITUDE`.
 
 ## The length of a text
 
@@ -437,17 +452,25 @@ by its signed months. A parser is not built, and the case is `{"options": true}`
 `exclusive_min` are both set, or `max` and `exclusive_max`; where the lower bound is after the
 upper, or at it where either is exclusive; where `fraction_digits` is outside 0 to 9; where
 `multiple_of` is zero or negative; where `min_length` is negative, `max_length` is 0, negative or
-above 512, or `min_length` is above `max_length`, set or by default. Options that admit nothing in
-another way make a parser that refuses every text, as a `min` of `P1M`, a `max` of `P2M` and a
-`multiple_of` of `P3M` do, or an `exclusive_min` of the last time of the day. Options are the
-library's own surface, which no standard speaks of; their answers are this README's.
+above 512, or `min_length` is above `max_length`, set or by default. A 0 is an option that is set,
+and none left out. Options that admit nothing in another way make a parser that refuses every text,
+as a `min` of `P1M`, a `max` of `P2M` and a `multiple_of` of `P3M` do, or an `exclusive_min` of the
+last time of the day. Options are the library's own surface, which no standard speaks of; their
+answers are this README's.
+
+A language whose options are fields with a zero value tells a 0 from one left out, as with a pointer
+in Go. A port whose type for an option cannot hold a number that a case states cannot be given it,
+and that is its refusal. Seven cases state one below 0, which an unsigned integer cannot hold:
+`choice-length-limit.duration.refused.1` and `.2`, `choice-length-limit.period.refused.1` and `.2`,
+`options.time.124`, `options.date-time.77` and `options.duration.147`. Its reader passes those, as
+cases run and not skipped, and asserts their number.
 
 ## The capabilities
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
 | `octets` | 52 | it reads no octets |
-| `lone_surrogates` | 20 | its string cannot hold a lone surrogate |
+| `lone_surrogates` | 20 | its string cannot hold a lone surrogate, or is octets |
 | `YEAR` | 6 | its date cannot hold a year outside `0000` to `9999` |
 | `MAGNITUDE` | 4 | its duration cannot hold more than 2^63 - 1 nanoseconds either side of zero |
 | `MONTHS_RANGE` | 2 | its period cannot hold months outside -2^31 to 2^31 - 1 |

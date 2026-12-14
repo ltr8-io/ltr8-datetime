@@ -11,9 +11,9 @@ description:
 # Hold the ports to each other
 
 `conformance/README.md` says what the suite is held to. Its stated cases are written, in
-`conformance/cases/`, and each port's reader answers them; the comparison of ports is not written
-yet, so a difference between ports outside the stated cases is found by its own tests alone,
-which is said in any report.
+`conformance/cases/`, and each port's own test, its reader, asks them at the commit the port pins.
+The comparison of ports is not written: sections 1 and 5 are for when it is. Until then a run is
+each port's reader, and a report says which commit of the hub each port pinned.
 
 ## 1. Run it
 
