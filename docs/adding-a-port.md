@@ -27,7 +27,7 @@ is answered here for every port.
    answers nothing where it refuses, and one that answers a boolean.
 4. **What a text is**, and what an index counts: characters, code units or octets. Every text read
    is ASCII, and the first character beyond it is refused where it stands, so an index is the same
-   number in each unit. An option's length is octets of UTF-8 in every port, whatever an index
+   number in each unit. An option's length counts code points in every port, whatever an index
    counts.
 5. **The names**, in the language's idiom, as a column of [`surface.md`](surface.md). The
    questions are fixed; a method, a function, a builder or a record is the language's choice. A port

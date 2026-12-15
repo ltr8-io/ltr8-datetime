@@ -154,8 +154,8 @@ offset past `±23:59`, and an unknown offset that is not 0.
 
 **The Python.**
 
-- It is imported as `ltr8.datetime`, a namespace that other ltr8 libraries share, and has no
-  dependency.
+- It is imported as `ltr8.datetime`, a namespace that other ltr8 libraries share, and has one
+  dependency, `ltr8-unicode-units`, which counts a length in code points.
 - A text is a `str`, and an index counts code points. No read takes `bytes`, which is a `TypeError`,
   so the port declares that it lacks `octets`. It asks the cases of a lone surrogate, since a `str`
   holds one. A `str` subclass is read as the `str` it is: its own methods are not run.
@@ -299,6 +299,8 @@ and a `Date` was proposed to hold a year of any sign, where the port holds the y
 - The making of each value, the builders, their setters and `build` are `const`, so a parser with
   options can be a `static`. Two parsers are equal where they were made of the same options. One
   given the default as its `max_length` admits what one with none admits, and is not equal to it.
-- The names are imported from `ltr8_datetime`, of the crate `ltr8-datetime`, which needs neither the
-  standard library nor `alloc`, and has no dependency. A value is written to a buffer on the stack
-  by `Display`, and `to_string()` is the caller's.
+- The names are imported from `ltr8_datetime`, of the crate `ltr8-datetime`, which needs
+  no standard library, and has one dependency, `ltr8-unicode-units`, which counts a length in code
+  points and needs `alloc`, so a `no_std` program needs a global allocator. The crate allocates
+  nothing: a value is written to a buffer on the stack by `Display`, and `to_string()` is the
+  caller's.

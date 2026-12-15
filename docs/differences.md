@@ -44,7 +44,7 @@ those mark ([`conformance/cases/README.md`](../conformance/cases/README.md), The
   - `MONTHS_RANGE`: a `Period` is a signed 32-bit count of months, which is the range.
 
   The three of the writer skip the cases that state a value past the range, to be written, and the
-  cases that read a text past it are asked. The port skips 498 cases of the suite at its pin: 484 of
+  cases that read a text past it are asked. The port skips 502 cases of the suite at its pin: 488 of
   `octets`, 8 of `YEAR`, 4 of `MAGNITUDE` and 2 of `MONTHS_RANGE`.
 
 The writers of the Rust and of the Python refuse nothing, therefore. The last two of each are still
