@@ -80,8 +80,9 @@ Rust is below, under Beside the names.
 | A date, time or date-time with no text    | `DateTimeTextException`: `reason()`, `YEAR` or `OFFSET_SECONDS`        | `DateTimeTextError`, a `RangeError`: `reason`, `YEAR`                   | none: a `Date` has a text | `*TextError`, whose `Reason` is a `TextReason`: `TextReasonYear`, `TextReasonOffsetRange` or `TextReasonOffsetSeconds` | none: a `Date` has a text |
 | A duration or period with no text         | `SpanTextException`: `reason()`, `MAGNITUDE`, `DAYS` or `MONTHS_RANGE` | `SpanTextError`, a `RangeError`: `reason`, `MAGNITUDE` or `MONTHS_RANGE` | none: a `Duration` and a `Period` have a text | `*TextError` of `TextReasonMagnitude`, of -2^63 alone | none: a `Duration` and a `Period` have a text |
 
-The reason and the index are the same in every port. The message, the detail, the text quoted
-and the cause are each port's own.
+The reason and the index are the same in every port. The message and the detail are each port's own,
+and the rule is that a refusal holds nothing of the text, in a message, a field or a cause. The Java
+and the TypeScript do not yet keep it (Differences, What a refusal holds).
 
 Either refusal of a date, a time or a date-time is a `DateTimeError`, and either of a duration or a
 period a `SpanError`, each a `ValueError`, in the Python. In the Go the refusal of a

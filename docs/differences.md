@@ -126,13 +126,14 @@ a caller does with the parser beside the error.
 
 ### What a refusal holds
 
-A refusal by an option on the value holds the value in the Java and the TypeScript, and the message
-of every refusal quotes the text or the value. In the Go, the Python and the Rust a refusal holds
-nothing of the text, and its message quotes none, so that it can be logged, and a caller reads the
-text with no option on the value and asks `parser.Violation(value)`, `parser.violation(value)` or
-`parser.violation(&value)`. The Python's refusal has `reason` and `index`, or `constraint`, and its
-message holds the index and the names of the reason and the option, and no more. The reason,
-the index and the option are the same.
+A refusal holds nothing of the text, in every ltr8 library (the contract's Judging a case). The Go,
+the Python and the Rust keep the rule: a refusal by an option has no value, its message quotes
+nothing, and a caller reads the text with no option on the value and asks `parser.Violation(value)`,
+`parser.violation(value)` or `parser.violation(&value)`. The Python's refusal has `reason` and
+`index`, or `constraint`, and its message holds the index and the names of the reason and the
+option, and no more. The Java and the TypeScript do not yet keep it: a refusal by an option holds
+the value, and the message of every refusal quotes the text or the value. That is a departure from
+the rule, to be removed when they move. The reason, the index and the option are the same.
 
 In every port the refusal of a text's form alone has an index, and each of its reasons names a
 position, so no port has an index of no position: the Go's `Index` is an `int` of 0 or more. A
