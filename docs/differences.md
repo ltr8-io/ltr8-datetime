@@ -155,10 +155,10 @@ Each port says when two parsers are equal, and none of the suite's answers asks 
 by its place in the order, so a bound of one instant in two offsets makes one parser. The Rust's are
 equal where they were made of the same options, each bound as the value given, so a bound of
 `10:00:00Z` and one of `11:00:00+01:00` make two parsers, and so do a `max_length` of 64 and none.
-The Python's are equal where their options are once resolved, as the Go's: a `max_length` of 64,
-a `min_length` of 0, a `fraction_digits` of 9, and a `multiple_of` of one nanosecond or of one month
+The Python's are equal where their options are once resolved, as the Go's: a `max_length` of 64, a
+`min_length` of 0, a `fraction_digits` of 9, and a `multiple_of` of one nanosecond or of one month
 are each folded to unset, since each admits what none does. A bound is held as written, as in the
 Rust, so a bound of `10:00:00Z` and one of `11:00:00+01:00` make two parsers, and so do a `min` of a
 value and an `exclusive_min` of the one before it. Equal parsers answer every text alike, and have
-the same `hash`, `repr` and pickle. The Java's parsers have no `equals`, and the TypeScript's are objects, which `===`
-compares by identity: each is equal to itself alone.
+the same `hash`, `repr` and pickle. The Java's parsers have no `equals`, and the TypeScript's are
+objects, which `===` compares by identity: each is equal to itself alone.
