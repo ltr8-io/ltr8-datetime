@@ -17,9 +17,9 @@ is answered here for every port.
    it; an immutable type is preferred. Where it has none, the port defines its own. List also where
    the platform's own parsers read text that the standards refuse, or refuse what they admit, and
    what its types lose in silence: the port answers those questions itself.
-   [`surface.md`](surface.md) gives the types for Python, Go and Rust, which are decided. What it
-   says of Python's and Go's was run, and is to be run again at the versions the port admits. It is
-   the port's first design decision and goes in its `CLAUDE.md`.
+   [`surface.md`](surface.md) gives the types of the Python, the Go and the Rust, whose ports are
+   written. What it says of the Python's and the Go's host was run, and is to be run again at the
+   versions the port admits. It is the port's first design decision and goes in its `CLAUDE.md`.
 3. **How it refuses.** A read refuses with a typed error that carries a stable reason and an index,
    or the option broken. A language that raises has a typed exception, and one that does not returns
    the error: a `Result` in Rust, an `error` in Go. The reason, the index and the option are the
