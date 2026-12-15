@@ -30,7 +30,7 @@ first implementation, and nothing is released.
 | Java       | [ltr8-datetime-java](https://github.com/ltr8-io/ltr8-datetime-java)             | `io.ltr8:ltr8-datetime`               | nothing       | Java 21                       |
 | TypeScript | [ltr8-datetime-typescript](https://github.com/ltr8-io/ltr8-datetime-typescript) | `@ltr8/datetime`                      | nothing       | Node 24, or a current browser |
 | Python     | [ltr8-datetime-python](https://github.com/ltr8-io/ltr8-datetime-python)         | `ltr8-datetime`                       | nothing       | Python 3.11                   |
-| Go         | [ltr8-datetime-go](https://github.com/ltr8-io/ltr8-datetime-go)                 | `github.com/ltr8-io/ltr8-datetime-go` | nothing       | Go 1.26                       |
+| Go         | [ltr8-datetime-go](https://github.com/ltr8-io/ltr8-datetime-go)                 | `ltr8.io/datetime` | nothing       | Go 1.26                       |
 | Rust       | [ltr8-datetime-rust](https://github.com/ltr8-io/ltr8-datetime-rust)             | `ltr8-datetime`                       | nothing       | Rust 1.85                     |
 
 This table is the record of what is released, and is changed with each release. Each port's

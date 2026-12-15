@@ -31,7 +31,7 @@ history and release steps. Its issues are here.
 | Java       | `../ltr8-datetime-java`       | `ltr8-io/ltr8-datetime-java`       | `io.ltr8:ltr8-datetime`, Maven Central             |
 | TypeScript | `../ltr8-datetime-typescript` | `ltr8-io/ltr8-datetime-typescript` | `@ltr8/datetime`, npm                              |
 | Python     | `../ltr8-datetime-python`     | `ltr8-io/ltr8-datetime-python`     | `ltr8-datetime`, PyPI                              |
-| Go         | `../ltr8-datetime-go`         | `ltr8-io/ltr8-datetime-go`         | `github.com/ltr8-io/ltr8-datetime-go`, a Go module |
+| Go         | `../ltr8-datetime-go`         | `ltr8-io/ltr8-datetime-go`         | `ltr8.io/datetime`, a Go module |
 | Rust       | `../ltr8-datetime-rust`       | `ltr8-io/ltr8-datetime-rust`       | `ltr8-datetime`, crates.io                         |
 
 A new port's directory is `../ltr8-datetime-<language>` and its repository
