@@ -5,11 +5,12 @@ XML Schema 1.1 Part 2. It is what "the ports agree" means.
 
 Half of it is written: the stated cases. [`cases/`](cases/) holds texts, octets, values and their
 answers in JSON, with the contract a port's reader is written to in
-[`cases/README.md`](cases/README.md); [`tools/`](tools/) writes and checks them; and `disputed/`
-would hold the cases on which a port and the suite differ, until the owner rules, of which there are
-none. The comparison of ports, with its entry point, its adapters and its run in CI, is not written.
-Until it is, each port is held to the stated cases by a test of its own, its reader, in that port's
-CI. This page says what the whole is held to.
+[`cases/README.md`](cases/README.md); [`tools/`](tools/) writes and checks them, and counts what a
+host's own reader answers for them; and `disputed/` would hold the cases on which a port and the
+suite differ, until the owner rules, of which there are none. The comparison of ports, with its
+entry point, its adapters and its run in CI, is not written. Until it is, each port is held to the
+stated cases by a test of its own, its reader, in that port's CI. This page says what the whole is
+held to.
 
 ## What it is held to
 

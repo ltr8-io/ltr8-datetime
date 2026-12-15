@@ -18,7 +18,7 @@ those mark ([`conformance/cases/README.md`](../conformance/cases/README.md), The
 - **Go** declares three.
   - `lone_surrogates`: its text is a `string` of bytes, which holds none. It reads octets.
   - `MAGNITUDE`: a `time.Duration` is a signed 64-bit count of nanoseconds. Three of the four values
-    the capability marks are past what one holds: 2^63 and 10^21 either side of zero. The fourth,
+    the capability marks are past what one holds: 2^63, and 10^21 either side of zero. The fourth,
     -2^63, a `time.Duration` holds, and the port's own test asks that `DurationText` refuses it.
   - `MONTHS_RANGE`: a `Period` is a signed 32-bit count of months, which is the range.
 
@@ -59,7 +59,8 @@ The Java port's writer refuses a time or a date-time whose offset is whole minut
 (`OFFSET_SECONDS`), which its `ZoneOffset` can hold and RFC 3339's form cannot write. A port whose
 offset is minutes, as RFC 3339's is, has no such value. A port whose value holds one refuses it for
 that reason too, and a port whose value holds an offset of 24 hours or more refuses that for
-`OFFSET_RANGE`. No case states either.
+`OFFSET_RANGE`. The Go is such a port: a `time.Time` holds either, and `DateTimeText` refuses it
+with `OFFSET_SECONDS` or `OFFSET_RANGE`. No case states either.
 
 ### What a text is, and an index
 

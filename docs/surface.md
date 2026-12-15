@@ -74,7 +74,7 @@ below, under Beside the names.
 | A text that is no date, time or date-time | `DateTimeSyntaxException`: `reason()`, `index()`                       | `DateTimeSyntaxError`, a `SyntaxError`: `reason`, `index`               | `DateTimeSyntaxError` | `*ParseError` | `DateTimeError::Syntax` |
 | Its reasons                               | `DateTimeSyntaxException.Reason`                                       | the same names, as strings                                              | the same names, as strings, whose type is `DateTimeReason` | `ReasonDigit` ... `ReasonOffsetMinute`, whose text is the suite's | `DateTimeReason`: `Digit` ... `OffsetMinute` |
 | A text that is no duration or period      | `SpanSyntaxException`: `reason()`, `index()`                           | `SpanSyntaxError`, a `SyntaxError`: `reason`, `index`                   | `SpanSyntaxError` | `*ParseError`, the same type | `SpanError::Syntax` |
-| Its reasons                               | `SpanSyntaxException.Reason`                                           | the same names, as strings                                              | the same names, as strings, whose type is `SpanReason` | `ReasonDesignator` ... `ReasonMonthsRange`, whose text is the suite's | `SpanReason`: `Digit` ... `MonthsRange` |
+| Its reasons                               | `SpanSyntaxException.Reason`                                           | the same names, as strings                                              | the same names, as strings, whose type is `SpanReason` | `ReasonDigit` ... `ReasonMonthsRange`, of the one type `Reason`, whose text is the suite's | `SpanReason`: `Digit` ... `MonthsRange` |
 | A value the options refuse, or a text of a length they refuse | `DateConstraintException`: `constraint()`; and of each                 | `DateConstraintError`, a `RangeError`: `constraint`; and of each        | `DateTimeConstraintError`, `SpanConstraintError` | `*ConstraintError` | `DateTimeError::Constraint`, `SpanError::Constraint` |
 | The option it names                       | the option's name in upper case (`MIN`, `FRACTION_DIGITS`, `MAX_LENGTH`) | the same names, as strings: a `DateConstraint`, and of each             | `error.constraint`, the same names, as strings, whose type is `Constraint` | `Constraint`, whose text is the field's name: `FractionDigits` | `constraint`, a `Constraint`: `FractionDigits` |
 | The value it refused, or none where its length was refused | `date()` and of each; of a duration and a period, an `Optional` | `date` and of each; of a duration and a period, absent for none | `error.value`, `None` for none | none: the refusal holds no value. A read with no option on the value gives it, and `parser.Violation(value)` the option it breaks | none: the refusal holds no value. A read with no option on the value gives it, and `parser.violation(&value)` the option it breaks |
@@ -128,11 +128,11 @@ repository, with Go 1.27.5.
 | Question | Python, `datetime` | Go, `time` |
 | --- | --- | --- |
 | A date read: 259 accepted, 423 refused | `date.fromisoformat` refuses the four of year 0000. It takes four of those refused, which are ISO 8601's: `20260131`, `2026-W05-6`, `2026W056` and `2026-W05` | `time.Parse(time.DateOnly, text)` is right for all |
-| A time read: 153 accepted, 654 refused | `time.fromisoformat` takes 57 of those refused in 3.11 and 34 in 3.15: `12:34`, `12:00:00`, `T12:34:56Z`, ten fraction digits or more, and in 3.15 `24:00:00Z`. It refuses the two of `z`, and drops a digit past the sixth of 14 | no type for one |
-| A date-time read: 134 accepted, 405 refused | `datetime.fromisoformat` takes 33 of those refused in 3.11 and 32 in 3.15: any character for the `T`, a date alone or a time cut short, ten fraction digits or more, ISO 8601's basic and week forms, and offsets of other shapes. It refuses 25, for year 0000 or a `z`, and drops a digit past the sixth of 32 | `time.Parse(time.RFC3339Nano, text)` takes nine of those refused: ten fraction digits or more, a comma for the point, and an hour of one digit. It refuses five, for a `t` or a `z` |
+| A time read: 153 accepted, 654 refused | `time.fromisoformat` takes 57 of those refused in 3.11 and 34 in 3.15. Both take a time cut short or with no offset (`12:34`, `12:00:00`), a leading `T`, ten fraction digits or more, the basic forms (`123456Z`, `1234Z`, `12Z`), a comma for the point, offsets of other shapes (`+05`, `+0530`, `+05:30:15`, ` +05:30`, `12:00:00 Z`), a trailing NUL and a letter in the fraction. 3.11 alone takes an empty fraction, an offset minute of 60, a fractional minute, a colon for the point and a point in the offset; 3.15 alone takes `24:00:00Z`. It refuses the two of `z`, and drops a digit past the sixth of 14 | no type for one |
+| A date-time read: 134 accepted, 405 refused | `datetime.fromisoformat` takes 33 of those refused in 3.11 and 32 in 3.15: any character for the `T`, a date alone or a time cut short, ten fraction digits or more, a comma for the point, ISO 8601's basic and week forms, and offsets of other shapes. 3.11 alone takes a fractional minute (`T12:34.56Z`) and an offset minute of 61 (`+00:61`); 3.15 alone takes `T24:00:00Z`. It refuses 25, for year 0000 or a `z`, and drops a digit past the sixth of 32 | `time.Parse(time.RFC3339Nano, text)` takes nine of those refused: ten fraction digits or more, a comma for the point, and an hour of one digit. It refuses five, for a `t` or a `z` |
 | `-00:00` read | as UTC, and the mark is lost | as a zone of no offset, and the mark is lost |
 | Nine places, and year 0000 | neither is held | both are held, with every offset |
-| A date-time written | `isoformat` differs for 79 of the 109 it read: `+00:00` for `Z` and for `-00:00`, and a fraction of six digits | `Format(time.RFC3339Nano)` differs for the four of `-00:00` alone |
+| A date-time written | `isoformat` differs for 79 of the 109 it read: `+00:00` for `Z` and for `-00:00`, and a fraction of six digits or none | `Format(time.RFC3339Nano)` differs for the four of `-00:00` alone |
 | A duration read: 84 accepted, 528 refused | `timedelta` holds microseconds, and has no text of this form | `time.Duration` holds each of the durations read, and its text is `1h30m0s`. `time.ParseDuration` reads none of them, and takes one of those refused, `1h30m` |
 | A period read: 33 accepted, 276 refused | no type for one | no type for one |
 
@@ -224,10 +224,11 @@ offset past `±23:59`, and an unknown offset that is not 0.
   `P0M` are each one that a caller sets. Go 1.26 writes one as `new(6)`. A `FractionDigits` below 0
   can be written, and is refused when the parser is made.
 - **A parser holds its options resolved, and two of the same are `==`.** An option given at its
-  default is stored as unset: a `MaxLength` of 64, a `FractionDigits` of 9, a `MinLength` of 0 and a
-  `MultipleOf` of one nanosecond. A bound is held by its place in the order, so two date-time bounds
-  of one instant in two offsets, or two time bounds of one time of day at UTC, make one parser. The
-  zero parser is the one of no option, and stands beside the `error` of options that make none.
+  default is stored as unset: a `MaxLength` of 64, a `FractionDigits` of 9, a `MinLength` of 0, and
+  a `MultipleOf` of one nanosecond or of one month. A bound is held by its place in the order, so
+  two date-time bounds of one instant in two offsets, or two time bounds of one time of day at UTC,
+  make one parser. The zero parser is the one of no option, and stands beside the `error` of options
+  that make none.
 - **A refusal holds nothing of the text**, neither in a field nor in its message, so it can be
   logged. So a refusal by an option holds no value. A caller who wants it reads the text with no
   option on the value, and asks `parser.Violation(value)` which option it breaks.

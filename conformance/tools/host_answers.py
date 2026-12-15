@@ -4,7 +4,7 @@ usage: host_answers.py [--cases DIR]
 
 The texts are those of the cases of each format that hold ``input`` and state no option, each text
 counted once. That leaves out the cases of ``octets``, of a lone surrogate, which hold ``input`` as
-an array of code points, and of ``value``. The Go port's ``host_test.go`` asks the Go's ``time`` of
+an array of code points, and of ``value``. The Go port's ``host_test.go`` asks Go's ``time`` of
 the same texts. Every figure of the table "What the host answers" is one of these counts, and is
 printed here for the Python that runs this script.
 """
