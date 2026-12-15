@@ -116,6 +116,14 @@ one when a parser is made: the Python with a `ValueError`, and a `bool` with a `
 seven cases that state one are run in the Rust and not skipped
 ([`conformance/cases/README.md`](../conformance/cases/README.md), The options).
 
+### Options that make no parser
+
+The Java, the TypeScript and the Python raise where options make no parser, and the Rust answers a
+`BuildError`. The Go answers an `error` and, beside it, the zero parser, which is the parser of no
+option, so a caller that sets the `error` aside reads with no option and no bound. The zero parser
+is also what `NewDateParser(DateOptions{})` answers. The reasons are alike, and no case states what
+a caller does with the parser beside the error.
+
 ### What a refusal holds
 
 A refusal by an option on the value holds the value in the Java and the TypeScript, and the message
