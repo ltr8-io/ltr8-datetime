@@ -113,19 +113,28 @@ Python and Rust have types of the library's own throughout. Go has `time.Time` f
 `time.Duration` for a duration, and types of the library's own for a date, a time with its offset
 and a period.
 
-**What the host answers rightly, and what it does not**, is in the table. Each was run over the
-texts of the suite that have no options, with Python 3.11 and 3.15 and Go 1.27.5. Rust's standard
-library reads and writes none of the five.
+**What the host answers rightly, and what it does not**, is in the table. Rust's standard library
+reads and writes none of the five.
+
+The texts asked are those of the suite's cases of each format that hold `input` and state no option,
+each text counted once. That leaves out the cases of `octets`, those of a lone surrogate, whose
+`input` is an array of code points, and those of `value`.
+`python3 conformance/tools/host_answers.py` counts them and asks the Python that runs it. It was run
+with Python 3.11.4, 3.11.18 and 3.15.3, and 3.11.18 answers as 3.11.4 does. The Go port's
+`host_test.go` asks Go's `time` of the same texts and asserts each figure of the Go's column:
+`go test -run 'TestWhatTimeParseReads|TestWhatFormatWrites|TestWhatParseDurationReads'` in that
+repository, with Go 1.27.5.
 
 | Question | Python, `datetime` | Go, `time` |
 | --- | --- | --- |
-| A date read: 261 accepted, 391 refused | `date.fromisoformat` refuses the four of year 0000. It takes `20260131` and `2026-W05-6` too, which are ISO 8601's | `time.Parse(time.DateOnly, text)` is right for all |
-| A time read: 158 accepted, 594 refused | `time.fromisoformat` takes 57 of those refused in 3.11 and 36 in 3.15: `12:34`, `12:00:00`, `T12:34:56Z`. It refuses `z`, and drops the places past six of 15 | no type for one |
-| A date-time read: 129 accepted, 293 refused | `datetime.fromisoformat` takes 27 of those refused in 3.11 and 26 in 3.15: any character for the `T`. It refuses 21, for year 0000 or a `z`, and drops the places past six of 30 | `time.Parse` takes seven of those refused: ten fraction digits or more, and an hour of one digit. It refuses six, for a `t` or a `z` |
+| A date read: 259 accepted, 423 refused | `date.fromisoformat` refuses the four of year 0000. It takes four of those refused, which are ISO 8601's: `20260131`, `2026-W05-6`, `2026W056` and `2026-W05` | `time.Parse(time.DateOnly, text)` is right for all |
+| A time read: 153 accepted, 654 refused | `time.fromisoformat` takes 57 of those refused in 3.11 and 34 in 3.15: `12:34`, `12:00:00`, `T12:34:56Z`, ten fraction digits or more, and in 3.15 `24:00:00Z`. It refuses the two of `z`, and drops a digit past the sixth of 14 | no type for one |
+| A date-time read: 134 accepted, 405 refused | `datetime.fromisoformat` takes 33 of those refused in 3.11 and 32 in 3.15: any character for the `T`, a date alone or a time cut short, ten fraction digits or more, ISO 8601's basic and week forms, and offsets of other shapes. It refuses 25, for year 0000 or a `z`, and drops a digit past the sixth of 32 | `time.Parse(time.RFC3339Nano, text)` takes nine of those refused: ten fraction digits or more, a comma for the point, and an hour of one digit. It refuses five, for a `t` or a `z` |
 | `-00:00` read | as UTC, and the mark is lost | as a zone of no offset, and the mark is lost |
 | Nine places, and year 0000 | neither is held | both are held, with every offset |
-| A date-time written | `isoformat` differs for 80 of the 108 it read: `+00:00` for `Z`, and a fraction of six digits | `Format(time.RFC3339Nano)` differs for the three of `-00:00` alone |
-| A duration or a period | `timedelta` holds microseconds, and has no text of this form | `time.Duration` holds each of the suite's durations, and its text is `1h30m0s` |
+| A date-time written | `isoformat` differs for 79 of the 109 it read: `+00:00` for `Z` and for `-00:00`, and a fraction of six digits | `Format(time.RFC3339Nano)` differs for the four of `-00:00` alone |
+| A duration read: 84 accepted, 528 refused | `timedelta` holds microseconds, and has no text of this form | `time.Duration` holds each of the durations read, and its text is `1h30m0s`. `time.ParseDuration` reads none of them, and takes one of those refused, `1h30m` |
+| A period read: 33 accepted, 276 refused | no type for one | no type for one |
 
 So each port reads every text by itself, and none hands one to its host.
 
