@@ -10,18 +10,16 @@ The entry points are those the case format names, so that a port's reader asks e
 every one its port has. Each row of a date is asked of a time, a date-time, a duration and a period
 alike, under the names of the class or the function of each (`Times`, `DateTimes`, `Durations`,
 `Periods`; `parseTime`, `parseDateTime`, `parseDuration`, `parsePeriod`; `OffsetTime::parse` and its
-like in Rust; `ParseOffsetTime`, `ParseDateTime`, `ParseDuration`, `ParsePeriod` in Go; as proposed,
+like in Rust; `ParseOffsetTime`, `ParseDateTime`, `ParseDuration`, `ParsePeriod` in Go;
 `OffsetTime.parse` and its like in Python).
 
-The names of the Java, the TypeScript, the Go and the Rust are those of each port's first
-implementation, and none is released. **The column of the Python is a proposal**: it is not written.
-It is a start for the port's writer, who changes a name here where the language asks for another.
-What goes with the names of the Go and the Rust, and what is proposed beside those of the Python, is
-below, under Beside the names.
+The names of the Java, the TypeScript, the Python, the Go and the Rust are those of each port's
+first implementation, and none is released. What goes with the names of the Python, the Go and the
+Rust is below, under Beside the names.
 
 ## The values
 
-| Question                                    | Java                                                 | TypeScript                                                                                                    | Python, proposed | Go | Rust |
+| Question                                    | Java                                                 | TypeScript                                                                                                    | Python | Go | Rust |
 | ------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --- | --- | --- |
 | A calendar date                             | `java.time.LocalDate`, the JDK's                     | `PlainDate`: `{ year, month, day }`                                                                           | `Date`, a class that does not change | `Date`, a struct whose fields are not exported | `Date`, a struct whose fields are private |
 | A time of day with its offset               | `java.time.OffsetTime`, the JDK's                    | `OffsetTime`: `{ hour, minute, second, millisecond, microsecond, nanosecond, offsetMinutes, unknownOffset? }` | `OffsetTime`, the same | `OffsetTime`, the same | `OffsetTime`, the same |
@@ -31,19 +29,19 @@ below, under Beside the names.
 | The fields of a value as written            | the arguments of a `DateValue`, `TimeValue` and each | the value itself                                                                                              | `date.year`, `time.offset_minutes`, `time.unknown_offset`, `duration.nanoseconds`, `period.months` and their like | `date.Year()`, an `int64`, `t.OffsetMinutes()`, `t.UnknownOffset()`, `period.Months()`, an `int32`, and their like; a `time.Time`'s own, with `UnknownOffset()` as its location for `-00:00` | `date.year()`, `time.offset_minutes()`, `time.unknown_offset()`, `duration.nanoseconds()`, `period.months()` and their like; `date_time.date()` and `date_time.time()` |
 | A value made from its fields                | `Times.of(…)`, `Periods.of(months)`, the JDK's `of`  | an object of the fields                                                                                       | `Date(year, month, day)`, and each | `NewDate(year, month, day)`, `NewOffsetTime(...)`, each with an `error`; `NewPeriod(months)`, which refuses nothing; `time.Date`; `DateOf(t)`, the date of a `time.Time` in its own offset, as `t.Date()` gives it | `Date::new(year, month, day)`, `OffsetTime::new(...)` and `Duration::from_nanoseconds(n)`, each a `Result`; `OffsetDateTime::new(date, time)` and `Period::from_months(n)`, which refuse nothing |
 | Fields that make no value                   | the JDK's `DateTimeException` | `RangeError`, from the function given them | `ValueError` | a `*RangeError`, whose `Field`, of the type `Field`, names the field, as `FieldDay` | `RangeError`, an enum that names the field, as `Day` |
-| The order of two dates                      | `LocalDate.compareTo`, the JDK's                     | `compareDates(a, b)`                                                                                          | `<` and its like | `date.Compare(other)` | `Ord`, of a `Date`, a `Duration` and a `Period` |
+| The order of two dates                      | `LocalDate.compareTo`, the JDK's                     | `compareDates(a, b)`                                                                                          | `<` and its like, of a `Date`, a `Duration` and a `Period` | `date.Compare(other)` | `Ord`, of a `Date`, a `Duration` and a `Period` |
 | The order of two times, by time of day, UTC |                                                      | `compareTimes(a, b)`                                                                                          | `compare_times(a, b)` | `t.Compare(other)` | `a.cmp_utc(&b)` |
 | The order of two date-times, by instant     | `OffsetDateTime.toInstant().compareTo`, the JDK's    | `compareDateTimes(a, b)`                                                                                      | `compare_date_times(a, b)` | `a.Compare(b)`, the host's | `a.cmp_instant(&b)` |
 | The instant of a date-time                  | `OffsetDateTime.toInstant()`, the JDK's              | `dateTimeInstant(dateTime)`, an `EpochInstant`                                                                | `date_time.epoch_nanoseconds()`, an `int` | the `time.Time` itself | `date_time.epoch_nanoseconds()`, an `i128` |
 
 ## Reading and writing
 
-| Question                                              | Java                                                         | TypeScript                                       | Python, proposed | Go | Rust |
+| Question                                              | Java                                                         | TypeScript                                       | Python | Go | Rust |
 | ----------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------ | --- | --- | --- |
 | A date from its text, raising a refusal               | `Dates.parse(text)`                                          | `parseDate(text)`                                | `Date.parse(text)` | `ParseDate(text)`, and an `error` | `Date::parse(text)`, a `Result`, and `FromStr` |
 | A date from its text, or nothing where it is refused  | `Dates.tryParse(text)` → `Optional`                          | `tryParseDate(text)` → `undefined`               | `Date.try_parse(text)`, which answers `None` | | `.ok()` of the `Result`, the language's |
 | Whether a text is a date                              | `Dates.isValid(text)`                                        | `isValidDate(text)`                              | `Date.is_valid(text)` | `ValidDate(text)` | `Date::is_valid(text)` |
-| A date from its text given as octets                  | `Dates.parse(byte[], from, to)`, `isValid(byte[], from, to)` | every read takes `string \| Uint8Array`          | | `ParseDate(string(octets))`: a `string` holds any octets | `parse(octets)`, the same read |
+| A date from its text given as octets                  | `Dates.parse(byte[], from, to)`, `isValid(byte[], from, to)` | every read takes `string \| Uint8Array`          | none: a `bytes` is a `TypeError` | `ParseDate(string(octets))`: a `string` holds any octets | `parse(octets)`, the same read |
 | A date from a range of a larger text                  | `(text, from, to)`, an overload of each read                 |                                                  | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
 | Why and where a text is refused, without raising      | `Dates.parse(text, DateValue, DateRefusal)`, and `DateReader` bound once to the two | `dateRefusal(text)` → a `DateRefusal`, frozen data, or `undefined` | | the `error` of every read | the `Err` of every read |
 | The text of a date                                    | `Dates.text(date)`                                           | `dateText(date)`                                 | `str(date)` | `date.Text()` and `DateTimeText(t)`, `DurationText(d)`, each with an `error`; `String()` of an `OffsetTime` and a `Period`; `String()` of a `Date` prints any year, with a sign outside 0000 to 9999 | `Display`, `date.to_string()` |
@@ -52,7 +50,7 @@ below, under Beside the names.
 
 ## A parser with options
 
-| Question                             | Java                                                                 | TypeScript                                                                              | Python, proposed | Go | Rust |
+| Question                             | Java                                                                 | TypeScript                                                                              | Python | Go | Rust |
 | ------------------------------------ | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --- | --- | --- |
 | A parser made from options           | `Dates.parser()` → `DateParser.Builder`, `build()`; the same of each | `dateParser(options)`, `timeParser`, `dateTimeParser`, `durationParser`, `periodParser` | `DateParser(min=..., max=...)`, each by keyword; `OffsetTimeParser`, `OffsetDateTimeParser`, `DurationParser`, `PeriodParser` | `NewDateParser(DateOptions{Min: ...})`, and an `error`; the same of `OffsetTime`, `DateTime`, `Duration`, `Period` | `DateParser::builder()`, then the setters below and `.build()`, a `Result`; the same of `OffsetTimeParser`, `OffsetDateTimeParser`, `DurationParser`, `PeriodParser` |
 | The bounds                           | `min`, `exclusiveMin`, `max`, `exclusiveMax` on each builder         | `min`, `exclusiveMin`, `max`, `exclusiveMax` in each options object                     | `min`, `exclusive_min`, `max`, `exclusive_max`, each a value | `Min`, `ExclusiveMin`, `Max`, `ExclusiveMax`, each a pointer to a value | `min(value)`, `exclusive_min(value)`, `max(value)`, `exclusive_max(value)` |
@@ -69,15 +67,15 @@ below, under Beside the names.
 
 ## A refusal
 
-| Question                                  | Java                                                                   | TypeScript                                                              | Python, proposed | Go | Rust |
+| Question                                  | Java                                                                   | TypeScript                                                              | Python | Go | Rust |
 | ----------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- | --- | --- | --- |
-| A text that is no date, time or date-time | `DateTimeSyntaxException`: `reason()`, `index()`                       | `DateTimeSyntaxError`, a `SyntaxError`: `reason`, `index`               | `DateTimeSyntaxError` | `*ParseError` | `DateTimeError::Syntax` |
+| A text that is no date, time or date-time | `DateTimeSyntaxException`: `reason()`, `index()`                       | `DateTimeSyntaxError`, a `SyntaxError`: `reason`, `index`               | `DateTimeSyntaxError`: `reason`, `index` | `*ParseError` | `DateTimeError::Syntax` |
 | Its reasons                               | `DateTimeSyntaxException.Reason`                                       | the same names, as strings                                              | the same names, as strings, whose type is `DateTimeReason` | `ReasonDigit` ... `ReasonOffsetMinute`, whose text is the suite's | `DateTimeReason`: `Digit` ... `OffsetMinute` |
-| A text that is no duration or period      | `SpanSyntaxException`: `reason()`, `index()`                           | `SpanSyntaxError`, a `SyntaxError`: `reason`, `index`                   | `SpanSyntaxError` | `*ParseError`, the same type | `SpanError::Syntax` |
+| A text that is no duration or period      | `SpanSyntaxException`: `reason()`, `index()`                           | `SpanSyntaxError`, a `SyntaxError`: `reason`, `index`                   | `SpanSyntaxError`: `reason`, `index` | `*ParseError`, the same type | `SpanError::Syntax` |
 | Its reasons                               | `SpanSyntaxException.Reason`                                           | the same names, as strings                                              | the same names, as strings, whose type is `SpanReason` | `ReasonDigit` ... `ReasonMonthsRange`, of the one type `Reason`, whose text is the suite's | `SpanReason`: `Digit` ... `MonthsRange` |
-| A value the options refuse, or a text of a length they refuse | `DateConstraintException`: `constraint()`; and of each                 | `DateConstraintError`, a `RangeError`: `constraint`; and of each        | `DateTimeConstraintError`, `SpanConstraintError` | `*ConstraintError` | `DateTimeError::Constraint`, `SpanError::Constraint` |
+| A value the options refuse, or a text of a length they refuse | `DateConstraintException`: `constraint()`; and of each                 | `DateConstraintError`, a `RangeError`: `constraint`; and of each        | `DateTimeConstraintError`, `SpanConstraintError`: `constraint` | `*ConstraintError` | `DateTimeError::Constraint`, `SpanError::Constraint` |
 | The option it names                       | the option's name in upper case (`MIN`, `FRACTION_DIGITS`, `MAX_LENGTH`) | the same names, as strings: a `DateConstraint`, and of each             | `error.constraint`, the same names, as strings, whose type is `Constraint` | `Constraint`, whose text is the field's name: `FractionDigits` | `constraint`, a `Constraint`: `FractionDigits` |
-| The value it refused, or none where its length was refused | `date()` and of each; of a duration and a period, an `Optional` | `date` and of each; of a duration and a period, absent for none | `error.value`, `None` for none | none: the refusal holds no value. A read with no option on the value gives it, and `parser.Violation(value)` the option it breaks | none: the refusal holds no value. A read with no option on the value gives it, and `parser.violation(&value)` the option it breaks |
+| The value it refused, or none where its length was refused | `date()` and of each; of a duration and a period, an `Optional` | `date` and of each; of a duration and a period, absent for none | none: the refusal holds no value. A read with no option on the value gives it, and `parser.violation(value)` the option it breaks | none: the refusal holds no value. A read with no option on the value gives it, and `parser.Violation(value)` the option it breaks | none: the refusal holds no value. A read with no option on the value gives it, and `parser.violation(&value)` the option it breaks |
 | A refusal answered without raising, as data | the arguments of a `DateRefusal`'s `syntax` and `constraint`, and of each; of a duration and a period, `length` too | `DateTimeSyntaxRefusal` or `SpanSyntaxRefusal`, and `DateConstraintRefusal` and of each | | | |
 | A date, time or date-time with no text    | `DateTimeTextException`: `reason()`, `YEAR` or `OFFSET_SECONDS`        | `DateTimeTextError`, a `RangeError`: `reason`, `YEAR`                   | none: a `Date` has a text | `*TextError`, whose `Reason` is a `TextReason`: `TextReasonYear`, `TextReasonOffsetRange` or `TextReasonOffsetSeconds` | none: a `Date` has a text |
 | A duration or period with no text         | `SpanTextException`: `reason()`, `MAGNITUDE`, `DAYS` or `MONTHS_RANGE` | `SpanTextError`, a `RangeError`: `reason`, `MAGNITUDE` or `MONTHS_RANGE` | none: a `Duration` and a `Period` have a text | `*TextError` of `TextReasonMagnitude`, of -2^63 alone | none: a `Duration` and a `Period` have a text |
@@ -86,7 +84,7 @@ The reason and the index are the same in every port. The message, the detail, th
 and the cause are each port's own.
 
 Either refusal of a date, a time or a date-time is a `DateTimeError`, and either of a duration or a
-period a `SpanError`, each a `ValueError`, in the Python as proposed. In the Go the refusal of a
+period a `SpanError`, each a `ValueError`, in the Python. In the Go the refusal of a
 text is a `*ParseError` for all five formats, and of an option a `*ConstraintError`: each is a type
 of its own, which `errors.AsType` and `errors.As` find. In the Rust the two refusals of each are the
 members of one enum, `DateTimeError` and `SpanError`. Each, with `DateTimeReason`, `SpanReason`,
@@ -154,31 +152,58 @@ offset past `±23:59`, and an unknown offset that is not 0.
 
 ## Beside the names
 
-**The Python, as proposed.**
+**The Python.**
 
-- It is imported as `ltr8.datetime`.
+- It is imported as `ltr8.datetime`, a namespace that other ltr8 libraries share, and has no
+  dependency.
 - A text is a `str`, and an index counts code points. No read takes `bytes`, which is a `TypeError`,
   so the port declares that it lacks `octets`. It asks the cases of a lone surrogate, since a `str`
-  holds one.
+  holds one. A `str` subclass is read as the `str` it is: its own methods are not run.
 - A digit is `0` to `9`. `str.isdigit`, `\d` and `int` take digits of other scripts, and `int` takes
-  `+1`, ` 1` and `1_0`. `$` matches before a line feed that ends the text, so a pattern ends in
-  `\Z`.
+  `+1`, ` 1` and `1_0`. `$` matches before a line feed that ends the text, so no pattern of the
+  library uses it. Its one pattern is `[0-9]*`, which holds no group, look or possessive run:
+  CPython 3.11.0 to 3.11.4 has a fault in `re` for a possessive or atomic group whose body fails
+  part-way.
 - A `Date` holds the years 0000 to 9999, a `Duration` up to 2^63 - 1 nanoseconds either side of
   zero, and a `Period` 32 bits of months. Their making refuses the rest, with a `ValueError`, so
-  every value has a text and the port declares that it lacks `YEAR`, `MAGNITUDE` and `MONTHS_RANGE`.
+  every value has a text. The port therefore declares that it lacks the writer cases of `YEAR`,
+  `MAGNITUDE` and `MONTHS_RANGE`, and the reads of a text past either range are still refused, for
+  `MAGNITUDE` and `MONTHS_RANGE`.
+- **A value does not change, and no class of the library is subclassed**: a subclass is a
+  `TypeError`. A value in a pickle is made again by its checking constructor, so a pickle with a
+  field out of range is refused.
 - `date.to_date()`, `time.to_time()`, `date_time.to_datetime()` and `duration.to_timedelta()`
   convert to the host's, and each refuses with a `ValueError` a value that it would lose a digit or
   a year of. An unknown offset is answered as UTC, which is the same instant, and the documentation
-  says that the mark is lost.
-- `Date.from_date(value)` and its like convert from the host's. They refuse one with no offset, and
-  one whose offset is not whole minutes, with a `ValueError`. `from_date` takes no `datetime`, which
-  is a `date` by inheritance: a `TypeError`. None gives an unknown offset.
+  says that the mark is lost. The `datetime` of a value of year 1 with an offset ahead of UTC is
+  made, and the host's `astimezone(timezone.utc)` of it raises an `OverflowError`: that is the
+  host's limit.
+- `Date.from_date(value)` and its like convert from the host's, reading each field as the host's own
+  class holds it, so a subclass that answers otherwise is not believed. They refuse one with no
+  offset, and one whose offset is not whole minutes, with a `ValueError`. `from_date` takes no
+  `datetime`, which is a `date` by inheritance: a `TypeError`. None gives an unknown offset.
 - The host's `time` orders by its time at UTC without the modulo: `01:00+02:00` is before `22:30Z`
   there, and after it here. So no order is taken from it.
-- The length of a text is the octets of its UTF-8. `len(text)` is that number where
-  `text.isascii()`. Another text is no span, and only the limit it breaks is in question.
+- The length of a text is the octets of its UTF-8, a lone surrogate counting 3. `len(text)` is that
+  number where `text.isascii()`. A text over the limit is refused before it is read, and no copy of
+  it is made.
+- `parse`, `try_parse` and `is_valid` take `pos` and `endpos`, as `re` does, and an index counts
+  from the whole text's start. A text that is not a `str` is a `TypeError`, from `try_parse` and
+  `is_valid` too.
 - An option is unset where it is `None`, and a 0 is set. A `bool` is no number: it is a `TypeError`.
-  A bound is a value of the format's type and not its text.
+  A bound is a value of the format's type and not its text. A number below zero, or past what an
+  option allows, is a `ValueError` when the parser is made. A number that is an `int` subclass, an
+  `IntEnum` among them, is held as the plain `int`.
+- **A refusal holds nothing of the text**, neither in a field nor in its message, which holds
+  numbers and names only, so it can be logged. So a refusal by an option holds no value: it has
+  `constraint`, and no `value`. A caller who wants the value reads the text with no option on it,
+  and asks `parser.violation(value)`, which answers the option's name or `None`.
+- A parser is immutable and hashable. Two are equal where their options are once resolved
+  (Differences, Two parsers that are equal).
+- The package carries `py.typed`, and its own types pass `mypy --strict`.
+
+The proposal that the port was written from put the value on a refusal by an option, as
+`error.value`. The port holds none, as the Go and the Rust hold none.
 
 **The Go.**
 

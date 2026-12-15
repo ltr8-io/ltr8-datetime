@@ -34,10 +34,22 @@ those mark ([`conformance/cases/README.md`](../conformance/cases/README.md), The
     the one count past the range.
   - `MONTHS_RANGE`: a `Period` is a signed 32-bit count of months, which is the range.
 
-The writer of the Rust refuses nothing, therefore. The last two are still reasons of its read:
-`SpanReason::Magnitude` and `SpanReason::MonthsRange` refuse a text past the range.
+- **Python** declares four.
+  - `octets`: its text is a `str`, and a `bytes` is a `TypeError`. It reads a lone surrogate, which
+    a `str` holds.
+  - `YEAR`: a `Date` is made by a read or by `Date(year, month, day)`, which refuses a year past
+    9999 or below 0 with a `ValueError`, so none holds a year that the form cannot write.
+  - `MAGNITUDE`: a `Duration` holds up to 2^63 - 1 nanoseconds either side of zero, and its making
+    refuses -2^63, the one count past the range.
+  - `MONTHS_RANGE`: a `Period` is a signed 32-bit count of months, which is the range.
 
-The Python is not written, and declares nothing yet.
+  The three of the writer skip the cases that state a value past the range, to be written, and the
+  cases that read a text past it are asked. The port skips 498 cases of the suite at its pin: 484 of
+  `octets`, 8 of `YEAR`, 4 of `MAGNITUDE` and 2 of `MONTHS_RANGE`.
+
+The writers of the Rust and of the Python refuse nothing, therefore. The last two of each are still
+reasons of its read: the Rust's `SpanReason::Magnitude` and `SpanReason::MonthsRange`, and the
+Python's `MAGNITUDE` and `MONTHS_RANGE`, refuse a text past the range.
 
 ## Ones that change an answer
 
@@ -65,11 +77,12 @@ with `OFFSET_SECONDS` or `OFFSET_RANGE`. No case states either.
 ### What a text is, and an index
 
 The Java and the TypeScript read a text, whose index counts UTF-16 units, and octets, whose index
-counts octets. The Go and the Rust have one read of a text and of octets, and count bytes. Every
+counts octets. The Go and the Rust have one read of a text and of octets, and count bytes. The
+Python reads a `str` and no octets, and counts code points, where a lone surrogate is one. Every
 text read is ASCII, and the first character beyond it is refused where it stands, so the index is
-one number in all of them. The Java takes a part of a larger text as `from` and `to`, and an index
-counts from the start of the whole text. The Go and the Rust take a slice, whose start an index
-counts from. The TypeScript has no read of a part.
+one number in all of them. The Java takes a part of a larger text as `from` and `to`, and the Python
+as `pos` and `endpos`, as `re` does: an index counts from the start of the whole text. The Go and
+the Rust take a slice, whose start an index counts from. The TypeScript has no read of a part.
 
 ### The order of a time and of a date-time
 
@@ -79,14 +92,17 @@ instant. Two that are level need not be equal: `10:00:00Z` and `11:00:00+01:00` 
 `OffsetDateTime` are not `Ord`, and `cmp_utc` and `cmp_instant` are the orders. The Go's
 `OffsetTime.Compare` is the order of a time, and a date-time is a `time.Time`, whose `Compare` and
 `Equal` are of the instant and whose `==` compares the pointer of its location as well. The
-TypeScript has `compareTimes` and `compareDateTimes`. The Java has the JDK's types, whose
-`compareTo` is the JDK's own order and not the contract's: the bounds of a parser keep the
+TypeScript has `compareTimes` and `compareDateTimes`, and so has the Python as `compare_times` and
+`compare_date_times`: its `OffsetTime` and `OffsetDateTime` have no `<`, which is a `TypeError`, and
+its `Date`, `Duration` and `Period` have one that agrees with `==`. The Java has the JDK's types,
+whose `compareTo` is the JDK's own order and not the contract's: the bounds of a parser keep the
 contract's.
 
 ### The mark of `-00:00`
 
-The TypeScript's and the Rust's values hold that the offset was `-00:00`, and write it so. The Go's
-`OffsetTime` holds it, and its date-time holds it as the location `UnknownOffset()`, which
+The TypeScript's, the Python's and the Rust's values hold that the offset was `-00:00`, and write
+it so. The Python's `to_time()` and `to_datetime()` answer UTC for it, and the mark is lost. The
+Go's `OffsetTime` holds it, and its date-time holds it as the location `UnknownOffset()`, which
 `DateTimeText` writes as `-00:00`. A `time.Time` loses that location by `UTC`, `Local` and `In`, and
 by a trip through JSON, `MarshalBinary` or `gob`, after which it is written `Z`. The Java's are the
 JDK's, which hold no such mark: `parse` answers the value of `Z`, and it is written `Z`. The Java's
@@ -95,16 +111,19 @@ value functions are told of the mark, and its writer from fields writes it, so e
 ### An option below zero
 
 `fraction_digits` is a `u8` in the Rust, and `min_length` and `max_length` are each a `usize`, so a
-number below zero cannot be written there. The Java, the TypeScript and the Go refuse one when a
-parser is made. The seven cases that state one are run in the Rust and not skipped
+number below zero cannot be written there. The Java, the TypeScript, the Go and the Python refuse
+one when a parser is made: the Python with a `ValueError`, and a `bool` with a `TypeError`. The
+seven cases that state one are run in the Rust and not skipped
 ([`conformance/cases/README.md`](../conformance/cases/README.md), The options).
 
 ### What a refusal holds
 
 A refusal by an option on the value holds the value in the Java and the TypeScript, and the message
-of every refusal quotes the text or the value. In the Go and the Rust a refusal holds nothing of
-the text, and its message quotes none, so that it can be logged, and a caller reads the text with no
-option on the value and asks `parser.Violation(value)` or `parser.violation(&value)`. The reason,
+of every refusal quotes the text or the value. In the Go, the Python and the Rust a refusal holds
+nothing of the text, and its message quotes none, so that it can be logged, and a caller reads the
+text with no option on the value and asks `parser.Violation(value)`, `parser.violation(value)` or
+`parser.violation(&value)`. The Python's refusal has `reason` and `index`, or `constraint`, and its
+message holds the index and the names of the reason and the option, and no more. The reason,
 the index and the option are the same.
 
 In every port the refusal of a text's form alone has an index, and each of its reasons names a
@@ -115,8 +134,13 @@ refusal by an option and one of a value written hold none.
 
 No answer of the suite needs one.
 
-- A read that answers nothing where it refuses: the Java and the TypeScript have one. The Go answers
-  an `error`, and the Rust a `Result`.
+- A read that answers nothing where it refuses: the Java, the TypeScript and the Python have one
+  (`try_parse`, which still raises a `TypeError` for a text that is no `str`). The Go answers an
+  `error`, and the Rust a `Result`.
+- A text given as octets: the Java and the TypeScript read one, and the Go and the Rust read the
+  bytes of the one read. The Python has none.
+- Why and where a text is refused, as data and without raising: the Java and the TypeScript have it.
+  The Python raises, and has `is_valid` and `try_parse` beside it.
 - A value as text to an encoder and from a decoder: the Go alone has it, as `MarshalText` and
   `UnmarshalText` of a `Date`, an `OffsetTime` and a `Period`.
 - The order of two times: the Java has none.
@@ -131,5 +155,10 @@ Each port says when two parsers are equal, and none of the suite's answers asks 
 by its place in the order, so a bound of one instant in two offsets makes one parser. The Rust's are
 equal where they were made of the same options, each bound as the value given, so a bound of
 `10:00:00Z` and one of `11:00:00+01:00` make two parsers, and so do a `max_length` of 64 and none.
-The Java's parsers have no `equals`, and the TypeScript's are objects, which `===` compares by
-identity: each is equal to itself alone.
+The Python's are equal where their options are once resolved, as the Go's: a `max_length` of 64,
+a `min_length` of 0, a `fraction_digits` of 9, and a `multiple_of` of one nanosecond or of one month
+are each folded to unset, since each admits what none does. A bound is held as written, as in the
+Rust, so a bound of `10:00:00Z` and one of `11:00:00+01:00` make two parsers, and so do a `min` of a
+value and an `exclusive_min` of the one before it. Equal parsers answer every text alike, and have
+the same `hash`. The Java's parsers have no `equals`, and the TypeScript's are objects, which `===`
+compares by identity: each is equal to itself alone.
