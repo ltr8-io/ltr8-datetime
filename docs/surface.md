@@ -207,7 +207,7 @@ The proposal that the port was written from put the value on a refusal by an opt
 
 **The Go.**
 
-- The package is `datetime`, in the module `github.com/ltr8-io/ltr8-datetime-go`. The standard
+- The package is `datetime`, in the module `ltr8.io/datetime`. The standard
   library has none of that name. Its time with an offset is `OffsetTime`, so that no name of it is
   read as `time.Time`.
 - A text is a `string`, which holds any bytes, and an index counts bytes. One read serves a text and

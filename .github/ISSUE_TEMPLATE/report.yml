@@ -19,7 +19,7 @@ body:
         - Java (io.ltr8:ltr8-datetime)
         - TypeScript (@ltr8/datetime)
         - Python (ltr8-datetime on PyPI)
-        - Go (github.com/ltr8-io/ltr8-datetime-go)
+        - Go (ltr8.io/datetime)
         - Rust (ltr8-datetime on crates.io)
     validations:
       required: true
