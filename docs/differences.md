@@ -15,6 +15,17 @@ those mark ([`conformance/cases/README.md`](../conformance/cases/README.md), The
 - **TypeScript** declares none. It reads octets, given as a `Uint8Array`, and a lone surrogate, and
   its values hold a year of any sign, a duration as a `bigint` of nanoseconds, and a period's months
   as a number past 32 bits.
+- **Go** declares three.
+  - `lone_surrogates`: its text is a `string` of bytes, which holds none. It reads octets.
+  - `MAGNITUDE`: a `time.Duration` is a signed 64-bit count of nanoseconds. Three of the four values
+    the capability marks are past what one holds: 2^63, and 10^21 either side of zero. The fourth,
+    -2^63, a `time.Duration` holds, and the port's own test asks that `DurationText` refuses it.
+  - `MONTHS_RANGE`: a `Period` is a signed 32-bit count of months, which is the range.
+
+  It declares no `YEAR`: a `Date` and a `time.Time` hold a year outside 0000 to 9999, and the port
+  asks the eight cases of one. Its reads refuse a text past either range, for `MAGNITUDE` and
+  `MONTHS_RANGE`.
+
 - **Rust** declares four.
   - `lone_surrogates`: its text is UTF-8 or bytes, and neither holds one. It reads octets.
   - `YEAR`: a `Date` is made by a read or by `Date::new`, whose year is a `u16` and is refused past
@@ -26,7 +37,7 @@ those mark ([`conformance/cases/README.md`](../conformance/cases/README.md), The
 The writer of the Rust refuses nothing, therefore. The last two are still reasons of its read:
 `SpanReason::Magnitude` and `SpanReason::MonthsRange` refuse a text past the range.
 
-The Python and the Go are not written, and declare nothing yet.
+The Python is not written, and declares nothing yet.
 
 ## Ones that change an answer
 
@@ -48,54 +59,77 @@ The Java port's writer refuses a time or a date-time whose offset is whole minut
 (`OFFSET_SECONDS`), which its `ZoneOffset` can hold and RFC 3339's form cannot write. A port whose
 offset is minutes, as RFC 3339's is, has no such value. A port whose value holds one refuses it for
 that reason too, and a port whose value holds an offset of 24 hours or more refuses that for
-`OFFSET_RANGE`. No case states either.
+`OFFSET_RANGE`. The Go is such a port: a `time.Time` holds either, and `DateTimeText` refuses it
+with `OFFSET_SECONDS` or `OFFSET_RANGE`. No case states either.
 
 ### What a text is, and an index
 
 The Java and the TypeScript read a text, whose index counts UTF-16 units, and octets, whose index
-counts octets. The Rust has one read of a text and of octets, and counts bytes. Every text read is
-ASCII, and the first character beyond it is refused where it stands, so the index is one number in
-all of them. The Java takes a part of a larger text as `from` and `to`, and an index counts from the
-start of the whole text. The Rust takes a slice, whose start an index counts from. The TypeScript
-has no read of a part.
+counts octets. The Go and the Rust have one read of a text and of octets, and count bytes. Every
+text read is ASCII, and the first character beyond it is refused where it stands, so the index is
+one number in all of them. The Java takes a part of a larger text as `from` and `to`, and an index
+counts from the start of the whole text. The Go and the Rust take a slice, whose start an index
+counts from. The TypeScript has no read of a part.
 
 ### The order of a time and of a date-time
 
 `==` compares the fields, the offset among them, and the order compares a time of day at UTC or an
 instant. Two that are level need not be equal: `10:00:00Z` and `11:00:00+01:00` are so, and `Z` and
 `-00:00`. In the Rust a type that is `Ord` promises that level is equal, so `OffsetTime` and
-`OffsetDateTime` are not `Ord`, and `cmp_utc` and `cmp_instant` are the orders. The TypeScript has
-`compareTimes` and `compareDateTimes`. The Java has the JDK's types, whose `compareTo` is the JDK's
-own order and not the contract's: the bounds of a parser keep the contract's.
+`OffsetDateTime` are not `Ord`, and `cmp_utc` and `cmp_instant` are the orders. The Go's
+`OffsetTime.Compare` is the order of a time, and a date-time is a `time.Time`, whose `Compare` and
+`Equal` are of the instant and whose `==` compares the pointer of its location as well. The
+TypeScript has `compareTimes` and `compareDateTimes`. The Java has the JDK's types, whose
+`compareTo` is the JDK's own order and not the contract's: the bounds of a parser keep the
+contract's.
 
 ### The mark of `-00:00`
 
-The TypeScript's and the Rust's values hold that the offset was `-00:00`, and write it so. The
-Java's are the JDK's, which hold no such mark: `parse` answers the value of `Z`, and it is written
-`Z`. The Java's value functions are told of the mark, and its writer from fields writes it, so each
-case holds.
+The TypeScript's and the Rust's values hold that the offset was `-00:00`, and write it so. The Go's
+`OffsetTime` holds it, and its date-time holds it as the location `UnknownOffset()`, which
+`DateTimeText` writes as `-00:00`. A `time.Time` loses that location by `UTC`, `Local` and `In`, and
+by a trip through JSON, `MarshalBinary` or `gob`, after which it is written `Z`. The Java's are the
+JDK's, which hold no such mark: `parse` answers the value of `Z`, and it is written `Z`. The Java's
+value functions are told of the mark, and its writer from fields writes it, so each case holds.
 
 ### An option below zero
 
 `fraction_digits` is a `u8` in the Rust, and `min_length` and `max_length` are each a `usize`, so a
-number below zero cannot be written there. The Java and the TypeScript refuse one when a parser is
-made. The seven cases that state one are run in the Rust and not skipped
+number below zero cannot be written there. The Java, the TypeScript and the Go refuse one when a
+parser is made. The seven cases that state one are run in the Rust and not skipped
 ([`conformance/cases/README.md`](../conformance/cases/README.md), The options).
 
 ### What a refusal holds
 
 A refusal by an option on the value holds the value in the Java and the TypeScript, and the message
-of every refusal quotes the text or the value. In the Rust a refusal holds nothing of the text, so
-that it can be logged, and a caller reads the text with no option on the value and asks
-`parser.violation(&value)`. The reason, the index and the option are the same.
+of every refusal quotes the text or the value. In the Go and the Rust a refusal holds nothing of
+the text, and its message quotes none, so that it can be logged, and a caller reads the text with no
+option on the value and asks `parser.Violation(value)` or `parser.violation(&value)`. The reason,
+the index and the option are the same.
+
+In every port the refusal of a text's form alone has an index, and each of its reasons names a
+position, so no port has an index of no position: the Go's `Index` is an `int` of 0 or more. A
+refusal by an option and one of a value written hold none.
 
 ### Entry points that a port is without
 
 No answer of the suite needs one.
 
-- A read that answers nothing where it refuses: the Java and the TypeScript have one, and the Rust
-  answers a `Result`.
+- A read that answers nothing where it refuses: the Java and the TypeScript have one. The Go answers
+  an `error`, and the Rust a `Result`.
+- A value as text to an encoder and from a decoder: the Go alone has it, as `MarshalText` and
+  `UnmarshalText` of a `Date`, an `OffsetTime` and a `Period`.
 - The order of two times: the Java has none.
 - The fields read without a value made of them, and a text written into a caller's array: the Java
   alone has them.
 - Every reason that options make no parser, as data: the TypeScript alone has it.
+
+### Two parsers that are equal
+
+Each port says when two parsers are equal, and none of the suite's answers asks it. The Go's are
+`==` where their options are once resolved: an option at its default is held as unset, and a bound
+by its place in the order, so a bound of one instant in two offsets makes one parser. The Rust's are
+equal where they were made of the same options, each bound as the value given, so a bound of
+`10:00:00Z` and one of `11:00:00+01:00` make two parsers, and so do a `max_length` of 64 and none.
+The Java's parsers have no `equals`, and the TypeScript's are objects, which `===` compares by
+identity: each is equal to itself alone.
