@@ -302,6 +302,6 @@ and a `Date` was proposed to hold a year of any sign, where the port holds the y
   given the default as its `max_length` admits what one with none admits, and is not equal to it.
 - The names are imported from `ltr8_datetime`, of the crate `ltr8-datetime`, which needs
   no standard library, and has one dependency, `ltr8-unicode-units`, which counts a length in code
-  points and needs `alloc`, so a `no_std` program has a global allocator. The crate allocates
+  points and needs `alloc`, so a `no_std` program needs a global allocator. The crate allocates
   nothing: a value is written to a buffer on the stack by `Display`, and `to_string()` is the
   caller's.
