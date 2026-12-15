@@ -496,7 +496,7 @@ def bound(fmt: str, text: str):
 
 
 def length_refusal(fmt: str, options: dict, length: int) -> str | None:
-    """The option a text of ``length`` octets breaks."""
+    """The option a text of ``length`` code points breaks."""
     if fmt not in SPANS:
         return None
     if length < options.get("min_length", 0):
@@ -561,7 +561,7 @@ CHOICES = {
     " section 3.4.27 and the library differ, and a T with nothing after it, which all three refuse.",
     "choice-length-limit": "Durations and periods at the length limit and past it, by default, set lower, set"
     " higher and to its upper bound, and below and at a least length, spans and not, in ASCII and beyond"
-    " it, a length being the octets of UTF-8; and lengths that admit nothing.",
+    " it, a length being the code points of the text; and lengths that admit nothing.",
     "choice-span-range": "Spans past the library's range, a duration past 2^63 - 1 nanoseconds and a"
     " period past an int of months, refused though both standards admit them.",
     "choice-writing": "Values of each format written as text, in the library's own form: the fewest"
@@ -615,9 +615,10 @@ class Writer:
         family = self.current
         assert not options or builds(fmt, options), options
         units = list(octets) if octets is not None else lc.code_points(text)
-        # A lone surrogate counts three, as any character of its size does.
-        encoded = octets if octets is not None else text.encode("utf-8", "surrogatepass")
-        length = length_refusal(fmt, options or {}, len(encoded))
+        # A lone surrogate is one code point, and octets count one a well-formed character and one a
+        # maximal subpart of an ill-formed sequence, the U+FFFD a decoder puts in its place.
+        counted = octets.decode("utf-8", "replace") if octets is not None else text
+        length = length_refusal(fmt, options or {}, len(counted))
         if length and family != "choice-length-limit":
             raise SystemExit(
                 f"{family}: {fmt} {text!r}: of a length refused, in a family not of it"
@@ -1409,10 +1410,14 @@ def choice_length_limit(w: Writer) -> None:
         wide = character * count
         return text[: len(text) - len(wide.encode("utf-8", "surrogatepass"))] + wide
 
+    def ended_in(text: str, character: str, count: int) -> str:
+        """``text`` with its last ``count`` code points put to ``character``, of as many code points."""
+        return text[: len(text) - count] + character * count
+
     for fmt, unit, small in [("duration", "S", "PT5S"), ("period", "M", "P5M")]:
 
         def span(n: int, unit: str = unit, small: str = small) -> str:
-            """A span of ``n`` octets, its digits led by zeros."""
+            """A span of ``n`` characters, all ASCII, its digits led by zeros."""
             head, digit = small[:-2], small[-2]
             return head + "0" * (n - len(head) - 2) + digit + unit
 
@@ -1487,6 +1492,17 @@ def choice_length_limit(w: Writer) -> None:
         # Each octet that begins a character is counted, with those that follow it.
         every = "P" + "".join(lead_pairs())
         for n in (len(every.encode()), len(every.encode()) - 1):
+            add("lead", every, {"max_length": n})
+        # The limits in code points, at them and one past, each character beyond ASCII and each lone
+        # surrogate one, and octets that are no UTF-8 one a maximal subpart.
+        for n in (MAX_LENGTH, MAX_LENGTH + 1):
+            for character in WIDE:
+                add("default", ended_in(span(n), character, 15))
+            octets(span(n - 4).encode() + b"\xe2\x82" + b"\xed\xa0\x80")
+        for n in (12, 13, 14):
+            for character in WIDE:
+                add("set", ended_in(span(n), character, 3), {"min_length": 13, "max_length": 13})
+        for n in (len(every), len(every) - 1):
             add("lead", every, {"max_length": n})
 
 

@@ -163,9 +163,11 @@ unless this README says otherwise for the format. Most texts are ASCII, where ev
 length an option states of the value counts the value's own unit, which this README names for the
 option.
 
-A length an option states of the text is the number of octets of its UTF-8, in every port. A lone
-surrogate, which has no UTF-8, counts three, and a surrogate pair four. Where the input is `octets`,
-the length is their number.
+A length an option states of the text is the number of its code points, in every port. A
+surrogate pair is one, and so is a lone surrogate. Where the input is `octets`, each well-formed
+character of their UTF-8 is one, and so is each maximal subpart of an ill-formed sequence (the
+Unicode Standard, section 3.9), the one U+FFFD a decoder puts in its place: `E2 82` is one, and
+`ED A0 80`, the octets of an encoded surrogate, three.
 
 ## Judging a case
 
@@ -371,22 +373,23 @@ character is read. Each is an integer.
 | `min_length` | a text of at least this length, 0 or more | any length |
 | `max_length` | a text of at most this length, 1 to 512 | 64 |
 
-The length is the octets of the text's UTF-8 (Indexes and lengths). A span is ASCII, so the unit
+The length is the code points of the text (Indexes and lengths). A span is ASCII, so the unit
 changes no span's answer, but only why a text beyond ASCII is refused: for its length where its
-octets break an option, and otherwise for its form. A read of a range holds the range's length, and
-a read of octets their number.
+code points break an option, and otherwise for its form. A read of a range holds the range's
+length, and a read of octets that of the code points they decode to.
 
 A text of a length they refuse is refused for that, whatever else is wrong with it, naming the
 option and no index. The refusal is a constraint on the text: there is no value to judge or to hand
 back.
 
 The default and the upper bound are the library's own: no standard bounds a span's digits. Every
-value the library reads has a text of 27 octets or fewer, so a longer one is led by zeros. A limit
+value the library reads has a text of 27 characters or fewer, so a longer one is led by zeros. A
+limit of `n` code points admits at most `4n` octets of UTF-8, or `2n` UTF-16 units. A limit
 is on a text that is read, and a writer is not held to it: a duration's text may be longer than the
 one it was read from, as `P3W` is written `PT504H`.
 
 A `date`, a `time` and a `date-time` have neither option, since their form bounds them: the longest
-read are 10, 24 and 35 octets.
+read are 10, 24 and 35 characters.
 
 ## The reasons a text is refused for
 
@@ -475,8 +478,8 @@ cases run and not skipped, and asserts their number.
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `octets` | 484 | it reads no octets |
-| `lone_surrogates` | 20 | its string cannot hold a lone surrogate, or is octets |
+| `octets` | 488 | it reads no octets |
+| `lone_surrogates` | 40 | its string cannot hold a lone surrogate, or is octets |
 | `YEAR` | 8 | its date cannot hold a year outside `0000` to `9999` |
 | `MAGNITUDE` | 4 | its duration cannot hold more than 2^63 - 1 nanoseconds either side of zero |
 | `MONTHS_RANGE` | 2 | its period cannot hold months outside -2^31 to 2^31 - 1 |
@@ -491,7 +494,7 @@ Each port's declarations are in
 | [`choice-duration-forms`](choice-duration-forms.json) | 16 | Duration forms where RFC 3339 and XML Schema differ from each other or from the library, and `P1DT`, which all three refuse | the library's `Durations` Javadoc and README |
 | [`choice-fraction-length`](choice-fraction-length.json) | 22 | Fractions of ten digits or more, refused | the module README |
 | [`choice-leap-second`](choice-leap-second.json) | 11 | Second 60, refused | the owner's ruling |
-| [`choice-length-limit`](choice-length-limit.json) | 196 | Durations and periods at the length limit and past it, by default, set lower, set higher and to its upper bound, and below and at a least length, spans and not, in ASCII and beyond it, with characters of each leading octet of UTF-8, and octets that are no UTF-8; lengths that admit nothing | this README, The length of a text |
+| [`choice-length-limit`](choice-length-limit.json) | 254 | Durations and periods at the length limit and past it, in code points, by default, set lower, set higher and to its upper bound, and below and at a least length, spans and not, in ASCII and beyond it, with characters of each leading octet of UTF-8, lone surrogates, and octets that are no UTF-8; lengths that admit nothing | this README, The length of a text |
 | [`choice-span-range`](choice-span-range.json) | 29 | A duration past 2^63 - 1 ns and a period past 32 bits of months, refused, the index staying at the component that passes the range where others follow | this README, The library's choices |
 | [`choice-writing`](choice-writing.json) | 46 | Values written as text, and the values the form cannot write | this README, The formats |
 | [`date-fields`](date-fields.json) | 428 | Every month 00 to 13 and the days about each month's end, leap and common years, centuries, years 0000 to 9999 | RFC 3339 sections 5.6 and 5.7 |
@@ -513,7 +516,7 @@ Each port's declarations are in
 | [`sampled`](sampled.json) | 399 | Valid texts with one to three characters changed, removed or added, seeded | as each case's format |
 | [`time-fields`](time-fields.json) | 99 | Each field of a time and its offset at the edges of its range and past them | section 5.6 |
 | [`time-grammar`](time-grammar.json) | 461 | Each character of a time put to another, the time cut and continued | section 5.6 |
-| Total | 4,548 | | |
+| Total | 4,606 | | |
 
 Every verdict and every value read is computed twice: by `../tools/write_cases.py`'s own scan,
 written from this README, and by regular expressions written from RFC 3339 section 5.6's ABNF and
@@ -541,8 +544,8 @@ port makes as the document named makes it.
   `P1DT`, `-P1DT` and `P0DT`, a `T` with nothing after it, which no choice admits: RFC 3339
   Appendix A's `dur-time` and XML Schema 1.1 Part 2 production [13] `duTimeFrag` each require a
   component after the `T`, and the library refuses it with them, for `END` at the text's length.
-- **`choice-length-limit`**: a duration and a period longer than 64 octets are refused unless an
-  option raises the limit, to 512 at most. Neither standard bounds a span's length.
+- **`choice-length-limit`**: a duration and a period longer than 64 code points are refused unless
+  an option raises the limit, to 512 at most. Neither standard bounds a span's length.
 - **`choice-span-range`**: a duration past 2^63 - 1 nanoseconds either side of zero and a period
   past 32 bits of months (-2^31 to 2^31 - 1) are refused for `MAGNITUDE` and `MONTHS_RANGE`. Neither
   standard bounds either; the ranges are the library's own limits, which every target language holds
