@@ -160,5 +160,5 @@ a `min_length` of 0, a `fraction_digits` of 9, and a `multiple_of` of one nanose
 are each folded to unset, since each admits what none does. A bound is held as written, as in the
 Rust, so a bound of `10:00:00Z` and one of `11:00:00+01:00` make two parsers, and so do a `min` of a
 value and an `exclusive_min` of the one before it. Equal parsers answer every text alike, and have
-the same `hash`. The Java's parsers have no `equals`, and the TypeScript's are objects, which `===`
+the same `hash`, `repr` and pickle. The Java's parsers have no `equals`, and the TypeScript's are objects, which `===`
 compares by identity: each is equal to itself alone.
