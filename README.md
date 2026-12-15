@@ -14,10 +14,10 @@ answers alike. This repository is the project's hub, and holds what the ports sh
 them owns: the issues, the conformance suite and the versions, for every language. The
 documentation of the ltr8 libraries is published at https://ltr8.io.
 
-A duration or a period longer than 64 octets is refused before it is read, unless the caller raises
-the limit, to 512 at most: [`docs/surface.md`](docs/surface.md) names the option. Every value fits
-in 27, so only leading zeros reach the limit, which is the library's and no standard's. A longer
-text takes a parser of one's own. A date, a time and a date-time are bounded by their form.
+A duration or a period longer than 64 code points is refused before it is read, unless the caller
+raises the limit, to 512 at most: [`docs/surface.md`](docs/surface.md) names the option. Every
+value fits in 27, so only leading zeros reach the limit, which is the library's and no standard's.
+A longer text takes a parser of one's own. A date, a time and a date-time are bounded by their form.
 
 The project is being set up. The Java, the TypeScript, the Python, the Go and the Rust each hold a
 first implementation, and nothing is released.

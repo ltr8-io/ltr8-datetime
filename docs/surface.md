@@ -54,8 +54,8 @@ Rust is below, under Beside the names.
 | ------------------------------------ | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --- | --- | --- |
 | A parser made from options           | `Dates.parser()` → `DateParser.Builder`, `build()`; the same of each | `dateParser(options)`, `timeParser`, `dateTimeParser`, `durationParser`, `periodParser` | `DateParser(min=..., max=...)`, each by keyword; `OffsetTimeParser`, `OffsetDateTimeParser`, `DurationParser`, `PeriodParser` | `NewDateParser(DateOptions{Min: ...})`, and an `error`; the same of `OffsetTime`, `DateTime`, `Duration`, `Period` | `DateParser::builder()`, then the setters below and `.build()`, a `Result`; the same of `OffsetTimeParser`, `OffsetDateTimeParser`, `DurationParser`, `PeriodParser` |
 | The bounds                           | `min`, `exclusiveMin`, `max`, `exclusiveMax` on each builder         | `min`, `exclusiveMin`, `max`, `exclusiveMax` in each options object                     | `min`, `exclusive_min`, `max`, `exclusive_max`, each a value | `Min`, `ExclusiveMin`, `Max`, `ExclusiveMax`, each a pointer to a value | `min(value)`, `exclusive_min(value)`, `max(value)`, `exclusive_max(value)` |
-| The greatest length of a duration's or a period's text, in octets of its UTF-8, 64 unless it is set and 512 at most | `maxLength(int)` on a duration and a period | `maxLength`, on the same two | `max_length` | `MaxLength` | `max_length(n)` |
-| The least length of one, in the same octets | `minLength(int)` | `minLength` | `min_length` | `MinLength` | `min_length(n)` |
+| The greatest length of a duration's or a period's text, in code points, 64 unless it is set and 512 at most | `maxLength(int)` on a duration and a period | `maxLength`, on the same two | `max_length` | `MaxLength` | `max_length(n)` |
+| The least length of one, in the same code points | `minLength(int)` | `minLength` | `min_length` | `MinLength` | `min_length(n)` |
 | The most fraction digits of a second | `fractionDigits(int)` on a time, date-time and duration              | `fractionDigits`, on the same three                                                     | `fraction_digits` | `FractionDigits` | `fraction_digits(n)` |
 | A step every value is a multiple of  | `multipleOf` on a duration and a period                              | `multipleOf`, on the same two                                                           | `multiple_of` | `MultipleOf` | `multiple_of(value)` |
 | Reading under the options            | `parse`, `tryParse`, `isValid` of the parser, each form above        | `parse`, `tryParse`, `isValid` of the parser                                            | `parse`, `try_parse`, `is_valid` | `Parse`, `Valid` | `parse`, `is_valid` |
@@ -184,9 +184,8 @@ offset past `±23:59`, and an unknown offset that is not 0.
   `datetime`, which is a `date` by inheritance: a `TypeError`. None gives an unknown offset.
 - The host's `time` orders by its time at UTC without the modulo: `01:00+02:00` is before `22:30Z`
   there, and after it here. So no order is taken from it.
-- The length of a text is the octets of its UTF-8, a lone surrogate counting 3. `len(text)` is that
-  number where `text.isascii()`. A text over the limit is refused before it is read, and no copy of
-  it is made.
+- The length of a text is its code points, `len(text)`, a lone surrogate counting one. A text over
+  the limit is refused before it is read, and no copy of it is made.
 - `parse`, `try_parse` and `is_valid` take `pos` and `endpos`, as `re` does, and an index counts
   from the whole text's start. A text that is not a `str` is a `TypeError`, from `try_parse` and
   `is_valid` too.
