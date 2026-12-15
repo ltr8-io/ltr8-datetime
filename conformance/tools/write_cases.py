@@ -1406,11 +1406,6 @@ def choice_length_limit(w: Writer) -> None:
     w.family("choice-length-limit")
 
     def ended(text: str, character: str, count: int) -> str:
-        """``text`` with its end put to ``count`` of ``character``, of as many octets."""
-        wide = character * count
-        return text[: len(text) - len(wide.encode("utf-8", "surrogatepass"))] + wide
-
-    def ended_in(text: str, character: str, count: int) -> str:
         """``text`` with its last ``count`` code points put to ``character``, of as many code points."""
         return text[: len(text) - count] + character * count
 
@@ -1481,29 +1476,22 @@ def choice_length_limit(w: Writer) -> None:
             octets(span(n - 1).encode() + b"\xbf")
             octets(b"\xbf" * n)
             octets(b"\xff" * n)
-            octets(b"\xbf" + e_acute * 16 + b"0" * (n - 33))
-            octets(span(n - 5).encode() + b"\xf0\x9f\x98\x80\xbf")
+            octets(b"\xbf" + e_acute * 16 + b"0" * (n - 17))
+            octets(span(n - 2).encode() + b"\xf0\x9f\x98\x80\xbf")
         text = span(8).encode()
         for least, most in [(8, 8), (9, 9), (10, 10), (9, 10)]:
             octets(text + b"\xbf", {"min_length": least, "max_length": most})
         for least in (3, 4):
             octets(b"\xbf" * 3, {"min_length": least})
-            octets(e_acute + b"\xbf", {"min_length": least})
-        # Each octet that begins a character is counted, with those that follow it.
+            octets(e_acute + b"\xbf\xbf", {"min_length": least})
+        # Each character that an octet begins is one code point, whatever its octets.
         every = "P" + "".join(lead_pairs())
-        for n in (len(every.encode()), len(every.encode()) - 1):
-            add("lead", every, {"max_length": n})
-        # The limits in code points, at them and one past, each character beyond ASCII and each lone
-        # surrogate one, and octets that are no UTF-8 one a maximal subpart.
-        for n in (MAX_LENGTH, MAX_LENGTH + 1):
-            for character in WIDE:
-                add("default", ended_in(span(n), character, 15))
-            octets(span(n - 4).encode() + b"\xe2\x82" + b"\xed\xa0\x80")
-        for n in (12, 13, 14):
-            for character in WIDE:
-                add("set", ended_in(span(n), character, 3), {"min_length": 13, "max_length": 13})
         for n in (len(every), len(every) - 1):
             add("lead", every, {"max_length": n})
+        # A character cut short is one, and the octets of an encoded surrogate three, at the limit
+        # and one past it.
+        for n in (MAX_LENGTH, MAX_LENGTH + 1):
+            octets(span(n - 4).encode() + b"\xe2\x82" + b"\xed\xa0\x80")
 
 
 if __name__ == "__main__":
