@@ -10,27 +10,27 @@ The entry points are those the case format names, so that a port's reader asks e
 every one its port has. Each row of a date is asked of a time, a date-time, a duration and a period
 alike, under the names of the class or the function of each (`Times`, `DateTimes`, `Durations`,
 `Periods`; `parseTime`, `parseDateTime`, `parseDuration`, `parsePeriod`; `OffsetTime::parse` and its
-like in Rust; as proposed, `OffsetTime.parse` and its like in Python, and `ParseOffsetTime`,
-`ParseDateTime`, `ParseDuration`, `ParsePeriod` in Go).
+like in Rust; `ParseOffsetTime`, `ParseDateTime`, `ParseDuration`, `ParsePeriod` in Go; as proposed,
+`OffsetTime.parse` and its like in Python).
 
-The names of the Java, the TypeScript and the Rust are those of each port's first implementation,
-and none is released. **The columns of the Python and the Go are a proposal**: neither is written.
-Each is a start for the port's writer, who changes a name here where the language asks for another.
-What goes with the names of the Rust, and what is proposed beside those of the Python and the Go, is
+The names of the Java, the TypeScript, the Go and the Rust are those of each port's first
+implementation, and none is released. **The column of the Python is a proposal**: it is not written.
+It is a start for the port's writer, who changes a name here where the language asks for another.
+What goes with the names of the Go and the Rust, and what is proposed beside those of the Python, is
 below, under Beside the names.
 
 ## The values
 
-| Question                                    | Java                                                 | TypeScript                                                                                                    | Python, proposed | Go, proposed | Rust |
+| Question                                    | Java                                                 | TypeScript                                                                                                    | Python, proposed | Go | Rust |
 | ------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --- | --- | --- |
 | A calendar date                             | `java.time.LocalDate`, the JDK's                     | `PlainDate`: `{ year, month, day }`                                                                           | `Date`, a class that does not change | `Date`, a struct whose fields are not exported | `Date`, a struct whose fields are private |
 | A time of day with its offset               | `java.time.OffsetTime`, the JDK's                    | `OffsetTime`: `{ hour, minute, second, millisecond, microsecond, nanosecond, offsetMinutes, unknownOffset? }` | `OffsetTime`, the same | `OffsetTime`, the same | `OffsetTime`, the same |
 | A date-time with its offset                 | `java.time.OffsetDateTime`, the JDK's                | `OffsetDateTime`: the fields of a `PlainDate` and of an `OffsetTime`, flat                                    | `OffsetDateTime`, the same | `time.Time`, the standard library's | `OffsetDateTime`, the same |
 | An exact length of time                     | `java.time.Duration`, the JDK's                      | `Duration`: `{ nanoseconds }`, a `bigint`                                                                     | `Duration`, the same | `time.Duration`, the standard library's | `Duration`, the same |
 | A number of calendar months                 | `java.time.Period` with no days, the JDK's           | `Period`: `{ months }`                                                                                        | `Period`, the same | `Period`, the same | `Period`, the same |
-| The fields of a value as written            | the arguments of a `DateValue`, `TimeValue` and each | the value itself                                                                                              | `date.year`, `time.offset_minutes`, `time.unknown_offset`, `duration.nanoseconds`, `period.months` and their like | `date.Year()`, `t.OffsetMinutes()`, `t.UnknownOffset()`, `period.Months()`; a `time.Time`'s own, with `UnknownOffset` as its location for `-00:00` | `date.year()`, `time.offset_minutes()`, `time.unknown_offset()`, `duration.nanoseconds()`, `period.months()` and their like; `date_time.date()` and `date_time.time()` |
-| A value made from its fields                | `Times.of(…)`, `Periods.of(months)`, the JDK's `of`  | an object of the fields                                                                                       | `Date(year, month, day)`, and each | `NewDate(year, month, day)`, `NewOffsetTime(...)`, each with an `error`; `NewPeriod(months)`; `time.Date` | `Date::new(year, month, day)`, `OffsetTime::new(...)` and `Duration::from_nanoseconds(n)`, each a `Result`; `OffsetDateTime::new(date, time)` and `Period::from_months(n)`, which refuse nothing |
-| Fields that make no value                   | the JDK's `DateTimeException` | `RangeError`, from the function given them | `ValueError` | the `error` of `NewDate` and `NewOffsetTime` | `RangeError`, an enum that names the field, as `Day` |
+| The fields of a value as written            | the arguments of a `DateValue`, `TimeValue` and each | the value itself                                                                                              | `date.year`, `time.offset_minutes`, `time.unknown_offset`, `duration.nanoseconds`, `period.months` and their like | `date.Year()`, an `int64`, `t.OffsetMinutes()`, `t.UnknownOffset()`, `period.Months()`, an `int32`, and their like; a `time.Time`'s own, with `UnknownOffset()` as its location for `-00:00` | `date.year()`, `time.offset_minutes()`, `time.unknown_offset()`, `duration.nanoseconds()`, `period.months()` and their like; `date_time.date()` and `date_time.time()` |
+| A value made from its fields                | `Times.of(…)`, `Periods.of(months)`, the JDK's `of`  | an object of the fields                                                                                       | `Date(year, month, day)`, and each | `NewDate(year, month, day)`, `NewOffsetTime(...)`, each with an `error`; `NewPeriod(months)`, which refuses nothing; `time.Date`; `DateOf(t)`, the date of a `time.Time` in its own offset, as `t.Date()` gives it | `Date::new(year, month, day)`, `OffsetTime::new(...)` and `Duration::from_nanoseconds(n)`, each a `Result`; `OffsetDateTime::new(date, time)` and `Period::from_months(n)`, which refuse nothing |
+| Fields that make no value                   | the JDK's `DateTimeException` | `RangeError`, from the function given them | `ValueError` | a `*RangeError`, whose `Field`, of the type `Field`, names the field, as `FieldDay` | `RangeError`, an enum that names the field, as `Day` |
 | The order of two dates                      | `LocalDate.compareTo`, the JDK's                     | `compareDates(a, b)`                                                                                          | `<` and its like | `date.Compare(other)` | `Ord`, of a `Date`, a `Duration` and a `Period` |
 | The order of two times, by time of day, UTC |                                                      | `compareTimes(a, b)`                                                                                          | `compare_times(a, b)` | `t.Compare(other)` | `a.cmp_utc(&b)` |
 | The order of two date-times, by instant     | `OffsetDateTime.toInstant().compareTo`, the JDK's    | `compareDateTimes(a, b)`                                                                                      | `compare_date_times(a, b)` | `a.Compare(b)`, the host's | `a.cmp_instant(&b)` |
@@ -38,7 +38,7 @@ below, under Beside the names.
 
 ## Reading and writing
 
-| Question                                              | Java                                                         | TypeScript                                       | Python, proposed | Go, proposed | Rust |
+| Question                                              | Java                                                         | TypeScript                                       | Python, proposed | Go | Rust |
 | ----------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------ | --- | --- | --- |
 | A date from its text, raising a refusal               | `Dates.parse(text)`                                          | `parseDate(text)`                                | `Date.parse(text)` | `ParseDate(text)`, and an `error` | `Date::parse(text)`, a `Result`, and `FromStr` |
 | A date from its text, or nothing where it is refused  | `Dates.tryParse(text)` → `Optional`                          | `tryParseDate(text)` → `undefined`               | `Date.try_parse(text)`, which answers `None` | | `.ok()` of the `Result`, the language's |
@@ -46,12 +46,13 @@ below, under Beside the names.
 | A date from its text given as octets                  | `Dates.parse(byte[], from, to)`, `isValid(byte[], from, to)` | every read takes `string \| Uint8Array`          | | `ParseDate(string(octets))`: a `string` holds any octets | `parse(octets)`, the same read |
 | A date from a range of a larger text                  | `(text, from, to)`, an overload of each read                 |                                                  | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
 | Why and where a text is refused, without raising      | `Dates.parse(text, DateValue, DateRefusal)`, and `DateReader` bound once to the two | `dateRefusal(text)` → a `DateRefusal`, frozen data, or `undefined` | | the `error` of every read | the `Err` of every read |
-| The text of a date                                    | `Dates.text(date)`                                           | `dateText(date)`                                 | `str(date)` | `date.Text()` and `DateTimeText(t)`, `DurationText(d)`, each with an `error`; `String()` of an `OffsetTime` and a `Period` | `Display`, `date.to_string()` |
+| The text of a date                                    | `Dates.text(date)`                                           | `dateText(date)`                                 | `str(date)` | `date.Text()` and `DateTimeText(t)`, `DurationText(d)`, each with an `error`; `String()` of an `OffsetTime` and a `Period`; `String()` of a `Date` prints any year, with a sign outside 0000 to 9999 | `Display`, `date.to_string()` |
 | The text of a date's fields, into a caller's array    | `Dates.writeText(year, month, day, byte[], offset)`          |                                                  | | | |
+| A value as text to an encoder, and read from text by a decoder | | | | `MarshalText` and `UnmarshalText` of a `Date`, an `OffsetTime` and a `Period`, which read as the plain reads do, to the default length; a `time.Time` and a `time.Duration` have the host's | |
 
 ## A parser with options
 
-| Question                             | Java                                                                 | TypeScript                                                                              | Python, proposed | Go, proposed | Rust |
+| Question                             | Java                                                                 | TypeScript                                                                              | Python, proposed | Go | Rust |
 | ------------------------------------ | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --- | --- | --- |
 | A parser made from options           | `Dates.parser()` → `DateParser.Builder`, `build()`; the same of each | `dateParser(options)`, `timeParser`, `dateTimeParser`, `durationParser`, `periodParser` | `DateParser(min=..., max=...)`, each by keyword; `OffsetTimeParser`, `OffsetDateTimeParser`, `DurationParser`, `PeriodParser` | `NewDateParser(DateOptions{Min: ...})`, and an `error`; the same of `OffsetTime`, `DateTime`, `Duration`, `Period` | `DateParser::builder()`, then the setters below and `.build()`, a `Result`; the same of `OffsetTimeParser`, `OffsetDateTimeParser`, `DurationParser`, `PeriodParser` |
 | The bounds                           | `min`, `exclusiveMin`, `max`, `exclusiveMax` on each builder         | `min`, `exclusiveMin`, `max`, `exclusiveMax` in each options object                     | `min`, `exclusive_min`, `max`, `exclusive_max`, each a value | `Min`, `ExclusiveMin`, `Max`, `ExclusiveMax`, each a pointer to a value | `min(value)`, `exclusive_min(value)`, `max(value)`, `exclusive_max(value)` |
@@ -62,13 +63,13 @@ below, under Beside the names.
 | Reading under the options            | `parse`, `tryParse`, `isValid` of the parser, each form above        | `parse`, `tryParse`, `isValid` of the parser                                            | `parse`, `try_parse`, `is_valid` | `Parse`, `Valid` | `parse`, `is_valid` |
 | Why and where a text is refused, without raising | `parser.parse(text, value, refusal)`, `parser.reader(value, refusal)` | `parser.refusal(text)` | | the `error` of every read | the `Err` of every read |
 | The option a value breaks, if any    | `violation(value)` → `Optional<Constraint>`                          | `violation(value)` → the option's name in upper case (`FRACTION_DIGITS`), or `undefined` | `parser.violation(date)`, a string or `None` | `parser.Violation(date)`, a `Constraint` and whether there is one | `parser.violation(&value)`, an `Option<Constraint>` |
-| The parser with no option            | `DateParser.ANY` and its like                                        | `dateParser()`, or the top-level functions                                              | `DateParser()` | `DateParser{}`, the zero value | `DateParser::ANY` |
+| The parser with no option            | `DateParser.ANY` and its like                                        | `dateParser()`, or the top-level functions                                              | `DateParser()` | `DateParser{}`, the zero value, which `NewDateParser` makes of no option | `DateParser::ANY` |
 | Options that make no parser: those the suite's README names, under The options | `IllegalArgumentException` from `build()`                       | `RangeError` from the factory                                                           | `ValueError`, or `TypeError` for a wrong type | the `error` of `NewDateParser` | `BuildError` from `build()` |
 | Why those options make none          | the message of that exception, the first reason                      | `dateOptionViolations(options)` and its like, every reason: an `OptionViolation`, whose `rule` is an `OptionRule` | the error's message | the error's message | the error's message |
 
 ## A refusal
 
-| Question                                  | Java                                                                   | TypeScript                                                              | Python, proposed | Go, proposed | Rust |
+| Question                                  | Java                                                                   | TypeScript                                                              | Python, proposed | Go | Rust |
 | ----------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- | --- | --- | --- |
 | A text that is no date, time or date-time | `DateTimeSyntaxException`: `reason()`, `index()`                       | `DateTimeSyntaxError`, a `SyntaxError`: `reason`, `index`               | `DateTimeSyntaxError` | `*ParseError` | `DateTimeError::Syntax` |
 | Its reasons                               | `DateTimeSyntaxException.Reason`                                       | the same names, as strings                                              | the same names, as strings, whose type is `DateTimeReason` | `ReasonDigit` ... `ReasonOffsetMinute`, whose text is the suite's | `DateTimeReason`: `Digit` ... `OffsetMinute` |
@@ -76,19 +77,20 @@ below, under Beside the names.
 | Its reasons                               | `SpanSyntaxException.Reason`                                           | the same names, as strings                                              | the same names, as strings, whose type is `SpanReason` | `ReasonDesignator` ... `ReasonMonthsRange`, whose text is the suite's | `SpanReason`: `Digit` ... `MonthsRange` |
 | A value the options refuse, or a text of a length they refuse | `DateConstraintException`: `constraint()`; and of each                 | `DateConstraintError`, a `RangeError`: `constraint`; and of each        | `DateTimeConstraintError`, `SpanConstraintError` | `*ConstraintError` | `DateTimeError::Constraint`, `SpanError::Constraint` |
 | The option it names                       | the option's name in upper case (`MIN`, `FRACTION_DIGITS`, `MAX_LENGTH`) | the same names, as strings: a `DateConstraint`, and of each             | `error.constraint`, the same names, as strings, whose type is `Constraint` | `Constraint`, whose text is the field's name: `FractionDigits` | `constraint`, a `Constraint`: `FractionDigits` |
-| The value it refused, or none where its length was refused | `date()` and of each; of a duration and a period, an `Optional` | `date` and of each; of a duration and a period, absent for none | `error.value`, `None` for none | `Value`, an `any`, `nil` for none | none: the refusal holds no value. A read with no option on the value gives it, and `parser.violation(&value)` the option it breaks |
+| The value it refused, or none where its length was refused | `date()` and of each; of a duration and a period, an `Optional` | `date` and of each; of a duration and a period, absent for none | `error.value`, `None` for none | none: the refusal holds no value. A read with no option on the value gives it, and `parser.Violation(value)` the option it breaks | none: the refusal holds no value. A read with no option on the value gives it, and `parser.violation(&value)` the option it breaks |
 | A refusal answered without raising, as data | the arguments of a `DateRefusal`'s `syntax` and `constraint`, and of each; of a duration and a period, `length` too | `DateTimeSyntaxRefusal` or `SpanSyntaxRefusal`, and `DateConstraintRefusal` and of each | | | |
-| A date, time or date-time with no text    | `DateTimeTextException`: `reason()`, `YEAR` or `OFFSET_SECONDS`        | `DateTimeTextError`, a `RangeError`: `reason`, `YEAR`                   | none: a `Date` has a text | `*TextError`: `YEAR`, `OFFSET_SECONDS` or `OFFSET_RANGE` | none: a `Date` has a text |
-| A duration or period with no text         | `SpanTextException`: `reason()`, `MAGNITUDE`, `DAYS` or `MONTHS_RANGE` | `SpanTextError`, a `RangeError`: `reason`, `MAGNITUDE` or `MONTHS_RANGE` | none: a `Duration` and a `Period` have a text | `*TextError`: `MAGNITUDE`, of -2^63 alone | none: a `Duration` and a `Period` have a text |
+| A date, time or date-time with no text    | `DateTimeTextException`: `reason()`, `YEAR` or `OFFSET_SECONDS`        | `DateTimeTextError`, a `RangeError`: `reason`, `YEAR`                   | none: a `Date` has a text | `*TextError`, whose `Reason` is a `TextReason`: `TextReasonYear`, `TextReasonOffsetRange` or `TextReasonOffsetSeconds` | none: a `Date` has a text |
+| A duration or period with no text         | `SpanTextException`: `reason()`, `MAGNITUDE`, `DAYS` or `MONTHS_RANGE` | `SpanTextError`, a `RangeError`: `reason`, `MAGNITUDE` or `MONTHS_RANGE` | none: a `Duration` and a `Period` have a text | `*TextError` of `TextReasonMagnitude`, of -2^63 alone | none: a `Duration` and a `Period` have a text |
 
 The reason and the index are the same in every port. The message, the detail, the text quoted
 and the cause are each port's own.
 
 Either refusal of a date, a time or a date-time is a `DateTimeError`, and either of a duration or a
-period a `SpanError`, each a `ValueError`, in the Python as proposed. In the Rust the two refusals
-of each are the members of one enum, `DateTimeError` and `SpanError`. Each, with `DateTimeReason`,
-`SpanReason`, `Constraint` and `RangeError`, is `#[non_exhaustive]`, so a `match` on one has an arm
-for the rest.
+period a `SpanError`, each a `ValueError`, in the Python as proposed. In the Go the refusal of a
+text is a `*ParseError` for all five formats, and of an option a `*ConstraintError`: each is a type
+of its own, which `errors.AsType` and `errors.As` find. In the Rust the two refusals of each are the
+members of one enum, `DateTimeError` and `SpanError`. Each, with `DateTimeReason`, `SpanReason`,
+`Constraint` and `RangeError`, is `#[non_exhaustive]`, so a `match` on one has an arm for the rest.
 
 ## An offset of zero
 
@@ -169,17 +171,21 @@ offset past `±23:59`, and an unknown offset that is not 0.
 - An option is unset where it is `None`, and a 0 is set. A `bool` is no number: it is a `TypeError`.
   A bound is a value of the format's type and not its text.
 
-**The Go, as proposed.**
+**The Go.**
 
 - The package is `datetime`, in the module `github.com/ltr8-io/ltr8-datetime-go`. The standard
   library has none of that name. Its time with an offset is `OffsetTime`, so that no name of it is
   read as `time.Time`.
 - A text is a `string`, which holds any bytes, and an index counts bytes. One read serves a text and
-  its octets. The port declares that it lacks `lone_surrogates`.
-- **`-00:00`** is a `time.Time` whose `Location()` is `UnknownOffset`, a `*time.Location` that the
-  library exports as the `time` package does `time.UTC`. It is known by the pointer and not by its
-  name or its offset. `Add`, `AddDate`, `Round` and `Truncate` keep it; `UTC`, `In` and a trip
-  through JSON lose it.
+  its octets. The port asks the cases of `octets` and of `YEAR`, and declares that it lacks
+  `lone_surrogates`, `MAGNITUDE` and `MONTHS_RANGE`.
+- **`-00:00`** is a `time.Time` whose `Location()` is `UnknownOffset()`, known by the pointer and
+  not by its name or its offset. **`UnknownOffset` is a function and not a variable**, so that no
+  caller can rebind the name. Every call answers one pointer. The `Location` it points to can still
+  be overwritten through it, as the one of `time.UTC` can, and nothing in the library prevents that.
+  `Add`, `AddDate`, `Round` and `Truncate` keep the location. `UTC`, `Local`, `In` and `time.Unix`
+  give another, and so does a trip through JSON, `MarshalBinary` or `gob`: the mark is lost, and the
+  text written is `Z`.
 - Every other offset is `time.UTC` for 0 and `time.FixedZone("", seconds)` for the rest.
   `time.Parse` gives `time.Local` where the offset is the machine's own, and this library never
   does.
@@ -194,17 +200,41 @@ offset past `±23:59`, and an unknown offset that is not 0.
   of `Year()`, in the value's own offset, and not at UTC.
 - **A `time.Duration` holds -2^63**, one past the contract's range. `DurationText` refuses it for
   `MAGNITUDE`. Its negation is itself, and its `Abs` is 2^63 - 1, so a writer takes neither before
-  it has judged. No read gives it. The port declares that it lacks `MAGNITUDE`, whose other cases it
-  cannot hold, and tests this one itself.
-- A `Date` holds a year of any sign, as a `time.Time` does, so that `DateOf(t)` refuses nothing and
-  the port asks every case of `YEAR`. `date.Text()` answers an `error`. `date.In(location)` is its
-  midnight, the host's. A `Period` is 32 bits of months, and the port declares that it lacks
-  `MONTHS_RANGE`.
+  it has judged. No read gives it.
+- **A `Date`'s year is an `int64`, held to -292277022399 to 292277024626**: the years in which
+  `date.In(location)` gives a `time.Time` whose `Date` method gives the date back and whose order is
+  the date's. `NewDate` refuses the rest with a `*RangeError`. `DateOf(t)` is a
+  `func(time.Time) Date`, and gives what `t.Date()` gives, refusing nothing. `date.Text()` answers
+  an `error` for a year outside 0000 to 9999.
+- **A `*RangeError` names its field by a `Field`**, one of `FieldYear` to `FieldUnknownOffset`, each
+  spelled as the parameter of the function that makes the value is.
 - The zero value of a `Date` is `0000-01-01`, of an `OffsetTime` `00:00:00Z` and of a `Period`
-  `P0M`, so that none is a value that does not exist. The fields are kept from 0 for this. `==` of
-  two compares what was written.
+  `P0M`, so that none is a value that does not exist. `==` of two compares the fields. A `Period` is
+  32 bits of months.
 - An option is a pointer, unset where it is `nil`, since a `FractionDigits` of 0 and a `Max` of
-  `P0M` are each one that a caller sets. Go 1.26 writes one as `new(6)`.
+  `P0M` are each one that a caller sets. Go 1.26 writes one as `new(6)`. A `FractionDigits` below 0
+  can be written, and is refused when the parser is made.
+- **A parser holds its options resolved, and two of the same are `==`.** An option given at its
+  default is stored as unset: a `MaxLength` of 64, a `FractionDigits` of 9, a `MinLength` of 0 and a
+  `MultipleOf` of one nanosecond. A bound is held by its place in the order, so two date-time bounds
+  of one instant in two offsets, or two time bounds of one time of day at UTC, make one parser. The
+  zero parser is the one of no option, and stands beside the `error` of options that make none.
+- **A refusal holds nothing of the text**, neither in a field nor in its message, so it can be
+  logged. So a refusal by an option holds no value. A caller who wants it reads the text with no
+  option on the value, and asks `parser.Violation(value)` which option it breaks.
+- A `Date`, an `OffsetTime` and a `Period` are an `encoding.TextMarshaler`, and each pointer an
+  `encoding.TextUnmarshaler`, which reads as the plain read does, to the default length. A
+  `time.Time` and a `time.Duration` keep the host's JSON: a `time.Time` by `Format` and
+  `time.Parse`, which read and write otherwise than this library, and a `time.Duration` as an
+  integer of nanoseconds.
+- A `Reason`, a `Constraint`, a `TextReason` and a `Field` are each a `string`. A later version may
+  add one, so a `switch` over one has a `default`.
+
+Three of these part from the proposal that the port was written from: `UnknownOffset` was proposed
+as a variable, as `time.UTC` is; a refusal by an option was proposed to hold the value, as `Value`;
+and a `Date` was proposed to hold a year of any sign, where the port holds the years that a
+`time.Time` gives back. The `Field` of a `*RangeError`, the type of `DateOf` and parsers that are
+`==` settle what the proposal left unsaid.
 
 **The Rust.**
 

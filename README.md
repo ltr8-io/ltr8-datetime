@@ -19,10 +19,10 @@ the limit, to 512 at most: [`docs/surface.md`](docs/surface.md) names the option
 in 27, so only leading zeros reach the limit, which is the library's and no standard's. A longer
 text takes a parser of one's own. A date, a time and a date-time are bounded by their form.
 
-The project is being set up. The Java, the TypeScript and the Rust each hold a first implementation,
-and nothing is released. The Python and the Go are to be written.
+The project is being set up. The Java, the TypeScript, the Go and the Rust each hold a first
+implementation, and nothing is released. The Python is to be written.
 [`docs/surface.md`](docs/surface.md) gives each question and its name in each language, proposed for
-those two.
+the Python.
 
 ## The ports
 
@@ -31,7 +31,7 @@ those two.
 | Java       | [ltr8-datetime-java](https://github.com/ltr8-io/ltr8-datetime-java)             | `io.ltr8:ltr8-datetime`               | nothing       | Java 21                       |
 | TypeScript | [ltr8-datetime-typescript](https://github.com/ltr8-io/ltr8-datetime-typescript) | `@ltr8/datetime`                      | nothing       | Node 24, or a current browser |
 | Python     | [ltr8-datetime-python](https://github.com/ltr8-io/ltr8-datetime-python)         | `ltr8-datetime`                       | to be written | Python 3.11                   |
-| Go         | [ltr8-datetime-go](https://github.com/ltr8-io/ltr8-datetime-go)                 | `github.com/ltr8-io/ltr8-datetime-go` | to be written | Go 1.26                       |
+| Go         | [ltr8-datetime-go](https://github.com/ltr8-io/ltr8-datetime-go)                 | `github.com/ltr8-io/ltr8-datetime-go` | nothing       | Go 1.26                       |
 | Rust       | [ltr8-datetime-rust](https://github.com/ltr8-io/ltr8-datetime-rust)             | `ltr8-datetime`                       | nothing       | Rust 1.85                     |
 
 This table is the record of what is released, and is changed with each release. Each port's
