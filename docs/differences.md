@@ -100,9 +100,7 @@ JDK's own order and not the contract's: the bounds of a parser keep the contract
 
 ### The mark of the unknown offset
 
-This entry describes each port as it follows ltr8-datetime#24. The TypeScript, the Python and the
-Rust follow it; the Java and the Go are to come, and until then hold the reading of RFC 3339 as
-first written.
+This entry describes each port as it follows ltr8-datetime#24.
 
 The reading of `Z` is an option, `z_reading`, whose default is RFC 9557's: `Z`, `z` and `-00:00`
 are the unknown offset and `+00:00` a known 0 (`docs/surface.md`, An offset of zero). The family
