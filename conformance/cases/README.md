@@ -559,6 +559,26 @@ port makes as the document named makes it.
 - **`choice-writing`**: the text written of a value, as The formats says under `written`, and the
   values the writer refuses.
 
+## The limits
+
+A limit is a refusal that no option moves, by the owner's rule of 2026-12-16
+(ltr8-io-standards `docs/limits.md`): its receiver must store the value another way, or use
+another reader. A case refused for a limit states its refusal as any other, and a reader maps
+this list onto its port's kind of refusal.
+
+| Refusal | Reads | What it holds | Bound |
+|---|---|---|---|
+| `MAGNITUDE` | `duration` | a duration's nanoseconds in a signed 64-bit count | 2^63 - 1 |
+| `MONTHS_RANGE` | `period` | a period's months in a signed 32-bit count | 2^31 - 1 |
+| `FRACTION_LENGTH` | `date-time`, `duration`, `time` | a fraction of a second in nanoseconds | nine digits |
+
+`max_length` is a constraint, which a caller raises up to its ceiling. A text over a
+`max_length` at its ceiling can be moved no further.
+
+| `max_length` of | Default | Ceiling |
+|---|---:|---:|
+| `duration`, `period` | 64 | 512 |
+
 ## The choices
 
 Choices of the library's met within families of the standards' answers, outside the `choice-`
