@@ -13,9 +13,9 @@ alike, under the names of the class or the function of each (`Times`, `DateTimes
 like in Rust; `ParseOffsetTime`, `ParseDateTime`, `ParseDuration`, `ParsePeriod` in Go;
 `OffsetTime.parse` and its like in Python).
 
-The names of the Java, the TypeScript, the Python, the Go and the Rust are those of each port's
-first implementation, and none is released. What goes with the names of the Python, the Go and the
-Rust is below, under Beside the names.
+The names of the Java, the TypeScript, the Python, the Go and the Rust are those that version 1.0.0
+fixes, and none is released. What goes with the names of the Python, the Go and the Rust is below,
+under Beside the names.
 
 ## The values
 
@@ -26,7 +26,7 @@ Rust is below, under Beside the names.
 | A date-time with its offset                 | `java.time.OffsetDateTime`, the JDK's                | `OffsetDateTime`: the fields of a `PlainDate` and of an `OffsetTime`, flat                                    | `OffsetDateTime`, the same | `time.Time`, the standard library's | `OffsetDateTime`, the same |
 | An exact length of time                     | `java.time.Duration`, the JDK's                      | `Duration`: `{ nanoseconds }`, a `bigint`                                                                     | `Duration`, the same | `time.Duration`, the standard library's | `Duration`, the same |
 | A number of calendar months                 | `java.time.Period` with no days, the JDK's           | `Period`: `{ months }`                                                                                        | `Period`, the same | `Period`, the same | `Period`, the same |
-| The fields of a value as written            | the arguments of a `DateValue`, `TimeValue` and each | the value itself                                                                                              | `date.year`, `time.offset_minutes`, `time.unknown_offset`, `duration.nanoseconds`, `period.months` and their like | `date.Year()`, an `int64`, `t.OffsetMinutes()`, `t.UnknownOffset()`, `period.Months()`, an `int32`, and their like; a `time.Time`'s own, with `UnknownOffset()` as its location for `-00:00` | `date.year()`, `time.offset_minutes()`, `time.unknown_offset()`, `duration.nanoseconds()`, `period.months()` and their like; `date_time.date()` and `date_time.time()` |
+| The fields of a value as written            | the arguments of a `DateValue`, `TimeValue` and each | the value itself                                                                                              | `date.year`, `time.offset_minutes`, `time.unknown_offset`, `duration.nanoseconds`, `period.months` and their like | `date.Year()`, an `int64`, `t.OffsetMinutes()`, `t.UnknownOffset()`, `period.Months()`, an `int32`, and their like; a `time.Time`'s own, with `UnknownOffset()` as its location for the unknown offset: `Z`, `z` and `-00:00` under `rfc9557`, the default, and `-00:00` alone under `rfc3339` | `date.year()`, `time.offset_minutes()`, `time.unknown_offset()`, `duration.nanoseconds()`, `period.months()` and their like; `date_time.date()` and `date_time.time()` |
 | A value made from its fields                | `Times.of(…)`, `Periods.of(months)`, the JDK's `of`  | an object of the fields                                                                                       | `Date(year, month, day)`, and each | `NewDate(year, month, day)`, `NewOffsetTime(...)`, each with an `error`; `NewPeriod(months)`, which refuses nothing; `time.Date`; `DateOf(t)`, the date of a `time.Time` in its own offset, as `t.Date()` gives it | `Date::new(year, month, day)`, `OffsetTime::new(...)` and `Duration::from_nanoseconds(n)`, each a `Result`; `OffsetDateTime::new(date, time)` and `Period::from_months(n)`, which refuse nothing |
 | Fields that make no value                   | the JDK's `DateTimeException` | `RangeError`, from the function given them | `ValueError` | a `*RangeError`, whose `Field`, of the type `Field`, names the field, as `FieldDay` | `RangeError`, an enum that names the field, as `Day` |
 | The order of two dates                      | `LocalDate.compareTo`, the JDK's                     | `compareDates(a, b)`                                                                                          | `<` and its like, of a `Date`, a `Duration` and a `Period` | `date.Compare(other)` | `Ord`, of a `Date`, a `Duration` and a `Period` |
@@ -188,8 +188,8 @@ ZeroOffset.UNKNOWN)`, which gives `Z`, and the README says so. The TypeScript ha
 from a `Date`, and the Rust's standard library has no type for one; a conversion added later follows
 the rule. The case format states a value by its fields, so no case states this rule.
 
-**The names** are in the tables Reading and writing and A parser with options, each marked as to
-come, and a cell is changed in the same change as the port.
+**The names** are in the tables Reading and writing and A parser with options, and a cell is
+changed in the same change as the port.
 
 **The Go's `time.Time`** holds the mark as its location, by its pointer. Under `rfc9557`, `Z`, `z`
 and `-00:00` read as `UnknownOffset()`, and `+00:00` as `time.UTC`. Under `rfc3339`, `Z`, `z` and

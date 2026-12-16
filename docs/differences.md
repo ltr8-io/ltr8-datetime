@@ -49,7 +49,7 @@ those mark ([`conformance/cases/README.md`](../conformance/cases/README.md), The
 
 The writers of the Rust and of the Python refuse nothing, therefore. The last two of each are
 limits of its read: the Rust's `Limit::Magnitude` and `Limit::MonthsRange`, and the Python's
-`MAGNITUDE` and `MONTHS_RANGE`, refuse a text past the range, as limits and no longer as reasons.
+`MAGNITUDE` and `MONTHS_RANGE`, refuse a text past the range, as limits and not as reasons.
 
 ## Ones that change an answer
 
@@ -73,6 +73,13 @@ offset is minutes, as RFC 3339's is, has no such value. A port whose value holds
 that reason too, and a port whose value holds an offset of 24 hours or more refuses that for
 `OFFSET_RANGE`. The Go is such a port: a `time.Time` holds either, and `DateTimeText` refuses it
 with `OFFSET_SECONDS` or `OFFSET_RANGE`. No case states either.
+
+### A period with days
+
+The Java port's period is the JDK's `Period`, which holds years, months and days. Its writer
+refuses one with days for `DAYS`, since a period of this library is a number of months alone and
+its form has no day. Every other port's period is a count of months, which holds no day, and has no
+such value. No case states it.
 
 ### What a text is, and an index
 
