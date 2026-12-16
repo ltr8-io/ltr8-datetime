@@ -439,6 +439,12 @@ A value made from a host's value follows one rule in every port (`docs/surface.m
 zero): a bare instant is the unknown offset, and a value that names an offset, 0 included, a known
 one. A case states a value by its fields, so none states that rule.
 
+A port whose writer or conversion takes a host value that holds no mark and whose offset is 0
+leaves the meaning of that 0 to the caller, with no default (`docs/surface.md`, An offset of zero).
+A case states `unknown_offset` in its `value`, and a reader of such a port gives it as the caller's
+choice, so the cases of both choices are the writes of `choice-z-reading` and `choice-writing`
+that hold an offset of 0; no case is added for it.
+
 A port whose value holds no mark of the unknown offset states what it answers in
 [`docs/differences.md`](../../docs/differences.md), and its value function and its writer from
 fields hold every case.

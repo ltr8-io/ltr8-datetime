@@ -117,17 +117,17 @@ in `time.UTC` that a caller made names an offset, is a known 0, and is written `
 `time.Time` loses the location by `UTC`, `Local` and `In`, and by a trip through JSON,
 `MarshalBinary` or `gob`: `UTC()` of an unknown offset is a known 0, written `+00:00`.
 
-The Java's values are the JDK's, which hold no mark. A JDK `OffsetDateTime` or `OffsetTime` at UTC
-names an offset, so `parse` answers the one value at UTC for `Z`, `z`, `+00:00` and `-00:00`, and
-`Times.text` and `DateTimes.text` write it as a known 0: `+00:00` under the default and `Z` under
-`rfc3339`. What a Java caller loses is the difference between the unknown offset and a known 0:
-under the default, a text of `Z` or `-00:00` read by `parse` and written back is `+00:00`, which
-says that UTC is the preferred reference where the text said that the local offset is not known;
-under `rfc3339`, a text of `-00:00` is written `Z`. The instant, every order and every bound are
-unchanged. A caller who needs the difference gives the parser a value function, which is told the
-mark (`unknownOffset` is true where the reading makes the offset unknown), and writes the text of
-the fields it holds, with `writeText`, which takes the mark and the reading. The suite's reader
-does so, so each case holds. The Java has no type of its own for it.
+The Java's values are the JDK's, which hold no mark. A JDK `OffsetDateTime` or `OffsetTime` at
+offset 0 is one value for `Z`, `z`, `+00:00` and `-00:00`, so its writer cannot tell a known 0 from
+the unknown offset, and the library decides neither. `Times.text` and `DateTimes.text` take the
+caller's choice of the two as a required argument, with no default, and write the text of that
+choice under the reading in force (`docs/surface.md`, An offset of zero). A `Z` read by `parse` and
+written back by `text` is therefore as the caller chose, and the mark the text held is not kept by
+the value. The instant, every order and every bound are unchanged. A caller who needs the mark
+gives the parser a value function, which is told it exactly (`unknownOffset` is true where the
+reading makes the offset unknown), and writes the fields it holds with `writeText`, which takes the
+mark and the reading. The suite's reader does so, so each case holds. The Java has no type of its
+own for it.
 
 ### An option below zero
 

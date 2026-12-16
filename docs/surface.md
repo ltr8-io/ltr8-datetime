@@ -45,7 +45,8 @@ Rust is below, under Beside the names.
 | A date from a range of a larger text                  | `(text, from, to)`, an overload of each read                 |                                                  | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
 | Why and where a text is refused, without raising      | a parser built with `Dates.parser()…reading(DateValue, DateRefusal)`, a `DateParser<T>` whose `parse` answers what the refusal returns; the same of each | `dateRefusal(text)` → a `DateRefusal`, frozen data, or `undefined` | | the `error` of every read | the `Err` of every read |
 | The text of a date                                    | `Dates.text(date)`                                           | `dateText(date)`                                 | `str(date)` | `date.Text()` and `DateTimeText(t)`, `DurationText(d)`, each with an `error`; `String()` of an `OffsetTime` and a `Period`; `String()` of a `Date` prints any year, with a sign outside 0000 to 9999 | `Display`, `date.to_string()` |
-| The text of a time or a date-time under a reading of `Z` | to come: a `ZReading` argument of `Times.writeText` and `DateTimes.writeText`, the writers from fields; the JDK's value at UTC names an offset, and is written as a known 0 | to come: `timeText(time, options)` and `dateTimeText(dateTime, options)`, with `{ zReading }` | to come: `time.text(z_reading=...)` and `date_time.text(z_reading=...)`; `str()` writes the default | to come: a function and a method that take a `ZReading`, as `DateTimeTextAs(t, z)`; `DateTimeText(t)` and `String()` write the default | to come: `time.text(z_reading)` and `date_time.text(z_reading)`; `Display` writes the default |
+| The text of a time or a date-time under a reading of `Z` | to come: a `ZReading` argument of `Times.writeText` and `DateTimes.writeText`, the writers from fields; the JDK's value at UTC holds no mark, so its writer takes the caller's choice | to come: `timeText(time, options)` and `dateTimeText(dateTime, options)`, with `{ zReading }` | to come: `time.text(z_reading=...)` and `date_time.text(z_reading=...)`; `str()` writes the default | to come: a function and a method that take a `ZReading`, as `DateTimeTextAs(t, z)`; `DateTimeText(t)` and `String()` write the default | to come: `time.text(z_reading)` and `date_time.text(z_reading)`; `Display` writes the default |
+| The meaning of a zero offset of a host value that holds no mark | to come: a required argument of the writer of a JDK value, `Times.text(time, ZeroOffset)` and `DateTimes.text(dateTime, ZeroOffset)`, with `KNOWN` and `UNKNOWN` | none: the value holds the mark | to come: a required argument of `from_time` and `from_datetime`, which convert a `time` and a `datetime` with `timezone.utc` | none: the `time.Time` holds the mark, as its location | none: the value holds the mark |
 | The text of a date's fields, into a caller's array    | `Dates.writeText(year, month, day, byte[], offset)`          |                                                  | | | |
 | A value as text to an encoder, and read from text by a decoder | | | | `MarshalText` and `UnmarshalText` of a `Date`, an `OffsetTime` and a `Period`, which read as the plain reads do, to the default length; a `time.Time` and a `time.Duration` have the host's | |
 
@@ -164,15 +165,24 @@ can.
 - A host value that is a bare instant, with no offset or zone, is the unknown offset: a Java
   `Instant`, a JavaScript `Date`, epoch milliseconds.
 - A host value that names an offset, 0 included, is a known offset: a Java `OffsetDateTime`, a Go
-  `time.Time` in `time.UTC` or in another fixed zone, a Python `datetime` whose `tzinfo` is
-  `timezone.utc`.
+  `time.Time` in `time.UTC` or in another fixed zone, a Python `datetime` with `timezone.utc`. A
+  zero offset of a host value that holds no mark is the caller's to say, below.
 - The Go library's location for the unknown offset, `UnknownOffset()`, is the unknown offset.
 
+**A zero offset of a host value that holds no mark** is the caller's to say. Where a port writes,
+or converts from, a host value that cannot carry the unknown-offset mark and whose offset is 0, the
+caller says whether that 0 is a known 0 or the unknown offset. There is no default: the writer or
+the conversion takes the choice as a required argument or setting, and the library decides it
+neither way. The JDK's `OffsetDateTime` and `OffsetTime` at offset 0 and a Python `datetime` with
+`timezone.utc` are such values. Exempt are values that carry the mark (the library's own types in
+the TypeScript, the Python and the Rust; the Go's `UnknownOffset()` against `time.UTC`) and values
+that name no offset, a bare instant, which stays the unknown offset.
+
 Of the ports, the Python converts from a host's `time` and `datetime` (`from_time`,
-`from_datetime`), which name an offset and so make a known offset. The Go's value is the
-`time.Time` itself, and the Java's are the JDK's. The TypeScript has no conversion from a `Date`,
-and the Rust's standard library has no type for one; a conversion added later follows the rule. The
-case format states a value by its fields, so no case states this rule.
+`from_datetime`), which hold no mark: a zero offset takes the caller's choice, as above. The Go's
+value is the `time.Time` itself, and the Java's are the JDK's. The TypeScript has no conversion
+from a `Date`, and the Rust's standard library has no type for one; a conversion added later follows
+the rule. The case format states a value by its fields, so no case states this rule.
 
 **The names** are in the tables Reading and writing and A parser with options, each marked as to
 come, and a cell is changed in the same change as the port.
