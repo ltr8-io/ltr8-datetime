@@ -47,9 +47,9 @@ those mark ([`conformance/cases/README.md`](../conformance/cases/README.md), The
   cases that read a text past it are asked. The port skips 502 cases of the suite at its pin: 488 of
   `octets`, 8 of `YEAR`, 4 of `MAGNITUDE` and 2 of `MONTHS_RANGE`.
 
-The writers of the Rust and of the Python refuse nothing, therefore. The last two of each are still
-reasons of its read: the Rust's `SpanReason::Magnitude` and `SpanReason::MonthsRange`, and the
-Python's `MAGNITUDE` and `MONTHS_RANGE`, refuse a text past the range.
+The writers of the Rust and of the Python refuse nothing, therefore. The last two of each are
+limits of its read: the Rust's `Limit::Magnitude` and `Limit::MonthsRange`, and the Python's
+`MAGNITUDE` and `MONTHS_RANGE`, refuse a text past the range, as limits and no longer as reasons.
 
 ## Ones that change an answer
 
