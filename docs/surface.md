@@ -182,7 +182,9 @@ that name no offset, a bare instant, which stays the unknown offset.
 
 Of the ports, the Python converts from a host's `time` and `datetime` (`from_time`,
 `from_datetime`), which hold no mark: a zero offset takes the caller's choice, as above. The Go's
-value is the `time.Time` itself, and the Java's are the JDK's. The TypeScript has no conversion
+value is the `time.Time` itself, and the Java's are the JDK's. The Java has no member that takes
+an `Instant`: a caller writes one as `DateTimes.text(instant.atOffset(ZoneOffset.UTC),
+ZeroOffset.UNKNOWN)`, which gives `Z`, and the README says so. The TypeScript has no conversion
 from a `Date`, and the Rust's standard library has no type for one; a conversion added later follows
 the rule. The case format states a value by its fields, so no case states this rule.
 
