@@ -650,7 +650,7 @@ port makes as the document named makes it.
 
 ## The limits
 
-A limit is a refusal that no option moves, by the owner's rule of 2026-12-16
+A limit is a refusal that no option moves, by the owner's rule
 (ltr8-io-standards `docs/limits.md`): its receiver must store the value another way, or use
 another reader. A case refused for a limit states its refusal as any other, and a reader maps
 this list onto its port's kind of refusal.

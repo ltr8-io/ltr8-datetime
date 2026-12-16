@@ -22,8 +22,8 @@ is here.
   stays 0, and a patch of a port moves no tag here.
 - **A prerelease is a port's own** and claims no alignment with the others. Its spelling is its
   ecosystem's: `-SNAPSHOT` in Maven, `1.0.0-rc.0` on npm.
-- **A new port joins as its own `MAJOR.MINOR.0`**, at the current project version, once it passes
-  the suite.
+- **A new port joins at the current `MAJOR.MINOR`**, at a patch of its own, normally `.0` and
+  higher where its registry already holds that number, once it passes the suite.
 - **`README.md`'s table is the record** of what each port has released.
 
 ## The rules every port keeps
@@ -58,7 +58,7 @@ Each port by its own Releasing section, on the owner's word for that version of 
 | TypeScript | npm           | `ltr8-datetime-typescript/CLAUDE.md`, Releasing |
 | Python     | PyPI          | `ltr8-datetime-python/CLAUDE.md`, Releasing     |
 | Go         | none: its tag | `ltr8-datetime-go/CLAUDE.md`, Releasing         |
-| Rust       | crates.io     | not written yet                                 |
+| Rust       | crates.io     | `ltr8-datetime-rust/CLAUDE.md`, Releasing       |
 
 ## After
 
