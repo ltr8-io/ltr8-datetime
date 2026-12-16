@@ -88,25 +88,50 @@ the Rust take a slice, whose start an index counts from. The TypeScript has no r
 
 `==` compares the fields, the offset among them, and the order compares a time of day at UTC or an
 instant. Two that are level need not be equal: `10:00:00Z` and `11:00:00+01:00` are so, and `Z` and
-`-00:00`. In the Rust a type that is `Ord` promises that level is equal, so `OffsetTime` and
-`OffsetDateTime` are not `Ord`, and `cmp_utc` and `cmp_instant` are the orders. The Go's
-`OffsetTime.Compare` is the order of a time, and a date-time is a `time.Time`, whose `Compare` and
-`Equal` are of the instant and whose `==` compares the pointer of its location as well. The
-TypeScript has `compareTimes` and `compareDateTimes`, and so has the Python as `compare_times` and
-`compare_date_times`: its `OffsetTime` and `OffsetDateTime` have no `<`, which is a `TypeError`, and
-its `Date`, `Duration` and `Period` have one that agrees with `==`. The Java has the JDK's types,
-whose `compareTo` is the JDK's own order and not the contract's: the bounds of a parser keep the
-contract's.
+`+00:00` under the default reading of `Z` (`Z` and `-00:00` under `rfc3339`). In the Rust a type
+that is `Ord` promises that level is equal, so `OffsetTime` and `OffsetDateTime` are not `Ord`, and
+`cmp_utc` and `cmp_instant` are the orders. The Go's `OffsetTime.Compare` is the order of a time,
+and a date-time is a `time.Time`, whose `Compare` and `Equal` are of the instant and whose `==`
+compares the pointer of its location as well. The TypeScript has `compareTimes` and
+`compareDateTimes`, and so has the Python as `compare_times` and `compare_date_times`: its
+`OffsetTime` and `OffsetDateTime` have no `<`, which is a `TypeError`, and its `Date`, `Duration`
+and `Period` have one that agrees with `==`. The Java has the JDK's types, whose `compareTo` is the
+JDK's own order and not the contract's: the bounds of a parser keep the contract's.
 
-### The mark of `-00:00`
+### The mark of the unknown offset
 
-The TypeScript's, the Python's and the Rust's values hold that the offset was `-00:00`, and write
-it so. The Python's `to_time()` and `to_datetime()` answer UTC for it, and the mark is lost. The
-Go's `OffsetTime` holds it, and its date-time holds it as the location `UnknownOffset()`, which
-`DateTimeText` writes as `-00:00`. A `time.Time` loses that location by `UTC`, `Local` and `In`, and
-by a trip through JSON, `MarshalBinary` or `gob`, after which it is written `Z`. The Java's are the
-JDK's, which hold no such mark: `parse` answers the value of `Z`, and it is written `Z`. The Java's
-value functions are told of the mark, and its writer from fields writes it, so each case holds.
+This entry describes each port once it follows ltr8-datetime#24; until then the ports hold the
+reading of RFC 3339 as first written, and the names here are to come.
+
+The reading of `Z` is an option, `z_reading`, whose default is RFC 9557's: `Z`, `z` and `-00:00`
+are the unknown offset and `+00:00` a known 0 (`docs/surface.md`, An offset of zero). The family
+chooses the interpretation and every port follows it. Each host chooses whether its type can hold
+all of it, and a port that keeps its host's type loses what the type cannot hold.
+
+The TypeScript's, the Python's and the Rust's values hold the mark, and write by it. The Python's
+`to_time()` and `to_datetime()` answer UTC for a known 0 and for the unknown offset alike, and the
+mark is lost.
+
+The Go's `OffsetTime` holds it. Its date-time holds it as the location `UnknownOffset()`, which
+`DateTimeText` writes `Z` under the default and `-00:00` under `rfc3339`. Under the default `Z` is
+read as `UnknownOffset()` and not as `time.UTC`, and `+00:00` is read as `time.UTC`. A
+caller who tests `t.Location() == time.UTC` after a read of `Z` finds it false, and a `time.Time`
+in `time.UTC` that a caller made names an offset, is a known 0, and is written `+00:00`. A
+`time.Time` loses the location by `UTC`, `Local` and `In`, and by a trip through JSON,
+`MarshalBinary` or `gob`: `UTC()` of an unknown offset is a known 0, written `+00:00`.
+
+The Java's values are the JDK's, which hold no mark. A JDK `OffsetDateTime` or `OffsetTime` at
+offset 0 is one value for `Z`, `z`, `+00:00` and `-00:00`, so its writer cannot tell a known 0 from
+the unknown offset, and the library decides neither. `Times.text` and `DateTimes.text` are the plain
+writers, and write under `rfc9557`, as every port's plain `str`, `Display` and `String()` do. They
+take the caller's choice of the two as a required argument, with no default, and write the text of
+that choice (`docs/surface.md`, An offset of zero). A `Z` read by `parse` and written back by `text`
+is therefore as the caller chose, and the mark the text held is not kept by the value. The instant,
+every order and every bound are unchanged. A caller who needs the mark gives the parser a value
+function, which is told it exactly (`unknownOffset` is true where the reading makes the offset
+unknown), and writes the fields it holds with `writeText`, which takes the mark and the reading
+under which to write. The suite's reader does so, so each case holds. The Java has no type of its
+own for it.
 
 ### An option below zero
 

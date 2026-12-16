@@ -45,6 +45,8 @@ Rust is below, under Beside the names.
 | A date from a range of a larger text                  | `(text, from, to)`, an overload of each read                 |                                                  | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
 | Why and where a text is refused, without raising      | a parser built with `Dates.parser()…reading(DateValue, DateRefusal)`, a `DateParser<T>` whose `parse` answers what the refusal returns; the same of each | `dateRefusal(text)` → a `DateRefusal`, frozen data, or `undefined` | | the `error` of every read | the `Err` of every read |
 | The text of a date                                    | `Dates.text(date)`                                           | `dateText(date)`                                 | `str(date)` | `date.Text()` and `DateTimeText(t)`, `DurationText(d)`, each with an `error`; `String()` of an `OffsetTime` and a `Period`; `String()` of a `Date` prints any year, with a sign outside 0000 to 9999 | `Display`, `date.to_string()` |
+| The text of a time or a date-time under a reading of `Z` | to come: a `ZReading` argument of `Times.writeText` and `DateTimes.writeText`, the writers from fields; `Times.text` and `DateTimes.text` are the plain writers and write under `rfc9557` | to come: `timeText(time, options)` and `dateTimeText(dateTime, options)`, with `{ zReading }` | to come: `time.text(z_reading=...)` and `date_time.text(z_reading=...)`; `str()` writes the default | to come: a function and a method that take a `ZReading`, as `DateTimeTextAs(t, z)`; `DateTimeText(t)` and `String()` write the default | to come: `time.text(z_reading)` and `date_time.text(z_reading)`; `Display` writes the default |
+| The meaning of a zero offset of a host value that holds no mark | to come: a required argument of the writer of a JDK value, `Times.text(time, ZeroOffset)` and `DateTimes.text(dateTime, ZeroOffset)`, which write under `rfc9557`, with `KNOWN` and `UNKNOWN` | none: the value holds the mark | to come: a required argument of `from_time` and `from_datetime`, which convert a `time` and a `datetime` whose offset is 0, `timezone.utc` or another | none: the `time.Time` holds the mark, as its location | none: the value holds the mark |
 | The text of a date's fields, into a caller's array    | `Dates.writeText(year, month, day, byte[], offset)`          |                                                  | | | |
 | A value as text to an encoder, and read from text by a decoder | | | | `MarshalText` and `UnmarshalText` of a `Date`, an `OffsetTime` and a `Period`, which read as the plain reads do, to the default length; a `time.Time` and a `time.Duration` have the host's | |
 
@@ -57,6 +59,7 @@ Rust is below, under Beside the names.
 | The greatest length of a duration's or a period's text, in code points, 64 unless it is set and 512 at most | `maxLength(int)` on a duration and a period | `maxLength`, on the same two | `max_length` | `MaxLength` | `max_length(n)` |
 | The least length of one, in the same code points | `minLength(int)` | `minLength` | `min_length` | `MinLength` | `min_length(n)` |
 | The most fraction digits of a second | `fractionDigits(int)` on a time, date-time and duration              | `fractionDigits`, on the same three                                                     | `fraction_digits` | `FractionDigits` | `fraction_digits(n)` |
+| The reading of `Z`, of a time and a date-time: `rfc9557`, the default, or `rfc3339` | to come: `zReading(ZReading)` on the builder of each; `ZReading.RFC_9557` and `ZReading.RFC_3339` | to come: `zReading: 'rfc9557' \| 'rfc3339'` in `TimeOptions` and `DateTimeOptions` | to come: `z_reading="rfc9557"` or `"rfc3339"`, by keyword, of `OffsetTimeParser` and `OffsetDateTimeParser` | to come: `ZReading` in `OffsetTimeOptions` and `DateTimeOptions`, whose zero value is the default, with the constants `ZReadingRFC9557` and `ZReadingRFC3339` | to come: `z_reading(ZReading::Rfc9557)` and `ZReading::Rfc3339` on the builder of each |
 | A step every value is a multiple of  | `multipleOf` on a duration and a period                              | `multipleOf`, on the same two                                                           | `multiple_of` | `MultipleOf` | `multiple_of(value)` |
 | Reading under the options            | `parse` → `T`, `tryParse` → `Optional<T>`, `isValid` of the parser, each form above | `parse`, `tryParse`, `isValid` of the parser                                            | `parse`, `try_parse`, `is_valid` | `Parse`, `Valid` | `parse`, `is_valid` |
 | Why and where a text is refused, without raising | a parser built `reading(value, refusal)`, its `parse` | `parser.refusal(text)` | | the `error` of every read | the `Err` of every read |
@@ -102,18 +105,97 @@ and none for every other constraint, `FRACTION_DIGITS` and the value's bounds am
 
 ## An offset of zero
 
-**The contract follows RFC 3339 section 4.3 as RFC 3339 has it.** `-00:00` says that the local
-offset is not known, and `Z` and `+00:00` each that UTC is the preferred reference. So `Z`, `z` and
-`+00:00` are read as one value, which is written `Z`, and `-00:00` as another, which is written
-`-00:00`.
+**The contract reads `Z` as RFC 9557 does, and takes RFC 3339's reading as an option.** A trailing
+`Z` has two meanings in the two texts, so the meaning is a setting of the parser, and the default is
+the later text's. [ltr8-datetime#24](https://github.com/ltr8-io/ltr8-datetime/issues/24) records
+the decision.
 
-[RFC 9557 section 2.2](https://www.rfc-editor.org/rfc/rfc9557#section-2.2) updates that section, and
-the contract does not take its reading. There `Z` says what `-00:00` says, that UTC is known and the
-local offset is not, and `+00:00` alone says that UTC is preferred. A reader who follows RFC 9557
-takes the library's `Z` for a text of `+00:00` as an offset that is not known. The instant is the
-same in every reading.
-[ltr8-datetime#24](https://github.com/ltr8-io/ltr8-datetime/issues/24) asks whether the library takes
-RFC 9557's.
+RFC 3339 section 4.3, as first written, gives `-00:00` to a time known in UTC whose local offset is
+not known: "This differs semantically from an offset of "Z" or "+00:00", which imply that UTC is the
+preferred reference point for the specified time."
+
+[RFC 9557 section 2.2](https://www.rfc-editor.org/rfc/rfc9557#section-2.2) revises that section:
+"If the time in UTC is known, but the offset to local time is unknown, this can be represented with
+an offset of "Z"." The revised text "differs semantically from an offset of +00:00, which implies
+that UTC is the preferred reference point for the specified time." Section 2.3 says that the
+semantics of `+00:00` is not updated, that the specification "does not formally deprecate"
+`-00:00`, which ISO 8601 does not allow, and that "the local offset Z should now be used in its
+place".
+
+| Text | RFC 3339 as first written | As RFC 9557 revises it |
+|---|---|---|
+| `+00:00` | UTC is preferred | UTC is preferred |
+| `Z` | UTC is preferred | the local offset is not known |
+| `-00:00` | the local offset is not known | the local offset is not known |
+
+The instant is the same in all six, and so is every order and every answer of a bound.
+
+**The value.** The offset of a time or a date-time is a known number of minutes, 0 included, or the
+unknown offset. The fields of a value are as they were: `offset_minutes`, which is 0 for the
+unknown offset, and `unknown_offset`.
+
+**The option.** `z_reading` is an option of the parser of a time and of a date-time, with two
+values, one for each text.
+
+| Value | `Z`, `z` | `+00:00` | `-00:00` |
+|---|---|---|---|
+| `rfc9557`, the default | the unknown offset | a known 0 | the unknown offset |
+| `rfc3339` | a known 0 | a known 0 | the unknown offset |
+
+`-00:00` is read as the unknown offset under both, and no setting refuses a text.
+
+**The writer.** The writer takes the same option, and the value does not keep it. Under `rfc9557`
+the unknown offset is written `Z` and a known 0 `+00:00`. Under `rfc3339` a known 0 is written `Z`
+and the unknown offset `-00:00`. A value read and written under one setting gives back the meaning
+of its text: `Z` is written `Z` under `rfc9557`, `+00:00` is written `+00:00`, and `-00:00` is
+written `Z`, which says what it said; under `rfc3339`, `Z` and `+00:00` are written `Z`, and
+`-00:00` is written `-00:00`. A caller who reads under one setting and writes under the other
+changes what the text says, and so passes the parser's setting to the writer. A writer that takes no
+argument (`str`, `Display`, `String()`) writes under the default. Each type has one writer in each
+port, so the option is an argument of it and not a second writer for each reading.
+
+**What follows from the default.** `Z` and `+00:00` are two values, and `==` tells them apart;
+`Z` and `-00:00` are one. Under `rfc3339` it is the other way. Almost every date-time in use ends in
+`Z`, so under the default almost every value read holds the unknown offset.
+
+**Making a value from a host's value** is one rule for every port that has such a constructor, and
+no setting changes it. The family chooses the interpretation, and each host's type holds what it
+can.
+
+- A host value that is a bare instant, with no offset or zone, is the unknown offset: a Java
+  `Instant`, a JavaScript `Date`, epoch milliseconds.
+- A host value that names an offset other than 0 is a known offset. A 0 is known where the host's
+  value tells it from the unknown offset, as a Go `time.Time` in `time.UTC` or in another fixed
+  zone does against `UnknownOffset()`. Where the host's value cannot, the 0 is the caller's to say,
+  below.
+- The Go library's location for the unknown offset, `UnknownOffset()`, is the unknown offset.
+
+**A zero offset of a host value that holds no mark** is the caller's to say. Where a port writes,
+or converts from, a host value that cannot carry the unknown-offset mark and whose offset is 0, the
+caller says whether that 0 is a known 0 or the unknown offset. There is no default: the writer or
+the conversion takes the choice as a required argument or setting, and the library decides it
+neither way. The JDK's `OffsetDateTime` and `OffsetTime` at offset 0 and a Python `time` or
+`datetime` whose offset is 0 are such values: `timezone.utc`, `timezone(timedelta(0))` and a
+`ZoneInfo` at 0 among them. Exempt are values that carry the mark (the library's own types in
+the TypeScript, the Python and the Rust; the Go's `UnknownOffset()` against `time.UTC`) and values
+that name no offset, a bare instant, which stays the unknown offset.
+
+Of the ports, the Python converts from a host's `time` and `datetime` (`from_time`,
+`from_datetime`), which hold no mark: a zero offset takes the caller's choice, as above. The Go's
+value is the `time.Time` itself, and the Java's are the JDK's. The TypeScript has no conversion
+from a `Date`, and the Rust's standard library has no type for one; a conversion added later follows
+the rule. The case format states a value by its fields, so no case states this rule.
+
+**The names** are in the tables Reading and writing and A parser with options, each marked as to
+come, and a cell is changed in the same change as the port.
+
+**The Go's `time.Time`** holds the mark as its location, by its pointer. Under `rfc9557`, `Z`, `z`
+and `-00:00` read as `UnknownOffset()`, and `+00:00` as `time.UTC`. Under `rfc3339`, `Z`, `z` and
+`+00:00` read as `time.UTC`, and `-00:00` as `UnknownOffset()`. The writer takes the location as the
+mark: `UnknownOffset()` is the unknown offset, written `Z` under `rfc9557` and `-00:00` under
+`rfc3339`. `time.UTC`, which names UTC, and every other location of offset zero are a known 0,
+written `+00:00` under `rfc9557` and `Z` under `rfc3339`, so a caller's `time.Now().UTC()` is
+written `+00:00` by default. [`docs/differences.md`](differences.md) lists what a caller sees.
 
 ## What the host answers
 
@@ -138,9 +220,9 @@ repository, with Go 1.27.5.
 | A date read: 259 accepted, 423 refused | `date.fromisoformat` refuses the four of year 0000. It takes four of those refused, which are ISO 8601's: `20260131`, `2026-W05-6`, `2026W056` and `2026-W05` | `time.Parse(time.DateOnly, text)` is right for all |
 | A time read: 153 accepted, 654 refused | `time.fromisoformat` takes 57 of those refused in 3.11 and 34 in 3.15. Both take a time cut short or with no offset (`12:34`, `12:00:00`), a leading `T`, ten fraction digits or more, the basic forms (`123456Z`, `1234Z`, `12Z`), a comma for the point, offsets of other shapes (`+05`, `+0530`, `+05:30:15`, ` +05:30`, `12:00:00 Z`), a trailing NUL and a letter in the fraction. 3.11 alone takes an empty fraction, an offset minute of 60, a fractional minute, a colon for the point and a point in the offset; 3.15 alone takes `24:00:00Z`. It refuses the two of `z`, and drops a digit past the sixth of 14 | no type for one |
 | A date-time read: 134 accepted, 405 refused | `datetime.fromisoformat` takes 33 of those refused in 3.11 and 32 in 3.15: any character for the `T`, a date alone or a time cut short, ten fraction digits or more, a comma for the point, ISO 8601's basic and week forms, and offsets of other shapes. 3.11 alone takes a fractional minute (`T12:34.56Z`) and an offset minute of 61 (`+00:61`); 3.15 alone takes `T24:00:00Z`. It refuses 25, for year 0000 or a `z`, and drops a digit past the sixth of 32 | `time.Parse(time.RFC3339Nano, text)` takes nine of those refused: ten fraction digits or more, a comma for the point, and an hour of one digit. It refuses five, for a `t` or a `z` |
-| `-00:00` read | as UTC, and the mark is lost | as a zone of no offset, and the mark is lost |
+| `Z`, `+00:00` and `-00:00` read | each as UTC, and no mark of the unknown offset is held | `Z` as `time.UTC`, and `+00:00` and `-00:00` as a zone of no name, and no mark of the unknown offset is held |
 | Nine places, and year 0000 | neither is held | both are held, with every offset |
-| A date-time written | `isoformat` differs for 79 of the 109 it read: `+00:00` for `Z` and for `-00:00`, and a fraction of six digits or none | `Format(time.RFC3339Nano)` differs for the four of `-00:00` alone |
+| A date-time written | `isoformat` differs for 78 of the 109 it read: `+00:00` for `Z`, `z` and `-00:00`, and a fraction of six digits or none | `Format(time.RFC3339Nano)` differs for the three of `+00:00` alone, which it writes `Z` |
 | A duration read: 84 accepted, 528 refused | `timedelta` holds microseconds, and has no text of this form | `time.Duration` holds each of the durations read, and its text is `1h30m0s`. `time.ParseDuration` reads none of them, and takes one of those refused, `1h30m` |
 | A period read: 33 accepted, 276 refused | no type for one | no type for one |
 
@@ -151,9 +233,9 @@ and does not change. Its making refuses what does not exist: a 30th of February,
 offset past `±23:59`, and an unknown offset that is not 0.
 
 - `==` compares what was written. `10:00:00Z` and `11:00:00+01:00` are one time of day at UTC and
-  two values, and so are `Z` and `-00:00`. The order is a function of another name, since it answers
-  that such a pair is level. A date, a duration and a period have one order, and it agrees with
-  `==`.
+  two values, and so are `Z` and `+00:00` under the default (`Z` and `-00:00` under `rfc3339`). The
+  order is a function of another name, since it answers that such a pair is level. A date, a
+  duration and a period have one order, and it agrees with `==`.
 - A duration is its count of nanoseconds and a period its count of months, so `PT60M` and `PT1H` are
   equal.
 - The instant of a date-time takes more than 64 bits of nanoseconds: years 0000 to 9999 are 3.2 x

@@ -36,6 +36,8 @@ MAX_LENGTH = 64  # of a span's text, where a case sets none
 UPPER = 512  # the greatest max_length
 SPANS = ("duration", "period")
 READS = ("date", "time", "date-time", "duration", "period")
+Z_READINGS = ("rfc9557", "rfc3339")  # the values of z_reading, of a time and a date-time
+Z_DEFAULT = "rfc9557"
 
 
 class Refused(Exception):
@@ -131,14 +133,16 @@ def fraction_length(at: int, offset: int) -> None:
         raise Refused("FRACTION_LENGTH", at + 18)
 
 
-def time_fields(u: list[int], at: int, offset: int) -> dict:
+def time_fields(u: list[int], at: int, offset: int, z: str) -> dict:
     digits = "".join(chr(c) for c in u[at + 9 : offset])
     sign = chr(u[offset])
     minutes = 0 if sign in "Zz" else number(u, offset + 1, 2) * 60 + number(u, offset + 4, 2)
+    # -00:00 is the unknown offset under both readings, and Z and z under RFC 9557's alone.
+    unknown = (sign == "-" and minutes == 0) or (sign in "Zz" and z == "rfc9557")
     return {"hour": number(u, at, 2), "minute": number(u, at + 3, 2), "second": number(u, at + 6, 2),
             "nanosecond": int((digits + "000000000")[:9]) if digits else 0,
             "offset_minutes": -minutes if sign == "-" else minutes,
-            "unknown_offset": sign == "-" and minutes == 0}  # fmt: skip
+            "unknown_offset": unknown}  # fmt: skip
 
 
 def scan_date(u: list[int]) -> dict:
@@ -149,14 +153,14 @@ def scan_date(u: list[int]) -> dict:
     return {"year": number(u, 0, 4), "month": number(u, 5, 2), "day": number(u, 8, 2)}
 
 
-def scan_time(u: list[int]) -> dict:
+def scan_time(u: list[int], z: str = Z_DEFAULT) -> dict:
     offset = time_form(u, 0, len(u))
     fraction_length(0, offset)
     time_fault(u, 0, offset)
-    return time_fields(u, 0, offset)
+    return time_fields(u, 0, offset, z)
 
 
-def scan_date_time(u: list[int]) -> dict:
+def scan_date_time(u: list[int], z: str = Z_DEFAULT) -> dict:
     to = len(u)
     separator = form(u, 0, "dddd-dd-dd", to)
     if separator == to:
@@ -168,7 +172,7 @@ def scan_date_time(u: list[int]) -> dict:
     date_fault(u, 0)
     time_fault(u, 11, offset)
     fields = {"year": number(u, 0, 4), "month": number(u, 5, 2), "day": number(u, 8, 2)}
-    return fields | time_fields(u, 11, offset)
+    return fields | time_fields(u, 11, offset, z)
 
 
 def digits_end(u: list[int], i: int, to: int) -> int:
@@ -310,6 +314,11 @@ def scan_period(u: list[int]) -> dict:
     return {"months": -total if negative else total}
 
 
+def scan(fmt: str, u: list[int], z: str = Z_DEFAULT) -> dict:
+    """What ``fmt`` reads of ``u``, under the reading of ``Z`` that a time and a date-time take."""
+    return SCANS[fmt](u, z) if fmt in ("time", "date-time") else SCANS[fmt](u)
+
+
 SCANS = {"date": scan_date, "time": scan_time, "date-time": scan_date_time,
          "duration": scan_duration, "period": scan_period}  # fmt: skip
 
@@ -340,7 +349,7 @@ def standard_date(text: str) -> dict | None:
     )
 
 
-def standard_time(text: str) -> dict | None:
+def standard_time(text: str, z: str = Z_DEFAULT) -> dict | None:
     m = re.fullmatch(TIME, text)
     if not m:
         return None
@@ -355,13 +364,14 @@ def standard_time(text: str) -> dict | None:
         offset = (oh * 60 + om) * (-1 if m[6] == "-" else 1)
     nano = Fraction("0." + m[4]) * NANOS if m[4] else Fraction(0)
     return {"hour": hour, "minute": minute, "second": second, "nanosecond": nano,
-            "offset_minutes": offset, "unknown_offset": m[6] == "-" and offset == 0}  # fmt: skip
+            "offset_minutes": offset,
+            "unknown_offset": (m[6] == "-" and offset == 0) or (bool(m[5]) and z == "rfc9557")}  # fmt: skip
 
 
-def standard_date_time(text: str) -> dict | None:
+def standard_date_time(text: str, z: str = Z_DEFAULT) -> dict | None:
     if len(text) < 11 or text[10] not in "Tt":
         return None
-    date, time = standard_date(text[:10]), standard_time(text[11:])
+    date, time = standard_date(text[:10]), standard_time(text[11:], z)
     return None if date is None or time is None else date | time
 
 
@@ -388,6 +398,13 @@ STANDARDS = {"date": standard_date, "time": standard_time, "date-time": standard
              "duration": standard_duration, "period": standard_period}  # fmt: skip
 
 
+def standard_of(fmt: str, text: str, z: str = Z_DEFAULT) -> dict | None:
+    """What the standards make of ``text``, under the reading of ``Z`` a time and a date-time take."""
+    if fmt in ("time", "date-time"):
+        return STANDARDS[fmt](text, z)
+    return STANDARDS[fmt](text)
+
+
 def agrees(fmt: str, scanned: dict, standard: dict) -> bool:
     if fmt == "duration":
         return int(scanned["nanoseconds"]) == standard["nanos"]
@@ -401,20 +418,23 @@ def fraction_text(nano: int) -> str:
     return "" if nano == 0 else "." + f"{nano:09d}".rstrip("0")
 
 
-def offset_text(minutes: int, unknown: bool) -> str:
-    if minutes == 0 and not unknown:
-        return "Z"
-    sign = "-" if minutes < 0 or unknown else "+"
-    return sign + f"{abs(minutes) // 60:02d}:{abs(minutes) % 60:02d}"
+def offset_text(minutes: int, unknown: bool, z: str) -> str:
+    """The offset's text. Under RFC 9557's reading the unknown offset is ``Z`` and a known zero
+    ``+00:00``; under RFC 3339's a known zero is ``Z`` and the unknown offset ``-00:00``."""
+    if minutes == 0:
+        if z == "rfc9557":
+            return "Z" if unknown else "+00:00"
+        return "-00:00" if unknown else "Z"
+    return ("-" if minutes < 0 else "+") + f"{abs(minutes) // 60:02d}:{abs(minutes) % 60:02d}"
 
 
 def date_text(v: dict) -> str:
     return f"{v['year']:04d}-{v['month']:02d}-{v['day']:02d}"
 
 
-def time_text(v: dict) -> str:
+def time_text(v: dict, z: str) -> str:
     return (f"{v['hour']:02d}:{v['minute']:02d}:{v['second']:02d}{fraction_text(v['nanosecond'])}"
-            + offset_text(v["offset_minutes"], v.get("unknown_offset", False)))  # fmt: skip
+            + offset_text(v["offset_minutes"], v.get("unknown_offset", False), z))  # fmt: skip
 
 
 def duration_text(total: int) -> str:
@@ -443,19 +463,19 @@ def period_text(months: int) -> str:
     )
 
 
-def written(fmt: str, v: dict) -> str:
+def written(fmt: str, v: dict, z: str = Z_DEFAULT) -> str:
     if fmt == "date":
         return date_text(v)
     if fmt == "time":
-        return time_text(v)
+        return time_text(v, z)
     if fmt == "date-time":
-        return date_text(v) + "T" + time_text(v)
+        return date_text(v) + "T" + time_text(v, z)
     if fmt == "duration":
         return duration_text(int(v["nanoseconds"]))
     return period_text(v["months"])
 
 
-def write_value(fmt: str, v: dict):
+def write_value(fmt: str, v: dict, z: str = Z_DEFAULT):
     """What a format writes for a value that may be wider than a read gives: ``("written", text)``
     or ``("refused", reason)``."""
     if fmt in ("date", "date-time") and not 0 <= v["year"] <= 9999:
@@ -464,7 +484,7 @@ def write_value(fmt: str, v: dict):
         return ("refused", "MAGNITUDE")
     if fmt == "period" and not INT_MIN <= v["months"] <= INT_MAX:
         return ("refused", "MONTHS_RANGE")
-    return ("written", written(fmt, v))
+    return ("written", written(fmt, v, z))
 
 
 # Options
@@ -492,7 +512,7 @@ def ordinal(year: int, month: int, day: int) -> int:
 
 
 def bound(fmt: str, text: str):
-    return key(fmt, SCANS[fmt](lc.code_points(text)))
+    return key(fmt, scan(fmt, lc.code_points(text)))
 
 
 def length_refusal(fmt: str, options: dict, length: int) -> str | None:
@@ -505,6 +525,12 @@ def length_refusal(fmt: str, options: dict, length: int) -> str | None:
 
 
 def builds(fmt: str, options: dict) -> bool:
+    # The reading of Z is an option of a time and a date-time alone, one of two values; it admits
+    # and refuses no value.
+    if "z_reading" in options and (
+        fmt not in ("time", "date-time") or options["z_reading"] not in Z_READINGS
+    ):
+        return False
     if fmt in SPANS:
         # No span is empty, so a greatest length of 0 admits nothing.
         least = options.get("min_length", 0)
@@ -564,8 +590,11 @@ CHOICES = {
     " it, a length being the code points of the text; and lengths that admit nothing.",
     "choice-span-range": "Spans past the library's range, a duration past 2^63 - 1 nanoseconds and a"
     " period past an int of months, refused though both standards admit them.",
+    "choice-z-reading": "A time and a date-time with Z, z, +00:00 and -00:00, read and written under"
+    " each reading of Z, RFC 9557's by default and RFC 3339's as first written.",
     "choice-writing": "Values of each format written as text, in the library's own form: the fewest"
-    " fraction digits, Z for a zero offset, hours carrying days, years carrying months.",
+    " fraction digits, a zero offset as the reading of Z writes it, hours carrying days, years carrying"
+    " months.",
 }
 
 
@@ -614,6 +643,7 @@ class Writer:
     ):
         family = self.current
         assert not options or builds(fmt, options), options
+        z = (options or {}).get("z_reading", Z_DEFAULT)
         units = list(octets) if octets is not None else lc.code_points(text)
         # A lone surrogate is one code point, and octets count one a well-formed character and one a
         # maximal subpart of an ill-formed sequence, the U+FFFD a decoder puts in its place.
@@ -624,11 +654,11 @@ class Writer:
                 f"{family}: {fmt} {text!r}: of a length refused, in a family not of it"
             )
         try:
-            answer = SCANS[fmt](units)
+            answer = scan(fmt, units, z)
         except Refused as r:
             answer = r
         if octets is None:
-            standard = STANDARDS[fmt](text)
+            standard = standard_of(fmt, text, z)
             accepted = not isinstance(answer, Refused)
             if (family, fmt, text) in KEPT:
                 family = KEPT[family, fmt, text]
@@ -660,12 +690,16 @@ class Writer:
                 case["refused"] = {"constraint": broken}
             else:
                 case["accepted"] = answer
-                case["written"] = written(fmt, answer)
+                case["written"] = written(fmt, answer, z)
         return self.add(family, group, case)
 
-    def value(self, group: str, fmt: str, value: dict) -> dict:
-        answer = write_value(fmt, value)
-        case = {"format": fmt, "value": value}
+    def value(self, group: str, fmt: str, value: dict, options: dict | None = None) -> dict:
+        assert not options or (builds(fmt, options) and options.keys() == {"z_reading"}), options
+        answer = write_value(fmt, value, (options or {}).get("z_reading", Z_DEFAULT))
+        case: dict = {"format": fmt}
+        if options:
+            case["options"] = options
+        case["value"] = value
         if answer[0] == "written":
             case["written"] = answer[1]
         else:
@@ -707,6 +741,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     choice_span_range(w)
     choice_writing(w)
     choice_length_limit(w)
+    choice_z_reading(w)
     host_patterns(w)
     host_values(w)
     apply_disputes(w)
@@ -833,7 +868,7 @@ def times(w: Writer) -> None:
             w.read("date-time", "date-time", f"2026-12-31T23:59:59.{digits}+01:00")
     w.family(
         "offsets",
-        "Offsets of every kind: Z and z, -00:00 as the unknown local offset, and the"
+        "Offsets of every kind: Z, z, +00:00 and -00:00, read as RFC 9557 has them, and the"
         " widest RFC 3339 writes, past the eighteen hours some hosts hold.",
     )
     for offset in ["Z", "z", "+00:00", "-00:00", "+00:01", "-00:01", "+05:30", "-05:30", "+14:00", "-12:00",
@@ -1213,6 +1248,97 @@ def choice_writing(w: Writer) -> None:
             w.retire("period")
         else:
             w.value("period", "period", {"months": months})
+
+
+def choice_z_reading(w: Writer) -> None:
+    w.family("choice-z-reading")
+    spellings = ["Z", "z", "+00:00", "-00:00"]
+    others = ["+00:01", "-00:01", "+05:30", "-05:30"]
+    clocks = {"time": ["21:30:00", "21:30:00.5", "00:00:00", "23:59:59.999999999"],
+              "date-time": ["2026-12-31T21:30:00", "2026-12-31T21:30:00.5", "2026-12-31t21:30:00",
+                            "0000-01-01T00:00:00.5", "9999-12-31T23:59:59.999999999"]}  # fmt: skip
+    for z in Z_READINGS:
+        for fmt, texts in clocks.items():
+            for text in texts:
+                for offset in spellings + others:
+                    w.read(fmt, fmt, text + offset, {"z_reading": z})
+    # A bound of any spelling orders as the instant does, and a text of any spelling is judged by it.
+    for z in Z_READINGS:
+        for fmt, text in [("time", "21:30:00"), ("date-time", "2026-12-31T21:30:00")]:
+            for bound in spellings:
+                for offset in spellings:
+                    w.read(
+                        f"{fmt}-bound", fmt, text + offset, {"z_reading": z, "min": text + bound}
+                    )
+                    w.read(f"{fmt}-bound", fmt, text + offset,
+                           {"z_reading": z, "exclusive_min": text + bound})  # fmt: skip
+    # Every other refusal is the same under both, and so is an option of the value.
+    for z in Z_READINGS:
+        for text in [
+            "21:30:00",
+            "21:30:00Zz",
+            "21:30:00+24:00",
+            "21:30:00-00:60",
+            "25:00:00Z",
+            "21:30:00z ",
+        ]:
+            w.read("time-refused", "time", text, {"z_reading": z})
+            w.read("date-time-refused", "date-time", "2026-12-31T" + text, {"z_reading": z})
+        for offset in spellings:
+            w.read(
+                "time-fraction",
+                "time",
+                f"21:30:00.5{offset}",
+                {"z_reading": z, "fraction_digits": 0},
+            )
+            w.read(
+                "time-fraction",
+                "time",
+                f"21:30:00.5{offset}",
+                {"z_reading": z, "fraction_digits": 1},
+            )
+            w.read("date-time-fraction", "date-time", f"2026-12-31T21:30:00.5{offset}",
+                   {"z_reading": z, "fraction_digits": 0})  # fmt: skip
+    # The writer, under each reading, of a known zero and of the unknown offset, and of an offset
+    # that is neither; with no option it writes as RFC 9557 does.
+    clock = {"hour": 21, "minute": 30, "second": 0, "nanosecond": 500000000}
+    edge = {"hour": 0, "minute": 0, "second": 0, "nanosecond": 0}
+    date = {"year": 2026, "month": 12, "day": 31}
+    first = {"year": 0, "month": 1, "day": 1}
+    for z in [None, *Z_READINGS]:
+        options = {"z_reading": z} if z else None
+        for offset, unknown in [
+            (0, False),
+            (0, True),
+            (1, False),
+            (-1, False),
+            (330, False),
+            (-1080, False),
+        ]:
+            for time in (clock, edge):
+                v = time | {"offset_minutes": offset, "unknown_offset": unknown}
+                w.value("written-time", "time", v, options)
+                for day in (date, first):
+                    w.value("written-date-time", "date-time", day | v, options)
+    # An upper bound of any spelling and at any instant, an accepted date-time under a fraction, and
+    # a text refused after an offset of zero.
+    for z in Z_READINGS:
+        for fmt, text in [("time", "21:30:00"), ("date-time", "2026-12-31T21:30:00")]:
+            for bound in (text, text[:-8] + "21:29:59", text[:-2] + "01"):
+                for bound_offset in ("Z", "+00:00", "-00:00"):
+                    for offset in spellings:
+                        for name in ("max", "exclusive_max"):
+                            w.read(f"{fmt}-upper", fmt, text + offset,
+                                   {"z_reading": z, name: bound + bound_offset})  # fmt: skip
+        for offset in spellings:
+            for digits in (1, 3, 9):
+                w.read("date-time-fraction-accepted", "date-time", f"2026-12-31T21:30:00.5{offset}",
+                       {"z_reading": z, "fraction_digits": digits})  # fmt: skip
+        for tail in ["Z", "-00:0", "-00:", "-00", "-0", "-00:00-00:00", " ", "z", "+00:0"]:
+            for offset in ("+00:00", "-00:00"):
+                w.read("time-after-zero", "time", f"21:30:00{offset}{tail}", {"z_reading": z})
+                w.read("date-time-after-zero", "date-time", f"2026-12-31T21:30:00{offset}{tail}",
+                       {"z_reading": z})  # fmt: skip
 
 
 def host_patterns(w: Writer) -> None:

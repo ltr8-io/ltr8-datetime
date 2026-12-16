@@ -32,6 +32,9 @@ DATE = {"year": ANY, "month": lc.an_int(1, 12), "day": lc.an_int(1, 31)}
 CLOCK = {"hour": lc.an_int(0, 23), "minute": lc.an_int(0, 59), "second": lc.an_int(0, 59),
          "nanosecond": lc.an_int(0, 999_999_999)}  # fmt: skip
 TIME = CLOCK | {"offset_minutes": lc.an_int(-1439, 1439), "unknown_offset": lc.a_bool}
+# The reading of Z: an option of a time and a date-time, which the writer takes too, and which no
+# value breaks, so it is no constraint.
+Z_READING = {"z_reading": lc.a_string(r"rfc9557|rfc3339")}
 DURATION = {"nanoseconds": lc.a_string(r"0|-?[1-9][0-9]*")}
 DATE_TIME_REASONS = dict.fromkeys((
     "DIGIT", "SEPARATOR", "OFFSET", "END", "TRAILING", "FRACTION_LENGTH", "MONTH", "DAY", "HOUR",
@@ -43,11 +46,13 @@ SPAN_REASONS = dict.fromkeys((
 
 def reader(name: str, options: dict, reasons: dict, writes: tuple, value: dict) -> lc.Format:
     """A format that reads a text and writes a value; ``writes`` are the reasons a writer alone
-    gives."""
+    gives. A format with ``z_reading`` has a writer that takes options."""
     return lc.Format(name, writes=True, octets=True, written=True, options=options,
                      defaults=frozenset({"max_length"} & options.keys()),
-                     reasons=reasons | dict.fromkeys(writes, False), constraints=frozenset(options),
-                     value=lc.an_object(value), options_refused=True)  # fmt: skip
+                     reasons=reasons | dict.fromkeys(writes, False),
+                     constraints=frozenset(options) - Z_READING.keys(),
+                     value=lc.an_object(value), options_refused=True,
+                     writer_options="z_reading" in options)  # fmt: skip
 
 
 SPEC = lc.Spec(
@@ -55,8 +60,14 @@ SPEC = lc.Spec(
         f.name: f
         for f in [
             reader("date", BOUNDS, DATE_TIME_REASONS, ("YEAR",), DATE),
-            reader("time", BOUNDS | FRACTION, DATE_TIME_REASONS, (), TIME),
-            reader("date-time", BOUNDS | FRACTION, DATE_TIME_REASONS, ("YEAR",), DATE | TIME),
+            reader("time", BOUNDS | FRACTION | Z_READING, DATE_TIME_REASONS, (), TIME),
+            reader(
+                "date-time",
+                BOUNDS | FRACTION | Z_READING,
+                DATE_TIME_REASONS,
+                ("YEAR",),
+                DATE | TIME,
+            ),
             reader("duration", LENGTHS | BOUNDS | FRACTION | STEP, SPAN_REASONS, (), DURATION),
             reader("period", LENGTHS | BOUNDS | STEP, SPAN_REASONS, (), {"months": ANY}),
         ]

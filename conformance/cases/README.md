@@ -333,11 +333,12 @@ A case reading a text holds `input` or `octets`, and every accepted case holds `
 - **A value read** is the fields the library's value function receives, each an integer but
   `unknown_offset`, a boolean, and `nanoseconds`, a string. `nanosecond` is the fraction in
   nanoseconds, its digits padded to nine. `offset_minutes` is the offset as written, in minutes as
-  RFC 3339 writes it, east positive, to `±23:59` (1439): `Z`, `z` and `+00:00` are `0`, and
-  `-00:00`, RFC 3339 section 4.3's unknown local offset, is `0` with `unknown_offset` true, which
-  is false for every other offset. A duration is one signed count of nanoseconds, `nanoseconds`,
-  in decimal digits with `-` before a negative count, no leading zero, and `0` for zero: `-PT1.5S`
-  is `"-1500000000"`. A period is a signed count of months, a year twelve.
+  RFC 3339 writes it, east positive, to `±23:59` (1439): `Z`, `z`, `+00:00` and `-00:00` are all
+  `0`. `unknown_offset` is true where the local offset is not known, and false for every other
+  offset; which of the four spellings it is true for is the reading of `Z` (The reading of `Z`).
+  A duration is one signed count of nanoseconds, `nanoseconds`, in decimal digits with `-` before a
+  negative count, no leading zero, and `0` for zero: `-PT1.5S` is `"-1500000000"`. A period is a
+  signed count of months, a year twelve.
 - **A port with no value function** gives the same fields of the value its read answers: those of a
   type of its own, or those its host's type gives in the offset as written, and never at UTC. A
   host's type that has no unknown offset is marked in the port's own way, and the reader asks for
@@ -358,23 +359,25 @@ A case reading a text holds `input` or `octets`, and every accepted case holds `
 - **`written`**, in a case reading a text, is the text the library writes from the fields read; in
   a `value` case, the text it writes of the host's value the reader makes from the fields (below).
   The date and time fields are in two digits, the year in four, a fraction in the fewest digits
-  that state it and none for zero, `Z` for a known zero offset and `-00:00` for the unknown one; a
-  duration in hours, minutes and seconds, hours carrying every day and week (`P3W` is `PT504H`),
-  zero components left out, zero `PT0S`; a period in years and months, years carrying every twelve
-  months, zero `P0M`, XML Schema 1.1 Part 2 Appendix E.2's canonical text
+  that state it and none for zero, and an offset of zero as the reading of `Z` writes it (The
+  reading of `Z`); a duration in hours, minutes and seconds, hours carrying every day and week
+  (`P3W` is `PT504H`), zero components left out, zero `PT0S`; a period in years and months, years
+  carrying every twelve months, zero `P0M`, XML Schema 1.1 Part 2 Appendix E.2's canonical text
   (`duYearMonthCanonicalFragmentMap`). A duration's text is the library's choice: Appendix E.2's
   `duDayTimeCanonicalFragmentMap` states a canonical text that carries days (`P21D`), and the
   library writes hours carrying them, because an hour is no unit a consumer reads as nominal. A
-  calendar-aware consumer adds a `D` as a wall-clock day, so that `P21D` across a change of
-  daylight saving time is not 504 hours there. Either way a value has one text. The
-  `choice-writing` family states the library's.
+  calendar-aware consumer adds a `D` as a wall-clock day, so that `P21D` across a change of daylight
+  saving time is not 504 hours there. Either way a value has one text. The `choice-writing` family
+  states the library's.
 
 A case holding a `value` asks the format's writer to write it: the reader makes its host's value
 from the fields and writes it as text. A value has the fields of a value read, and may hold what
 no read gives, where a host's value is wider than the form: a date's `year` of any sign, a
-duration past 2^63 - 1 nanoseconds, a period's `months` outside 32 bits. `unknown_offset` is false
-in every value written, and `offset_minutes` within `±18:00` (1080). Each answers `written`, or a
-writer's refusal with a reason and, as for every value, no index:
+duration past 2^63 - 1 nanoseconds, a period's `months` outside 32 bits. `unknown_offset` is true
+only in a `time` or a `date-time` whose `offset_minutes` is 0, and `offset_minutes` is within
+`±18:00` (1080). The writer of a `time` and a `date-time` takes `z_reading`, so a case of either
+may hold `options` of that one option and no other (The reading of `Z`). Each answers `written`,
+or a writer's refusal with a reason and, as for every value, no index:
 
 | Reason | Of | What is wrong |
 |---|---|---|
@@ -385,6 +388,68 @@ writer's refusal with a reason and, as for every value, no index:
 A port whose value cannot hold what one of these refuses lacks that reason's capability. One whose
 value holds some of it lacks the capability too, and its own tests write what it holds: a signed
 64-bit count of nanoseconds holds -2^63, which is past the range and refused for `MAGNITUDE`.
+
+## The reading of `Z`
+
+An offset is a known number of minutes, 0 included, or the unknown offset: the time is known in
+UTC, and the offset to local time is not. A value says which, in `offset_minutes` and
+`unknown_offset`, and the unknown offset has `offset_minutes` 0. The instant of a value, every order
+and every bound are the same whichever it is, so the reading of an offset moves no bound's answer.
+
+RFC 3339 section 4.3 as first written says that `-00:00` is the unknown offset, and that `Z` and
+`+00:00` imply that UTC is the preferred reference. RFC 9557 section 2.2 updates it: `Z` says that
+UTC is known and the local offset is not, and `+00:00` alone says that UTC is the preferred
+reference. A trailing `Z` has two meanings, so the reading is an option of a `time` and a
+`date-time`, and of their writers:
+
+| Option | Of | Admits |
+|---|---|---|
+| `z_reading` | `time`, `date-time` | `rfc9557`, the default, or `rfc3339` |
+
+It is no constraint: no value breaks it, and no case is refused for it. A text is read under it as
+the table says, and the same text is written under it as the second table says. `date`, `duration`
+and `period` have no offset and no such option.
+
+| Text | `rfc9557` (the default) | `rfc3339` |
+|---|---|---|
+| `Z`, `z` | `offset_minutes` 0, `unknown_offset` true | `offset_minutes` 0, `unknown_offset` false |
+| `+00:00` | `offset_minutes` 0, `unknown_offset` false | `offset_minutes` 0, `unknown_offset` false |
+| `-00:00` | `offset_minutes` 0, `unknown_offset` true | `offset_minutes` 0, `unknown_offset` true |
+
+| Value | `rfc9557` (the default) | `rfc3339` |
+|---|---|---|
+| `offset_minutes` 0, `unknown_offset` true | `Z` | `-00:00` |
+| `offset_minutes` 0, `unknown_offset` false | `+00:00` | `Z` |
+
+Every other offset is read and written as `+hh:mm` or `-hh:mm` under both, with `unknown_offset`
+false. The writer takes the same option as the parser, and a value does not keep it: a text that is
+read under one setting and written under the same gives back the meaning of the text it was read
+from. A text of `Z` is written `Z` under `rfc9557` and under `rfc3339` alike, `+00:00` is written
+`+00:00` under `rfc9557` and `Z` under `rfc3339`, and `-00:00` is written `Z` under `rfc9557` and
+`-00:00` under `rfc3339`. A caller who reads under one setting and writes under the other changes
+what the text says.
+
+A case with no `options` is read and written under `rfc9557`. A case with `options` is read under
+the `z_reading` it names, or under `rfc9557` where it names none, and where it holds `written`, the
+port's writer is given the same `z_reading`. A `value` case writes under the `z_reading` its
+`options` name, or under `rfc9557` where it holds none. The reading of `Z` changes no refusal: the
+reason and the index of every text refused are the same under both, and so is every constraint.
+
+A value made from a host's value follows one rule in every port (`docs/surface.md`, An offset of
+zero): a bare instant is the unknown offset, and a value that names an offset other than 0 is a
+known one. A 0 is known where the host's value tells it from the unknown offset, and is the
+caller's to say where it cannot. A case states a value by its fields, so none states that rule.
+
+A port whose writer or conversion takes a host value that holds no mark and whose offset is 0
+leaves the meaning of that 0 to the caller, with no default (`docs/surface.md`, An offset of zero).
+A case states `unknown_offset` in its `value`, and a reader of such a port gives it as the caller's
+choice, so the cases of both choices are the value cases of a time or a date-time whose
+`offset_minutes` is 0, in `choice-z-reading` (both, under each reading), `choice-writing` and
+`host-values`; no case is added for it.
+
+A port whose value holds no mark of the unknown offset states what it answers in
+[`docs/differences.md`](../../docs/differences.md), and its value function and its writer from
+fields hold every case.
 
 ## The length of a text
 
@@ -462,8 +527,9 @@ digits and `Y`, digits and `M`, or both in that order, and nothing after `M`.
 
 ## The options
 
-A parser of each read format takes options, each unset until given. A bound is a text of the format;
-the others are integers or texts of the format as the table says. The two of a length are judged
+A parser of each read format takes options, each unset until given, but `z_reading`, which holds
+`rfc9557` until given. A bound is a text of the format; the others are integers or texts of the
+format as the table says, and `z_reading` one of two names. The two of a length are judged
 before the text is read. A text refused for its form is refused for that next, and an accepted value
 is judged against each other option in the table's order, the first it breaks named as the
 constraint.
@@ -477,6 +543,7 @@ constraint.
 | `max` | all five | the bound and before |
 | `exclusive_max` | all five | before the bound |
 | `multiple_of` | `duration`, `period` | a magnitude that is a whole multiple of it |
+| `z_reading` | `time`, `date-time` | no value: it says how `Z` is read and written (The reading of `Z`) |
 
 Before and after are the time line's order: a time by its time of day at UTC, the offset as written
 taken from it, modulo a day; a date-time by its instant; a duration by its signed length; a period
@@ -520,6 +587,7 @@ Each port's declarations are in
 | [`choice-length-limit`](choice-length-limit.json) | 200 | Durations and periods at the length limit and past it, in code points, by default, set lower, set higher and to its upper bound, and below and at a least length, spans and not, in ASCII and beyond it, with characters of each leading octet of UTF-8, lone surrogates, and octets that are no UTF-8; lengths that admit nothing | this README, The length of a text |
 | [`choice-span-range`](choice-span-range.json) | 29 | A duration past 2^63 - 1 ns and a period past 32 bits of months, refused, the index staying at the component that passes the range where others follow | this README, The library's choices |
 | [`choice-writing`](choice-writing.json) | 46 | Values written as text, and the values the form cannot write | this README, The formats |
+| [`choice-z-reading`](choice-z-reading.json) | 812 | A time and a date-time with `Z`, `z`, `+00:00` and `-00:00`, read, bounded and written under each reading of `Z`, and each other offset beside them | this README, The reading of `Z` |
 | [`date-fields`](date-fields.json) | 428 | Every month 00 to 13 and the days about each month's end, leap and common years, centuries, years 0000 to 9999 | RFC 3339 sections 5.6 and 5.7 |
 | [`date-grammar`](date-grammar.json) | 122 | Each character of a date put to another, the date cut and continued | section 5.6 |
 | [`date-time-grammar`](date-time-grammar.json) | 192 | Each character of a date-time put to another, its separator, its parts | section 5.6 and its note |
@@ -531,7 +599,7 @@ Each port's declarations are in
 | [`host-values`](host-values.json) | 328 | Instants before year 0000 and after 9999, bounds further apart than 64 bits of nanoseconds, a time its offset carries into another day, `-00:00` as a bound, each number of fraction digits, steps past what a floating point number holds, and date-times written at the edges of the years | this README, The formats and The options |
 | [`module-tables`](module-tables.json) | 98 | Refusals first stated as one port's test tables, of which no port is the reference | as each case's format |
 | [`octets`](octets.json) | 444 | Octets that are no UTF-8: before, after and in place of each character of each format, alone, cut short where the text ends, beside a whole character beyond ASCII, beside a fault in ASCII, and under an option | this README |
-| [`offsets`](offsets.json) | 72 | `Z`, `z`, `-00:00`, and offsets to `±23:59`, past `±18:00` among them | sections 4.3 and 5.6 |
+| [`offsets`](offsets.json) | 72 | `Z`, `z`, `+00:00`, `-00:00`, and offsets to `±23:59`, past `±18:00` among them, read under the default reading of `Z` | RFC 3339 sections 4.3 and 5.6, RFC 9557 section 2.2 |
 | [`options`](options.json) | 513 | Each option at its bound and either side, together, after a syntax refusal, and refused | this README |
 | [`period-grammar`](period-grammar.json) | 158 | Each character of a period put to another, cut and continued | XML Schema section 3.4.26 |
 | [`period-values`](period-values.json) | 22 | Periods of years, months and both, to the edge of 32 bits | the same |
@@ -539,7 +607,7 @@ Each port's declarations are in
 | [`sampled`](sampled.json) | 399 | Valid texts with one to three characters changed, removed or added, seeded | as each case's format |
 | [`time-fields`](time-fields.json) | 99 | Each field of a time and its offset at the edges of its range and past them | section 5.6 |
 | [`time-grammar`](time-grammar.json) | 461 | Each character of a time put to another, the time cut and continued | section 5.6 |
-| Total | 4,552 | | |
+| Total | 5,364 | | |
 
 Every verdict and every value read is computed twice: by `../tools/write_cases.py`'s own scan,
 written from this README, and by regular expressions written from RFC 3339 section 5.6's ABNF and
@@ -575,6 +643,10 @@ port makes as the document named makes it.
   natively.
 - **`choice-writing`**: the text written of a value, as The formats says under `written`, and the
   values the writer refuses.
+- **`choice-z-reading`**: a trailing `Z` says that the local offset is not known in RFC 9557 section
+  2.2, and that UTC is the preferred reference in RFC 3339 section 4.3 as first written. The
+  reading is an option, `z_reading`, whose default is RFC 9557's (The reading of `Z`). The family
+  holds both readings, read and written, so that a port that takes one only is found.
 
 ## The limits
 
@@ -606,7 +678,7 @@ with a `D`.
 
 | Choice | Made by | Cases |
 |---|---|---|
-| A time and a date-time are written with `T` and `Z` in upper case, `Z` for `+00:00`, and a fraction in the fewest digits that state it, where RFC 3339 states no canonical text | this README, The formats | `date-time-grammar.date-time.82`, `date-time-grammar.separator.2`, `date-time-grammar.parts.6`, `fractions.time.4`, `fractions.date-time.4`, `fractions.time.10`, `fractions.date-time.10`, `fractions.time.11`, `fractions.date-time.11`, `fractions.time.16`, `fractions.date-time.16`, `fractions.time.17`, `fractions.date-time.17`, `fractions.time.22`, `fractions.date-time.22`, `fractions.time.23`, `fractions.date-time.23`, `fractions.time.28`, `fractions.date-time.28`, `fractions.time.29`, `fractions.date-time.29`, `fractions.time.34`, `fractions.date-time.34`, `fractions.time.35`, `fractions.date-time.35`, `fractions.time.40`, `fractions.date-time.40`, `fractions.time.41`, `fractions.date-time.41`, `fractions.time.46`, `fractions.date-time.46`, `fractions.time.47`, `fractions.date-time.47`, `fractions.time.52`, `fractions.date-time.52`, `fractions.time.53`, `fractions.date-time.53`, `offsets.time.2`, `offsets.date-time.2`, `offsets.date-time-edge.3`, `offsets.date-time-edge.4`, `offsets.time.3`, `offsets.date-time.3`, `offsets.date-time-edge.5`, `offsets.date-time-edge.6`, `time-fields.offset.1`, `time-grammar.time.83`, `host-values.day.13`, `host-values.day.21`, `host-values.day.37`, `host-values.digits.12`, `host-values.digits.19`, `host-values.digits.26`, `host-values.digits.33`, `host-values.digits.40`, `host-values.digits.47`, `host-values.digits.54`, `host-values.digits.61`, `host-values.digits.66` |
+| A time and a date-time are written with `T` and `Z` in upper case, an offset of zero as the reading of `Z` writes it (`Z` for a read of `z` or `-00:00`), and a fraction in the fewest digits that state it, where RFC 3339 states no canonical text | this README, The formats and The reading of `Z` | `date-time-grammar.date-time.82`, `date-time-grammar.separator.2`, `date-time-grammar.parts.6`, `fractions.time.4`, `fractions.date-time.4`, `fractions.time.10`, `fractions.date-time.10`, `fractions.time.11`, `fractions.date-time.11`, `fractions.time.16`, `fractions.date-time.16`, `fractions.time.17`, `fractions.date-time.17`, `fractions.time.22`, `fractions.date-time.22`, `fractions.time.23`, `fractions.date-time.23`, `fractions.time.28`, `fractions.date-time.28`, `fractions.time.29`, `fractions.date-time.29`, `fractions.time.34`, `fractions.date-time.34`, `fractions.time.35`, `fractions.date-time.35`, `fractions.time.40`, `fractions.date-time.40`, `fractions.time.41`, `fractions.date-time.41`, `fractions.time.46`, `fractions.date-time.46`, `fractions.time.47`, `fractions.date-time.47`, `fractions.time.52`, `fractions.date-time.52`, `fractions.time.53`, `fractions.date-time.53`, `offsets.time.2`, `offsets.date-time.2`, `offsets.date-time-edge.3`, `offsets.date-time-edge.4`, `offsets.time.4`, `offsets.date-time.4`, `offsets.date-time-edge.7`, `offsets.date-time-edge.8`, `time-grammar.time.83`, `host-values.digits.12`, `host-values.digits.19`, `host-values.digits.26`, `host-values.digits.33`, `host-values.digits.40`, `host-values.digits.47`, `host-values.digits.54`, `host-values.digits.61`, `host-values.digits.66`, `host-values.instant.5`, `host-values.unknown.3`, `host-values.unknown.5`, `host-values.unknown.10`, `host-values.unknown.11`, `host-values.unknown.13`, `host-values.unknown.17`, `options.date-time.9`, `options.date-time.19`, `options.date-time.29`, `options.date-time.69`, `time-fields.offset.37` |
 | A duration is written in hours carrying its days and weeks, where Appendix E.2's canonical text carries days | this README, The formats | `duration-grammar.duration.50`, `duration-grammar.duration.63`, `duration-grammar.duration.75`, `duration-grammar.duration.88`, `duration-grammar.duration.100`, `duration-grammar.duration.113`, `duration-grammar.duration.125`, `duration-grammar.duration.153`, `duration-grammar.duration.155`, `duration-grammar.duration.157`, `duration-grammar.duration.202`, `duration-grammar.duration.248`, `duration-grammar.duration.262`, `duration-values.duration.11`, `duration-values.duration.18`, `duration-values.duration.19`, `duration-values.duration.20`, `duration-values.duration.21`, `duration-values.duration.28`, `duration-values.duration.29`, `duration-values.duration.30`, `duration-values.duration.31`, `duration-values.duration.32`, `duration-values.duration.33`, `duration-values.duration.34`, `duration-values.duration.35`, `duration-values.duration.36`, `duration-values.duration.37`, `duration-values.duration.39`, `options.duration.12`, `options.duration.13`, `options.duration.26`, `options.duration.27`, `options.duration.40`, `options.duration.41`, `options.duration.54`, `options.duration.55`, `options.duration.96`, `options.duration.97`, `options.duration.110`, `options.duration.111`, `options.duration.124`, `sampled.duration.24`, `sampled.duration.30`, `sampled.duration.34`, `sampled.duration.46`, `sampled.duration.54`, `sampled.duration.57`, `sampled.duration.68`, `sampled.duration.74`, `host-values.step.2`, `host-values.step.10`, `host-values.step.11`, `host-values.bound.119`, `host-values.bound.120`, `host-values.bound.121`, `host-values.bound.124`, `host-values.bound.125`, `host-values.bound.127`, `host-values.bound.128`, `host-values.bound.129`, `host-values.bound.131`, `host-values.bound.133`, `host-values.bound.135`, `host-values.bound.136`, `host-values.bound.137` |
 
 ## Disputed cases
