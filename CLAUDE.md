@@ -111,7 +111,9 @@ A new port's directory is `../ltr8-datetime-<language>` and its repository
 
 - `all ports` stands in place of the per-port labels. It means every port in the README's table
   when the fix is released, a port added meanwhile included.
-- There is a milestone for each project version, `X.Y.Z`.
+- A milestone is a minor or major version, titled `MAJOR.MINOR.0`. An issue that a patch of one
+  port fixes is labelled with that port and sits in no milestone; it closes when that port
+  releases the patch. A milestone made before the rule, such as `1.0.1`, keeps its name.
 - An issue of code that names ports is closed when its fix is released in every port it names,
   not when a pull request merges: a consumer has the fix only once it is published. A port's
   commits and pull request name the issue as `Refs ltr8-io/ltr8-datetime#N`, never with a closing
@@ -137,10 +139,10 @@ A new port's directory is `../ltr8-datetime-<language>` and its repository
 5. The manager merges each pull request whose assessment is clean and whose CI is green for its
    head commit, as a merge commit. The suite is run again on the merged `main` branches.
 6. The release of the project version in every port, each by that port's own Releasing section,
-   on the owner's word for that version. A port with nothing to change releases it too.
-   `docs/releasing.md` is the rule.
+   on the owner's word for that version. A port with nothing to change releases it too. A patch is
+   released by one port alone. `docs/releasing.md` is the rule.
 7. `README.md`'s table names the version each port has released, and this repository is tagged
-   `vX.Y.Z`.
+   `vMAJOR.MINOR.0` for a minor or major version.
 8. Each issue the release settles is closed, and the branches merged for it are deleted. An issue
    of documentation or configuration does not come this far: it is closed at step 5, when its
    last pull request is merged, and its branches are deleted then.
@@ -151,15 +153,25 @@ issue that names ports ends `Refs #N`.
 
 ## Versions
 
-- There is one project version, `X.Y.Z`. The same version means the same answers in every port,
-  but for the differences `docs/differences.md` lists, and a conformance run that passed between
-  the commits released.
-- The conformance suite at project version `X.Y.Z` is this repository at the tag `vX.Y.Z`.
-- A release is cut across all ports together. A port with nothing to change still releases that
-  number, and a fix that touches one port alone still moves the project's version.
+- The ports agree on `MAJOR.MINOR`, and the patch is each port's own, by the owner's ruling of
+  2026-12-16. Every port at `1.0.x` has the same surface and gives the answers of the suite at
+  `1.0`, but for the differences `docs/differences.md` lists, and a conformance run that passed
+  between the commits released. The project version is that `MAJOR.MINOR`.
+- A minor or major version changes what a caller sees: a feature, a member of a closed set, or an
+  answer the suite asks for. It is released in every port together, and a port with nothing to
+  change still releases the number.
+- A patch is one port's: a fix to a defect against the suite, to the cost or to the build, or
+  packaging that its language alone needs and that breaks no dependent, such as a Cargo feature
+  that is on by default. It changes nothing of the surface and no answer the suite asks for. It is
+  released in that port alone and moves no other port's number.
+- A Go port is tagged with a minor or major version only when every port is ready to release it,
+  and with a patch when it is ready itself.
+- The conformance suite at project version `MAJOR.MINOR` is this repository at the tag
+  `vMAJOR.MINOR.0`. The hub's patch stays 0, and a patch of a port moves no tag here.
 - A prerelease is a port's own and carries no claim of alignment. Its spelling differs by
   ecosystem: `-SNAPSHOT` in Maven, `1.0.0-rc.0` on npm.
-- A new port joins at the current project version, once it passes the suite.
+- A new port joins at the current `MAJOR.MINOR`, at a patch of its own, normally `.0` and higher
+  where its registry already holds that number, once it passes the suite.
 - Where things stand is `README.md`'s table: no project version is released, and the first is
   1.0.0.
 
