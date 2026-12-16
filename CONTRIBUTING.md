@@ -36,17 +36,18 @@ A smaller case is better than a larger one: the shortest value that still shows 
 
 Your report becomes an issue labelled with the ports it affects. Two ports that differ are settled
 by reading the standard, and the reading is quoted in the issue. The fix is made in every port it
-affects and ships in the next project version, which every port releases together. Where the
-report is of a wrong answer or a disagreement, the conformance suite gains the case.
+affects and ships in the next project version, which every port releases together, or in a patch of
+one port. Where the report is of a wrong answer or a disagreement, the conformance suite gains the
+case.
 
 ## Pull requests
 
 Pull requests are not accepted from outside the project, in this repository or in any port's, and
 one opened will be closed without review.
 
-The reason is that the ports must answer alike. A change is made by the project across every port
-at once, from an issue here, and released in every port at the same version. A pull request to one
-port cannot do that: it changes one language and leaves the others behind. An issue lets the
+The reason is that the ports must answer alike. A change is made by the project across every port at
+once, from an issue here, and released in every port at the same `MAJOR.MINOR`. A pull request to
+one port cannot do that: it changes one language and leaves the others behind. An issue lets the
 project make the same change everywhere. GitHub's setting that lets only collaborators open pull
 requests enforces this rule.
 
