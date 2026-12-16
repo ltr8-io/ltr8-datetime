@@ -336,9 +336,9 @@ A case reading a text holds `input` or `octets`, and every accepted case holds `
   RFC 3339 writes it, east positive, to `±23:59` (1439): `Z`, `z`, `+00:00` and `-00:00` are all
   `0`. `unknown_offset` is true where the local offset is not known, and false for every other
   offset; which of the four spellings it is true for is the reading of `Z` (The reading of `Z`).
-  A duration is one signed count of nanoseconds, `nanoseconds`,
-  in decimal digits with `-` before a negative count, no leading zero, and `0` for zero: `-PT1.5S`
-  is `"-1500000000"`. A period is a signed count of months, a year twelve.
+  A duration is one signed count of nanoseconds, `nanoseconds`, in decimal digits with `-` before a
+  negative count, no leading zero, and `0` for zero: `-PT1.5S` is `"-1500000000"`. A period is a
+  signed count of months, a year twelve.
 - **A port with no value function** gives the same fields of the value its read answers: those of a
   type of its own, or those its host's type gives in the offset as written, and never at UTC. A
   host's type that has no unknown offset is marked in the port's own way, and the reader asks for
@@ -436,14 +436,16 @@ port's writer is given the same `z_reading`. A `value` case writes under the `z_
 reason and the index of every text refused are the same under both, and so is every constraint.
 
 A value made from a host's value follows one rule in every port (`docs/surface.md`, An offset of
-zero): a bare instant is the unknown offset, and a value that names an offset, 0 included, a known
-one. A case states a value by its fields, so none states that rule.
+zero): a bare instant is the unknown offset, and a value that names an offset other than 0 is a
+known one. A 0 is known where the host's value tells it from the unknown offset, and is the
+caller's to say where it cannot. A case states a value by its fields, so none states that rule.
 
 A port whose writer or conversion takes a host value that holds no mark and whose offset is 0
 leaves the meaning of that 0 to the caller, with no default (`docs/surface.md`, An offset of zero).
 A case states `unknown_offset` in its `value`, and a reader of such a port gives it as the caller's
-choice, so the cases of both choices are the writes of `choice-z-reading` and `choice-writing`
-that hold an offset of 0; no case is added for it.
+choice, so the cases of both choices are the value cases of a time or a date-time whose
+`offset_minutes` is 0, in `choice-z-reading` (both, under each reading), `choice-writing` and
+`host-values`; no case is added for it.
 
 A port whose value holds no mark of the unknown offset states what it answers in
 [`docs/differences.md`](../../docs/differences.md), and its value function and its writer from
@@ -585,7 +587,7 @@ Each port's declarations are in
 | [`choice-length-limit`](choice-length-limit.json) | 200 | Durations and periods at the length limit and past it, in code points, by default, set lower, set higher and to its upper bound, and below and at a least length, spans and not, in ASCII and beyond it, with characters of each leading octet of UTF-8, lone surrogates, and octets that are no UTF-8; lengths that admit nothing | this README, The length of a text |
 | [`choice-span-range`](choice-span-range.json) | 29 | A duration past 2^63 - 1 ns and a period past 32 bits of months, refused, the index staying at the component that passes the range where others follow | this README, The library's choices |
 | [`choice-writing`](choice-writing.json) | 46 | Values written as text, and the values the form cannot write | this README, The formats |
-| [`choice-z-reading`](choice-z-reading.json) | 428 | A time and a date-time with `Z`, `z`, `+00:00` and `-00:00`, read, bounded and written under each reading of `Z`, and each other offset beside them | this README, The reading of `Z` |
+| [`choice-z-reading`](choice-z-reading.json) | 812 | A time and a date-time with `Z`, `z`, `+00:00` and `-00:00`, read, bounded and written under each reading of `Z`, and each other offset beside them | this README, The reading of `Z` |
 | [`date-fields`](date-fields.json) | 428 | Every month 00 to 13 and the days about each month's end, leap and common years, centuries, years 0000 to 9999 | RFC 3339 sections 5.6 and 5.7 |
 | [`date-grammar`](date-grammar.json) | 122 | Each character of a date put to another, the date cut and continued | section 5.6 |
 | [`date-time-grammar`](date-time-grammar.json) | 192 | Each character of a date-time put to another, its separator, its parts | section 5.6 and its note |
@@ -605,7 +607,7 @@ Each port's declarations are in
 | [`sampled`](sampled.json) | 399 | Valid texts with one to three characters changed, removed or added, seeded | as each case's format |
 | [`time-fields`](time-fields.json) | 99 | Each field of a time and its offset at the edges of its range and past them | section 5.6 |
 | [`time-grammar`](time-grammar.json) | 461 | Each character of a time put to another, the time cut and continued | section 5.6 |
-| Total | 4,980 | | |
+| Total | 5,364 | | |
 
 Every verdict and every value read is computed twice: by `../tools/write_cases.py`'s own scan,
 written from this README, and by regular expressions written from RFC 3339 section 5.6's ABNF and

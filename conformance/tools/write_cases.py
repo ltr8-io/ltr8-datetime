@@ -1320,6 +1320,25 @@ def choice_z_reading(w: Writer) -> None:
                 w.value("written-time", "time", v, options)
                 for day in (date, first):
                     w.value("written-date-time", "date-time", day | v, options)
+    # An upper bound of any spelling and at any instant, an accepted date-time under a fraction, and
+    # a text refused after an offset of zero.
+    for z in Z_READINGS:
+        for fmt, text in [("time", "21:30:00"), ("date-time", "2026-12-31T21:30:00")]:
+            for bound in (text, text[:-8] + "21:29:59", text[:-2] + "01"):
+                for bound_offset in ("Z", "+00:00", "-00:00"):
+                    for offset in spellings:
+                        for name in ("max", "exclusive_max"):
+                            w.read(f"{fmt}-upper", fmt, text + offset,
+                                   {"z_reading": z, name: bound + bound_offset})  # fmt: skip
+        for offset in spellings:
+            for digits in (1, 3, 9):
+                w.read("date-time-fraction-accepted", "date-time", f"2026-12-31T21:30:00.5{offset}",
+                       {"z_reading": z, "fraction_digits": digits})  # fmt: skip
+        for tail in ["Z", "-00:0", "-00:", "-00", "-0", "-00:00-00:00", " ", "z", "+00:0"]:
+            for offset in ("+00:00", "-00:00"):
+                w.read("time-after-zero", "time", f"21:30:00{offset}{tail}", {"z_reading": z})
+                w.read("date-time-after-zero", "date-time", f"2026-12-31T21:30:00{offset}{tail}",
+                       {"z_reading": z})  # fmt: skip
 
 
 def host_patterns(w: Writer) -> None:

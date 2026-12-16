@@ -100,6 +100,9 @@ JDK's own order and not the contract's: the bounds of a parser keep the contract
 
 ### The mark of the unknown offset
 
+This entry describes each port once it follows ltr8-datetime#24; until then the ports hold the
+reading of RFC 3339 as first written, and the names here are to come.
+
 The reading of `Z` is an option, `z_reading`, whose default is RFC 9557's: `Z`, `z` and `-00:00`
 are the unknown offset and `+00:00` a known 0 (`docs/surface.md`, An offset of zero). The family
 chooses the interpretation and every port follows it. Each host chooses whether its type can hold
@@ -119,14 +122,15 @@ in `time.UTC` that a caller made names an offset, is a known 0, and is written `
 
 The Java's values are the JDK's, which hold no mark. A JDK `OffsetDateTime` or `OffsetTime` at
 offset 0 is one value for `Z`, `z`, `+00:00` and `-00:00`, so its writer cannot tell a known 0 from
-the unknown offset, and the library decides neither. `Times.text` and `DateTimes.text` take the
-caller's choice of the two as a required argument, with no default, and write the text of that
-choice under the reading in force (`docs/surface.md`, An offset of zero). A `Z` read by `parse` and
-written back by `text` is therefore as the caller chose, and the mark the text held is not kept by
-the value. The instant, every order and every bound are unchanged. A caller who needs the mark
-gives the parser a value function, which is told it exactly (`unknownOffset` is true where the
-reading makes the offset unknown), and writes the fields it holds with `writeText`, which takes the
-mark and the reading. The suite's reader does so, so each case holds. The Java has no type of its
+the unknown offset, and the library decides neither. `Times.text` and `DateTimes.text` are the plain
+writers, and write under `rfc9557`, as every port's plain `str`, `Display` and `String()` do. They
+take the caller's choice of the two as a required argument, with no default, and write the text of
+that choice (`docs/surface.md`, An offset of zero). A `Z` read by `parse` and written back by `text`
+is therefore as the caller chose, and the mark the text held is not kept by the value. The instant,
+every order and every bound are unchanged. A caller who needs the mark gives the parser a value
+function, which is told it exactly (`unknownOffset` is true where the reading makes the offset
+unknown), and writes the fields it holds with `writeText`, which takes the mark and the reading
+under which to write. The suite's reader does so, so each case holds. The Java has no type of its
 own for it.
 
 ### An option below zero
