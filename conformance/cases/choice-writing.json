@@ -1,4 +1,4 @@
-{"family": "choice-writing", "about": "Values of each format written as text, in the library's own form: the fewest fraction digits, Z for a zero offset, hours carrying days, years carrying months.", "cases": [
+{"family": "choice-writing", "about": "Values of each format written as text, in the library's own form: the fewest fraction digits, a zero offset as the reading of Z writes it, hours carrying days, years carrying months.", "cases": [
 {"id": "choice-writing.date.1", "format": "date", "value": {"day": 31, "month": 1, "year": 2026}, "written": "2026-01-31"},
 {"id": "choice-writing.date.2", "format": "date", "value": {"day": 1, "month": 1, "year": 0}, "written": "0000-01-01"},
 {"id": "choice-writing.date.3", "format": "date", "value": {"day": 31, "month": 12, "year": 9999}, "written": "9999-12-31"},
@@ -6,12 +6,12 @@
 {"id": "choice-writing.date.5", "format": "date", "value": {"day": 31, "month": 12, "year": -1}, "refused": {"reason": "YEAR"}},
 {"id": "choice-writing.date.6", "format": "date", "value": {"day": 3, "month": 2, "year": 1}, "written": "0001-02-03"},
 {"id": "choice-writing.time.1", "format": "time", "value": {"hour": 10, "minute": 15, "nanosecond": 250000000, "offset_minutes": 330, "second": 30, "unknown_offset": false}, "written": "10:15:30.25+05:30"},
-{"id": "choice-writing.time.2", "format": "time", "value": {"hour": 0, "minute": 0, "nanosecond": 0, "offset_minutes": 0, "second": 0, "unknown_offset": false}, "written": "00:00:00Z"},
+{"id": "choice-writing.time.2", "format": "time", "value": {"hour": 0, "minute": 0, "nanosecond": 0, "offset_minutes": 0, "second": 0, "unknown_offset": false}, "written": "00:00:00+00:00"},
 {"id": "choice-writing.time.3", "format": "time", "value": {"hour": 23, "minute": 59, "nanosecond": 999999999, "offset_minutes": -1080, "second": 59, "unknown_offset": false}, "written": "23:59:59.999999999-18:00"},
 {"id": "choice-writing.time.4", "format": "time", "value": {"hour": 12, "minute": 0, "nanosecond": 1, "offset_minutes": 1080, "second": 0, "unknown_offset": false}, "written": "12:00:00.000000001+18:00"},
 {"id": "choice-writing.time.5", "format": "time", "value": {"hour": 12, "minute": 0, "nanosecond": 500, "offset_minutes": -1, "second": 0, "unknown_offset": false}, "written": "12:00:00.0000005-00:01"},
 {"id": "choice-writing.date-time.1", "format": "date-time", "value": {"day": 31, "hour": 10, "minute": 15, "month": 1, "nanosecond": 250000000, "offset_minutes": 330, "second": 30, "unknown_offset": false, "year": 2026}, "written": "2026-01-31T10:15:30.25+05:30"},
-{"id": "choice-writing.date-time.2", "format": "date-time", "value": {"day": 31, "hour": 0, "minute": 0, "month": 1, "nanosecond": 0, "offset_minutes": 0, "second": 0, "unknown_offset": false, "year": 2026}, "written": "2026-01-31T00:00:00Z"},
+{"id": "choice-writing.date-time.2", "format": "date-time", "value": {"day": 31, "hour": 0, "minute": 0, "month": 1, "nanosecond": 0, "offset_minutes": 0, "second": 0, "unknown_offset": false, "year": 2026}, "written": "2026-01-31T00:00:00+00:00"},
 {"id": "choice-writing.date-time.5", "format": "date-time", "value": {"day": 1, "hour": 10, "minute": 15, "month": 1, "nanosecond": 250000000, "offset_minutes": 330, "second": 30, "unknown_offset": false, "year": 10000}, "refused": {"reason": "YEAR"}},
 {"id": "choice-writing.date-time.6", "format": "date-time", "value": {"day": 1, "hour": 0, "minute": 0, "month": 1, "nanosecond": 0, "offset_minutes": 0, "second": 0, "unknown_offset": false, "year": 10000}, "refused": {"reason": "YEAR"}},
 {"id": "choice-writing.date-time.9", "format": "date-time", "value": {"day": 1, "hour": 10, "minute": 15, "month": 1, "nanosecond": 250000000, "offset_minutes": 330, "second": 30, "unknown_offset": false, "year": -5}, "refused": {"reason": "YEAR"}},
