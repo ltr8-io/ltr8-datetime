@@ -14,8 +14,8 @@ like in Rust; `ParseOffsetTime`, `ParseDateTime`, `ParseDuration`, `ParsePeriod`
 `OffsetTime.parse` and its like in Python).
 
 The names of the Java, the TypeScript, the Python, the Go and the Rust are those that version 1.0.0
-fixes, and none is released. What goes with the names of the Python, the Go and the Rust is below,
-under Beside the names.
+fixes, and every port has released it. What goes with the names of the Python, the Go and the Rust
+is below, under Beside the names.
 
 ## The values
 
