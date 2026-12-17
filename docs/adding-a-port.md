@@ -97,4 +97,4 @@ no adapter for it.
    anywhere, approved by the owner. A Go module has no candidate: its tag is as public and as
    lasting as a release's.
 3. The release that aligns it, on the owner's word: a patch of its own of the current `MAJOR.MINOR`,
-   normally `.0` ([`releasing.md`](releasing.md)). While none is released, it joins the first.
+   normally `.0` ([`releasing.md`](releasing.md)).
