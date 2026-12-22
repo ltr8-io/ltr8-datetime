@@ -476,8 +476,9 @@ own digits. Its name, its range and its refusal await a ruling. The suite propos
   never after the bound's place. Under a bound of 1, `00` is refused at 1 for the leading zero and
   for the bound alike, so the two are one answer.
 - It is 1 to 512, the greatest `max_length`. 0, a negative figure and one above 512 make no parser.
-  A bound at or above the `max_length` in force is one no text reaches, and makes a parser. Both
-  await a ruling (The choices).
+  A bound above the `max_length` in force is one no text reaches, and makes a parser. Both await a
+  ruling (The choices). A bound equal to it makes a parser under either reading, and no text reaches
+  it either.
 - Options that admit no count with it, as a `max_digits` of 1 and a `min_length` of 3 do, make a
   parser that refuses every text, as other options that admit nothing do (The options).
 

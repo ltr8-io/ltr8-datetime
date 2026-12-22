@@ -290,8 +290,12 @@ issue says "a bound past it makes no parser".
   name, which is the key of the cases' options.
 - **What is counted.** Every digit written, leading zeros among them, and not the sign, as RFC 9651
   section 4.2.4's step 7.5 counts: "If type is "integer" and input_number contains more than 15
-  characters, fail parsing." `0000000000000001` is sixteen. This is the ruling's "as written", and
-  moves no case.
+  characters, fail parsing." `0000000000000001` is sixteen. This is the ruling's "as written", the
+  point as it was put to the owner, and so it is no row of The choices. 35 cases rest on it, which a
+  count of the significant digits alone would answer otherwise, among them
+  `epoch-seconds-digits.figure.4` and `.5`, `07` and `-07` under a bound of 1 with
+  `allow_leading_zeros`, and `epoch-seconds-digits.rfc9651.45` and `.46`, `0000000000000001` under
+  RFC 9651's settings, each refused for `DIGIT` at the second digit or the sixteenth.
 - **The refusal.** Syntax, by the family's rule for a bound on a run the grammar reads, at the first
   digit past the bound, with the format's one reason, `DIGIT`, and no new reason, as the owner ruled
   for ltr8-number ("3. agree character." on ltr8-io/ltr8-number#72, of `CHARACTER`): under 15,
@@ -300,12 +304,12 @@ issue says "a bound past it makes no parser".
   digit too many, as it reads oddly of a leading zero. The other is a reason of the bound's own,
   which is not proposed.
 - **The range.** 1 to 512, the greatest `max_length`, where ltr8-io/ltr8-number#72 has 1 to 1,024,
-  eight times its default length; 0, a negative figure and one above 512 make no parser. A bound at
-  or above the `max_length` in force is one no text reaches. It makes a parser, as the suite reads
-  it, which the bound never refuses; the other reading makes none, as a `min_length` above
-  `max_length` makes none. Options that admit no count with it, as a `max_digits` of 1 and a
-  `min_length` of 3 do, make a parser that refuses every text, as the suite reads every option that
-  admits nothing.
+  eight times its default length; 0, a negative figure and one above 512 make no parser. A bound
+  above the `max_length` in force is one no text reaches. It makes a parser, as the suite reads it,
+  which the bound never refuses; the other reading makes none, as a `min_length` above `max_length`
+  makes none. A bound equal to it makes a parser under either reading. Options that admit no count
+  with it, as a `max_digits` of 1 and a `min_length` of 3 do, make a parser that refuses every text,
+  as the suite reads every option that admits nothing.
 - **Its place among the judgements.** The length, then the form, then the bounds, is settled. The
   bound is of the form, so a text both a length and the bound would refuse is refused for the
   length, `min_length` or `max_length`, and a count both the bound and `max` would refuse is refused
@@ -357,7 +361,7 @@ years 0000 to 9999 is no case of the suite.
 | Octets and a range | `(byte[], from, to)` and `(text, from, to)`, of each read | every read takes `string \| Uint8Array` | `pos` and `endpos` | a `string` and its slice | a `str` or bytes, and its slice |
 | A parser | `EpochSeconds.parser()` → `EpochSecondsParser.Builder`, `build()` → `EpochSecondsParser`, whose `parse`, `parseSeconds` and `parseText` are the reads above | `epochSecondsParser(options)` | `EpochSecondsParser(...)`, each by keyword | `NewEpochSecondsParser(EpochSecondsOptions{...})`, and an `error` | `EpochSecondsParser::builder()`, `.build()`, a `Result` |
 | Its options | `allowLeadingZeros(boolean)`, `min(long)`, `exclusiveMin(long)`, `max(long)`, `exclusiveMax(long)`, `minLength(int)`, `maxLength(int)` | `allowLeadingZeros`, `min`, `exclusiveMin`, `max`, `exclusiveMax`, `minLength`, `maxLength`, the bounds a `number` | `allow_leading_zeros`, `min`, `exclusive_min`, `max`, `exclusive_max`, `min_length`, `max_length`, the bounds an `int` | `AllowLeadingZeros`, a `bool`; `Min`, `ExclusiveMin`, `Max`, `ExclusiveMax`, each a `*int64`; `MinLength`, `MaxLength` | `allow_leading_zeros(bool)`, `min(i64)` and its like, `min_length(n)`, `max_length(n)` |
-| The bound on the digits, proposed | `maxDigits(int)`; the Java's pull request, ltr8-io/ltr8-datetime-java#23 at `b651a00`, has no such option yet | `maxDigits`, a `number` | `max_digits`, an `int`, by keyword | `MaxDigits`, a `*int`, so that 0 is a figure set and refused | `max_digits(n)` |
+| The bound on the digits, proposed | `maxDigits(int)`; the Java's pull request, ltr8-io/ltr8-datetime-java#23 at `b651a00`, has no such option yet | `maxDigits`, a `number` | `max_digits`, an `int`, by keyword | `MaxDigits`, a `*int`, so that 0 is a figure set and refused | `max_digits(n)`, `n` a `usize`, as `max_length(n)`'s: it cannot be given -1, the one figure below zero the cases state for it, in `epoch-seconds-digits.refused.2`, and the reader passes that case as the contract's section The options says |
 | The option a count breaks | `violation(long)` | `violation(seconds)` | `violation(seconds)` | `Violation(seconds)` | `violation(seconds)` |
 | A text that is no count | `DateTimeSyntaxException`, `DIGIT` | `DateTimeSyntaxError`, `'DIGIT'` | `DateTimeSyntaxError`, `"DIGIT"` | `*SyntaxError`, `ReasonDigit` | `DateTimeParserError::Syntax`, `DateTimeReason::Digit` |
 | A count the options refuse | `EpochSecondsConstraintException`, under `DateTimeParserException`: `constraint()`, `MIN` ... `MAX_LENGTH`, and `bound()` of a length | `EpochSecondsConstraintError` | `DateTimeConstraintError` | `*ConstraintError` | `DateTimeParserError::Constraint` |
