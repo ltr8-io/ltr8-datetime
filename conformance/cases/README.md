@@ -431,9 +431,9 @@ the case:
 
 A refused case is refused alike by the read of each answer: the same reason and index, or the same
 constraint. `written` is the text the writer writes given the count, and given the instant, through
-each writer the port has. Every instant proposed for a port holds every count a parser admits
-([`docs/surface.md`](../../docs/surface.md), A count of seconds), so no read of an instant is
-refused where the case accepts the count.
+each writer the port has. Every port's instant, the Java's on its `main` and the others' as
+proposed, holds every count a parser admits ([`docs/surface.md`](../../docs/surface.md), A count of
+seconds), so no read of an instant is refused where the case accepts the count.
 
 **A value written**, `value`, holds `seconds`, the whole seconds toward the past, an integer, and
 `nanosecond`, the fraction after them, from 0 to 999,999,999, as a Java `Instant` holds them:
