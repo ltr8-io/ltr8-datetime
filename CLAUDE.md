@@ -55,8 +55,10 @@ A new port's directory is `../ltr8-datetime-<language>` and its repository
   durations and periods, and POSIX's Seconds Since the Epoch for a count of seconds. Two ports
   that differ are settled by reading the standard, and the reading is quoted in the issue. Never by
   which port is older, or published, or in the majority.
-- **A library's runtime dependencies are of the ltr8 family alone.** A port may depend at runtime
-  on another ltr8 library, and on nothing outside the family.
+- **A library's runtime dependencies are of the ltr8 family alone.** A port may depend at runtime on
+  another ltr8 library, and on nothing outside the family. It does not depend on ltr8-number: the
+  library reads and counts a count's digits itself, for the bound on them too (the owner,
+  2026-12-22, on #58: "don't put a dependency on ltr8-number though").
 - **The value's type is the host's, where it has one.** A port answers a date, a time, a
   date-time, a duration and a period each with its host language's built-in type for it, where
   there is one, preferably an immutable one, over defining a new type. It parses strictly itself,

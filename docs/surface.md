@@ -249,6 +249,21 @@ and the suite is written to it:
      a reason of `DateTimeTextException` and its like, and not cut.
   7. No fraction is read.
 
+The owner, 2026-12-22, of a bound on the digits: "\"ltr8-datetime: a digit bound for the Date.\"
+agree.. don't put a dependency on ltr8-number though." The words in the inner quotation marks are
+the heading the point was put to the owner under: RFC 9651 allows a Date at most 15 digits (section
+4.2.4, counting leading zeros and not the sign), and no option of this format said so, since
+`max_length` counts the sign. So, as the issue's comment of the same day reads it:
+
+- This format has a bound on its digits as written, an option unset unless given.
+- ltr8-datetime does not depend on ltr8-number for it. The library reads and counts its own digits,
+  as point 1 already has it.
+
+Not ruled: the option's name, its range and its refusal. The suite proposes each below, and its
+family `epoch-seconds-digits` is written to the proposals
+([`conformance/cases/README.md`](../conformance/cases/README.md), A count of seconds, The bound on
+the digits).
+
 ### What awaits a ruling
 
 Each of these is the suite's reading where the words do not reach. Each that moves an answer is a
@@ -261,21 +276,60 @@ a duration's"; a count is read from octets, as every format is, which the contra
 and a bound past the widest is past it by its own figure, an exclusive one among them, since the
 issue says "a bound past it makes no parser".
 
-RFC 9651 section 4.2.4 refuses an Integer of more than 15 characters, and counts its leading zeros
-among them and not its sign. `max_length` counts the sign, so no option of this format says "at
-most 15 digits": a caller that reads RFC 9651's Date checks the digits itself. Whether this format
-should have a bound on its digits awaits a ruling (the table below).
+**The bound on the digits.** These are proposed, each awaiting a ruling:
+
+- **The name: `max_digits`.** A bound keeps the name of what it holds (ltr8-io-standards
+  `docs/project-model.md`, Options). ltr8-io/ltr8-number#72 names its bound on the same thing, a
+  number's digits before any point, `max_integer_digits`, beside `max_decimal_integer_digits` and
+  `max_fraction_digits`, where a number has digits of three kinds. A count has digits of one kind,
+  so `max_digits` names all it holds, and `integer` would tell nothing apart. `fraction_digits`, of
+  a time, a date-time and a duration, judges the value and not the text, and so is no precedent for
+  either. *Against it:* were a count to read a fraction one day (point 7 reads none now, and RFC
+  7519's NumericDate may hold one), `max_digits` would read as every digit, the fraction's among
+  them, and a caller of both libraries would meet two names for one bound. No case turns on the
+  name, which is the key of the cases' options.
+- **What is counted.** Every digit written, leading zeros among them, and not the sign, as RFC 9651
+  section 4.2.4's step 7.5 counts: "If type is "integer" and input_number contains more than 15
+  characters, fail parsing." `0000000000000001` is sixteen. This is the ruling's "as written", and
+  moves no case.
+- **The refusal.** Syntax, by the family's rule for a bound on a run the grammar reads, at the first
+  digit past the bound, with the format's one reason, `DIGIT`, and no new reason, as the owner ruled
+  for ltr8-number ("3. agree character." on ltr8-io/ltr8-number#72, of `CHARACTER`): under 15,
+  sixteen digits are refused at 15, and sixteen with a sign at 16. *Against it,* and this is the
+  strongest reason: point 5 gives `DIGIT` "at the place a digit is wanted", which reads oddly of a
+  digit too many, as it reads oddly of a leading zero. The other is a reason of the bound's own,
+  which is not proposed.
+- **The range.** 1 to 512, the greatest `max_length`, where ltr8-io/ltr8-number#72 has 1 to 1,024,
+  eight times its default length; 0, a negative figure and one above 512 make no parser. A bound at
+  or above the `max_length` in force is one no text reaches. It makes a parser, as the suite reads
+  it, which the bound never refuses; the other reading makes none, as a `min_length` above
+  `max_length` makes none. Options that admit no count with it, as a `max_digits` of 1 and a
+  `min_length` of 3 do, make a parser that refuses every text, as the suite reads every option that
+  admits nothing.
+- **Its place among the judgements.** The length, then the form, then the bounds, is settled. The
+  bound is of the form, so a text both a length and the bound would refuse is refused for the
+  length, `min_length` or `max_length`, and a count both the bound and `max` would refuse is refused
+  for `DIGIT`. Where `allow_leading_zeros` is unset, a leading zero is refused at the digit after
+  it, never after the bound's place, and where the two meet, `00` under a bound of 1, they are one
+  answer, `DIGIT` at 1.
+- **RFC 9651's setting.** `allow_leading_zeros`, `max_digits` 15, and the widest bounds, `min`
+  -999999999999999 and `max` 999999999999999, which fifteen digits never pass. The default range
+  holds the years 1 to 9999 that RFC 9651 section 3.3.7 requires, and refuses the rest, which the
+  working group's tests allow. The suite holds both settings over the working group's `date.json`.
 
 | Point | The suite's reading | The other | Cases |
 |---|---|---|---:|
-| The text answer | the count's canonical text, the one the writer writes: `007` read with `allow_leading_zeros` is `7`, and `-0` is `0` | the text as it was read | 34 |
+| The text answer | the count's canonical text, the one the writer writes: `007` read with `allow_leading_zeros` is `7`, and `-0` is `0` | the text as it was read | 85 |
 | The default range beside a bound | a bound set on a side, inclusive or exclusive, replaces that side's default, as the library allows one bound a side | the default `min` holds until `min` is set, and `max` until `max` is | 62 |
 | A bound and the other side's default | compared when the parser is made, as `min_length` is with `max_length` "set or by default": a `min` past 253,402,300,799 alone makes no parser | compared with each other alone, so that such a parser refuses every text | 4 |
-| The conversion to a date-time | point 4 proposes it, for a count in the years 0000 to 9999, as a date-time of the unknown offset, and the owner's words on point 4 do not speak of it; it stays, as a function | none | 26 |
+| The conversion to a date-time | point 4 proposes it, for a count in the years 0000 to 9999, as a date-time of the unknown offset, and the owner's words on point 4 do not speak of it; it stays, as a function | none | 31 |
 | The other ports' answers | the tables below | | 0 |
 | A bound's type | an integer, a count of seconds, where every other format's bound is a text of it | | 0 |
 | The writer's reason | `FRACTION` | | 0 |
-| A bound on the digits | none: no option of this format says "at most 15 digits" (below) | a bound on the digits, as [ltr8-number#72](https://github.com/ltr8-io/ltr8-number/issues/72) proposes `max_integer_digits` for a number's | 0 |
+| The digit bound's name | `max_digits` | `max_integer_digits`, as [ltr8-number#72](https://github.com/ltr8-io/ltr8-number/issues/72) names a number's | 0 |
+| The digit bound's refusal | `DIGIT` at the first digit past it | a reason of the bound's own | 105 |
+| The digit bound's range | 1 to 512, the greatest `max_length` | 1 to 1,024, as ltr8-number#72's | 3 |
+| A digit bound above the length in force | makes a parser, which the bound never refuses | makes no parser, as a `min_length` above `max_length` | 18 |
 | The Python's instant | `EpochInstant`, the port's own (The three answers) | | 0 |
 | The TypeScript's writer | it reads an `EpochInstant`'s `epochNanoseconds`, a `bigint`, exact for every count: `epochMilliseconds` is a `number`, inexact past 2^53 - 1 milliseconds, and a case writes 9,007,199,254,740,991 seconds | | 0 |
 | The Python's writer | `epoch_seconds_text(seconds)` takes an `int` alone, and raises a `TypeError` for anything else, a `bool` and an `EpochInstant` among them | it takes an `EpochInstant` too, and refuses a fraction with a text refusal the port does not have | 0 |
@@ -303,6 +357,7 @@ years 0000 to 9999 is no case of the suite.
 | Octets and a range | `(byte[], from, to)` and `(text, from, to)`, of each read | every read takes `string \| Uint8Array` | `pos` and `endpos` | a `string` and its slice | a `str` or bytes, and its slice |
 | A parser | `EpochSeconds.parser()` → `EpochSecondsParser.Builder`, `build()` → `EpochSecondsParser`, whose `parse`, `parseSeconds` and `parseText` are the reads above | `epochSecondsParser(options)` | `EpochSecondsParser(...)`, each by keyword | `NewEpochSecondsParser(EpochSecondsOptions{...})`, and an `error` | `EpochSecondsParser::builder()`, `.build()`, a `Result` |
 | Its options | `allowLeadingZeros(boolean)`, `min(long)`, `exclusiveMin(long)`, `max(long)`, `exclusiveMax(long)`, `minLength(int)`, `maxLength(int)` | `allowLeadingZeros`, `min`, `exclusiveMin`, `max`, `exclusiveMax`, `minLength`, `maxLength`, the bounds a `number` | `allow_leading_zeros`, `min`, `exclusive_min`, `max`, `exclusive_max`, `min_length`, `max_length`, the bounds an `int` | `AllowLeadingZeros`, a `bool`; `Min`, `ExclusiveMin`, `Max`, `ExclusiveMax`, each a `*int64`; `MinLength`, `MaxLength` | `allow_leading_zeros(bool)`, `min(i64)` and its like, `min_length(n)`, `max_length(n)` |
+| The bound on the digits, proposed | `maxDigits(int)`; the Java's pull request, ltr8-io/ltr8-datetime-java#23 at `b651a00`, has no such option yet | `maxDigits`, a `number` | `max_digits`, an `int`, by keyword | `MaxDigits`, a `*int`, so that 0 is a figure set and refused | `max_digits(n)` |
 | The option a count breaks | `violation(long)` | `violation(seconds)` | `violation(seconds)` | `Violation(seconds)` | `violation(seconds)` |
 | A text that is no count | `DateTimeSyntaxException`, `DIGIT` | `DateTimeSyntaxError`, `'DIGIT'` | `DateTimeSyntaxError`, `"DIGIT"` | `*SyntaxError`, `ReasonDigit` | `DateTimeParserError::Syntax`, `DateTimeReason::Digit` |
 | A count the options refuse | `EpochSecondsConstraintException`, under `DateTimeParserException`: `constraint()`, `MIN` ... `MAX_LENGTH`, and `bound()` of a length | `EpochSecondsConstraintError` | `DateTimeConstraintError` | `*ConstraintError` | `DateTimeParserError::Constraint` |

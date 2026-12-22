@@ -54,10 +54,11 @@ limits of its read: the Rust's `Limit::Magnitude` and `Limit::MonthsRange`, and 
 Each list above is of the port at the commit of the suite it pins. The format `epoch-seconds`, of
 ltr8-datetime#58, is in no port. A port that reads the suite at a commit holding its cases, and has
 not the format, declares that it lacks `epoch_seconds`, the hub's own capability, and skips the
-1,091 cases it marks: those of that format, and none of another, so nothing changes for the five
-formats it has. A port that has the format declares `FRACTION` where its value to be written holds
-no fraction of a second: the Python and the Rust, as proposed (`docs/surface.md`, A count of
-seconds).
+1,451 cases it marks: those of that format, and none of another, so nothing changes for the five
+formats it has. A port that has the format and not its option `max_digits` declares that it lacks
+`max_digits`, the hub's own too, and skips the 360 cases whose options hold it. A port that has the
+format declares `FRACTION` where its value to be written holds no fraction of a second: the Python
+and the Rust, as proposed (`docs/surface.md`, A count of seconds).
 
 ## Ones that change an answer
 
