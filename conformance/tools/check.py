@@ -61,7 +61,7 @@ def reader(name: str, options: dict, reasons: dict, writes: tuple, value: dict) 
 # epoch-seconds, of ltr8-io/ltr8-datetime#58: a bound is a count of seconds, an integer, and the
 # lengths are a duration's. An accepted value is the count, its text and, where the case asks the
 # conversion, its date-time; a value to be written is the count and a fraction of a second.
-EPOCH_OPTIONS = {es.ZEROS: lc.a_bool} | dict.fromkeys((*es.LENGTHS, *es.BOUNDS), ANY)
+EPOCH_OPTIONS = {es.ZEROS: lc.a_bool} | dict.fromkeys((*es.LENGTHS, *es.BOUNDS, es.DIGITS), ANY)
 EPOCH_READ = lc.an_object(
     {"seconds": lc.an_int(-es.WIDEST, es.WIDEST), "text": lc.a_string(r"0|-?[1-9][0-9]*"),
      "date_time": lc.a_string(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")},
@@ -83,8 +83,11 @@ EPOCH = lc.Format(es.FORMAT, writes=True, octets=True, written=True, options=EPO
 
 
 def marks(case: dict) -> list[str]:
-    """The hub's own capability: a case of epoch-seconds, which a port without the format lacks."""
-    return [es.CAPABILITY] if case.get("format") == es.FORMAT else []
+    """The hub's own capabilities: a case of epoch-seconds, which a port without the format lacks,
+    and one whose options hold max_digits, which a port without that option lacks."""
+    if case.get("format") != es.FORMAT:
+        return []
+    return [es.CAPABILITY] + ([es.DIGITS] if es.DIGITS in case.get("options", {}) else [])
 
 
 def choice_faults(readme: Path) -> list[str]:

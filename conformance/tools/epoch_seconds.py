@@ -11,6 +11,9 @@ of the format continues for the index, an interval of ``fractions.Fraction`` for
 ``datetime`` for the date-time of a count. A case is written only where the two agree; anywhere
 else the writer stops.
 
+Before any family is made, ``ANCHORS``, texts of ``max_digits`` with the answers stated for them
+by hand, stop the writer where either means answers otherwise: a fault made in both at once.
+
 ``coverage`` then stops the writer unless every class of case below is held, and ``choices``
 recomputes every case under each reading that awaits a ruling, so that each row of the README's
 table of choices names exactly the cases whose answer that reading decides.
@@ -32,6 +35,7 @@ ZEROS = "allow_leading_zeros"
 BOUNDS = ("min", "exclusive_min", "max", "exclusive_max")
 LENGTHS = ("min_length", "max_length")
 FRACTION = "FRACTION"  # the writer's reason: a value with a fraction of a second
+DIGITS = "max_digits"  # the bound on the digits as written, ruled 2026-12-22; its name proposed
 WIDEST = 999_999_999_999_999  # the widest a bound may reach, either side of zero
 LEAST = -62_167_219_200  # 0000-01-01T00:00:00Z, the least count where min is not set
 MOST = 253_402_300_799  # 9999-12-31T23:59:59Z, the greatest where max is not set
@@ -63,12 +67,22 @@ class Readings:
     - ``length``: when a length is judged: ``first``, before the syntax, as a duration's, which
       is settled and no choice; or ``after_syntax``, before the bounds; or ``last``. The other two
       serve ``coverage`` alone, to find the cases where two faults meet.
+    - ``digits_reason``: the reason a digit past ``max_digits`` is refused for: ``DIGIT``, the
+      format's one syntax reason, or another, a reason of the bound's own.
+    - ``digits_upper``: the greatest ``max_digits`` that makes a parser: 512, the greatest
+      ``max_length``, or 1,024, as ltr8-io/ltr8-number#72 has it for a number's.
+    - ``digits_past_length_unbuilt``: a ``max_digits`` above the ``max_length`` in force makes no
+      parser, as a ``min_length`` above it makes none, where the suite builds one whose bound no
+      text reaches.
     """
 
     text_as_read: bool = False
     default_until_named: bool = False
     defaults_unjudged: bool = False
     length: str = "first"
+    digits_reason: str = "DIGIT"
+    digits_upper: int = UPPER
+    digits_past_length_unbuilt: bool = False
 
 
 RULED = Readings()
@@ -77,9 +91,12 @@ RULED = Readings()
 # The scan: one code point or octet at a time.
 
 
-def scan(units: list[int], zeros: bool) -> tuple[int, str]:
+def scan(
+    units: list[int], zeros: bool, most: int | None = None, reason: str = "DIGIT"
+) -> tuple[int, str]:
     """The count and its canonical text, or ``Refused``: ``DIGIT`` at the first unit that no text
-    of the format holds there, or at the end where the text ends before a digit."""
+    of the format holds there, or at the end where the text ends before a digit. A digit past
+    ``most``, counting every digit and not the sign, is refused for ``reason`` where it stands."""
     to = len(units)
     i = 1 if to and units[0] == 0x2D else 0
     first = i
@@ -88,6 +105,8 @@ def scan(units: list[int], zeros: bool) -> tuple[int, str]:
     while i < to and 0x30 <= units[i] <= 0x39:
         if i > first and units[first] == 0x30 and not zeros:
             raise Refused("DIGIT", i)
+        if most is not None and i - first == most:
+            raise Refused(reason, i)
         count = count * 10 + units[i] - 0x30
         if digits or units[i] != 0x30:
             digits.append(chr(units[i]))
@@ -141,6 +160,13 @@ def builds(options: dict, readings: Readings = RULED) -> bool:
     least = options.get("min_length", 0)
     if least < 0 or not max(least, 1) <= options.get("max_length", MAX_LENGTH) <= UPPER:
         return False
+    if DIGITS in options:
+        if not 1 <= options[DIGITS] <= readings.digits_upper:
+            return False
+        if readings.digits_past_length_unbuilt and options[DIGITS] > options.get(
+            "max_length", MAX_LENGTH
+        ):
+            return False
     if ("min" in options and "exclusive_min" in options) or (
         "max" in options and "exclusive_max" in options
     ):
@@ -218,7 +244,9 @@ def answer(case: dict, readings: Readings = RULED) -> tuple:
     if length and readings.length == "first":
         return ("constraint", length)
     try:
-        count, text = scan(units, options.get(ZEROS, False))
+        count, text = scan(
+            units, options.get(ZEROS, False), options.get(DIGITS), readings.digits_reason
+        )
     except Refused as r:
         return ("reason", r.reason, r.index)
     if length and readings.length == "after_syntax":
@@ -235,17 +263,25 @@ def answer(case: dict, readings: Readings = RULED) -> tuple:
 
 # The standard's means: a regular expression, Python's int, an interval, datetime.
 
-GRAMMAR = {False: re.compile(r"-?(?:0|[1-9][0-9]*)"), True: re.compile(r"-?[0-9]+")}
-PREFIX = {False: re.compile(r"-?(?:0|[1-9][0-9]*)?"), True: re.compile(r"-?[0-9]*")}
+
+def grammar(zeros: bool, most: int | None, prefix: bool) -> re.Pattern:
+    """The grammar as a regular expression, or its prefix closure: ``-``, then a run of at most
+    ``most`` digits where it is set, led by no zero unless ``zeros``."""
+    if zeros:
+        least, top = (0 if prefix else 1), ("" if most is None else str(most))
+        return re.compile(f"-?[0-9]{{{least},{top}}}")
+    rest = "[0-9]*" if most is None else f"[0-9]{{0,{most - 1}}}"
+    return re.compile(f"-?(?:0|[1-9]{rest})" + ("?" if prefix else ""))
 
 
-def standard(text: str, zeros: bool) -> tuple[int, str] | tuple[str, int]:
+def standard(text: str, zeros: bool, most: int | None = None) -> tuple[int, str] | tuple[str, int]:
     """``(count, text)`` where the grammar holds the text, else ``("DIGIT", index)``: the index is
     the length of the longest prefix that a text of the format begins with."""
-    if GRAMMAR[zeros].fullmatch(text):
+    if grammar(zeros, most, False).fullmatch(text):
         count = int(text)
         return count, str(count)
-    index = max(k for k in range(len(text) + 1) if PREFIX[zeros].fullmatch(text[:k]))
+    closure = grammar(zeros, most, True)
+    index = max(k for k in range(len(text) + 1) if closure.fullmatch(text[:k]))
     return "DIGIT", index
 
 
@@ -268,6 +304,8 @@ def interval(options: dict) -> tuple[Fraction, Fraction, str, str]:
 
 def standard_builds(options: dict) -> bool:
     if options.get("min_length", 0) < 0:
+        return False
+    if DIGITS in options and options[DIGITS] not in range(1, UPPER + 1):
         return False
     if not 1 <= options.get("max_length", MAX_LENGTH) <= UPPER:
         return False
@@ -349,28 +387,7 @@ def read(
     else:
         case["input"] = lc.text(text)
     got = answer(case)
-    zeros = options.get(ZEROS, False)
-    # The standard's means: the length, then the grammar, then the interval.
-    if octets is not None:
-        counted = len(octets.decode("utf-8", "replace"))
-        units = octets.decode("latin-1")
-    else:
-        counted = len(text.encode("utf-16-le", "surrogatepass")) // 2 - sum(
-            1 for c in text if ord(c) > 0xFFFF
-        )
-        units = text
-    if counted < options.get("min_length", 0):
-        expected: tuple = ("constraint", "min_length")
-    elif counted > options.get("max_length", MAX_LENGTH):
-        expected = ("constraint", "max_length")
-    else:
-        read_ = standard(units, zeros)
-        if read_[0] == "DIGIT":
-            expected = ("reason", "DIGIT", read_[1])
-        elif standard_judged(read_[0], options):
-            expected = ("constraint", standard_judged(read_[0], options))
-        else:
-            expected = ("accepted", *read_)
+    expected = standard_answer(text, options, octets)
     if got != expected:
         raise SystemExit(
             f"{FORMAT} {text!r} {options}: the scan answers {got}, the standard {expected}"
@@ -393,6 +410,27 @@ def read(
         case["accepted"] = accepted
         case["written"] = got[2]
     return w.add(w.current, group, case)
+
+
+def standard_answer(text: str, options: dict, octets: bytes | None = None) -> tuple:
+    """A text's answer by the standard's means: the length, then the grammar, then the interval."""
+    if octets is not None:
+        counted = len(octets.decode("utf-8", "replace"))
+        units = octets.decode("latin-1")
+    else:
+        counted = len(text.encode("utf-16-le", "surrogatepass")) // 2 - sum(
+            1 for c in text if ord(c) > 0xFFFF
+        )
+        units = text
+    if counted < options.get("min_length", 0):
+        return ("constraint", "min_length")
+    if counted > options.get("max_length", MAX_LENGTH):
+        return ("constraint", "max_length")
+    read_ = standard(units, options.get(ZEROS, False), options.get(DIGITS))
+    if read_[0] == "DIGIT":
+        return ("reason", "DIGIT", read_[1])
+    broken = standard_judged(read_[0], options)
+    return ("constraint", broken) if broken else ("accepted", *read_)
 
 
 def value(w, group: str, seconds: int, nanosecond: int = 0) -> dict:
@@ -496,6 +534,7 @@ OVERFLOW += ["-" + t for t in OVERFLOW] + [str(-(2**31)), str(-(2**31) - 1), str
 
 def cases(w) -> None:
     """Every family of epoch-seconds, and its octets in the ``octets`` family."""
+    anchors()
     w.family(
         "epoch-seconds-grammar",
         "Counts of seconds from the epoch with each character put to another, cut and continued,"
@@ -874,6 +913,8 @@ def cases(w) -> None:
         for nano in (1, 500000000, 999999999):
             value(w, "fraction", n, nano)
 
+    digit_cases(w)
+
     w.family("octets")
     for octets, options in [
         (b"\xff", None),
@@ -891,6 +932,266 @@ def cases(w) -> None:
         (b"7\xbf", {"max": 5}),
     ]:
         read(w, "epoch-seconds", "", options, octets=octets)
+
+
+# The bound on the digits, ruled 2026-12-22 on ltr8-io/ltr8-datetime#58; its name, its range and
+# its refusal proposed. RFC 9651's Date: leading zeros, at most 15 digits, and its own range.
+RFC = {ZEROS: True, DIGITS: 15} | WIDE
+RFC_DEFAULT = {ZEROS: True, DIGITS: 15}
+# The working group's date.json, httpwg/structured-field-tests at d2631437, each raw text without
+# its "@", with the test's name. The answers are this library's; the test's own are in the README.
+WORKING_GROUP = [
+    ("0", "date - 1970-01-01 00:00:00"),
+    ("1659578233", "date - 2022-08-04 01:57:13"),
+    ("-1659578233", "date - 1917-05-30 22:02:47"),
+    ("2147483648", "date - 2^31"),
+    ("4294967296", "date - 2^32"),
+    ("253402214400", "interoperability max date - 9999-12-31 00:00:00"),
+    ("-62135596800", "interoperability min date - 0001-01-01 00:00:00"),
+    ("1659578233.12", "date - decimal"),
+    ("999999999999999", "syntactic max date - 999,999,999,999,999"),
+    ("-999999999999999", "syntactic min date - -999,999,999,999,999"),
+    ("1000000000000000", "too large syntactic date - 1,000,000,000,000,000"),
+    ("-1000000000000000", "too small syntactic date - -1,000,000,000,000,000"),
+    ("-0", "date with negative zero"),
+    ("", "date - empty"),
+    ("-", "date - sign only"),
+    (" 12345678", "date - space"),
+    ("abc", "date - non-digit"),
+]
+# RFC 9651 section 4.2.4 at its edge: fifteen digits and sixteen, signed and not, led by zeros.
+RFC_EDGES = [
+    "123456789012345",
+    "1234567890123456",
+    "-123456789012345",
+    "-1234567890123456",
+    "000000000000001",
+    "0000000000000001",
+    "-000000000000001",
+    "-0000000000000001",
+    "0" * 15,
+    "0" * 16,
+    "-" + "0" * 15,
+    "-" + "0" * 16,
+]
+
+# Anchors: texts and the answers stated for them by hand, held before any family is made, so that
+# a fault made in the scan and in the standard's means at once still stops the writer. Each point
+# of the bound has a text whose answer would move were it read otherwise. An answer is in the shape
+# ``answer`` gives; ``("options",)`` is a parser not made.
+D = DIGITS
+Z = {ZEROS: True}
+ANCHORS = [
+    ("123", {D: 3}, ("accepted", 123, "123")),
+    ("1234", {D: 3}, ("reason", "DIGIT", 3)),
+    ("-123", {D: 3}, ("accepted", -123, "-123")),
+    ("-1234", {D: 3}, ("reason", "DIGIT", 4)),
+    ("001", Z | {D: 3}, ("accepted", 1, "1")),
+    ("0001", Z | {D: 3}, ("reason", "DIGIT", 3)),
+    ("-0001", Z | {D: 3}, ("reason", "DIGIT", 4)),
+    ("007", {D: 2}, ("reason", "DIGIT", 1)),
+    ("00", {D: 1}, ("reason", "DIGIT", 1)),
+    ("0", {D: 1}, ("accepted", 0, "0")),
+    ("-0", {D: 1}, ("accepted", 0, "0")),
+    ("10", {D: 1}, ("reason", "DIGIT", 1)),
+    ("12x4", {D: 3}, ("reason", "DIGIT", 2)),
+    ("1234x", {D: 3}, ("reason", "DIGIT", 3)),
+    ("123x", {D: 3}, ("reason", "DIGIT", 3)),
+    ("1" + "0" * 12, {D: 13}, ("constraint", "max")),
+    ("1" + "0" * 13, {D: 13}, ("reason", "DIGIT", 13)),
+    ("1" + "0" * 13, WIDE | {D: 13}, ("reason", "DIGIT", 13)),
+    ("99", {D: 2, "min": 100}, ("constraint", "min")),
+    ("100", {D: 2, "min": 100}, ("reason", "DIGIT", 2)),
+    ("0" * 64 + "7", Z | {D: 3}, ("constraint", "max_length")),
+    ("0" * 15 + "7", Z | {D: 15, "min_length": 17}, ("constraint", "min_length")),
+    ("0" * 16 + "7", Z | {D: 15, "min_length": 17}, ("reason", "DIGIT", 15)),
+    ("0" * 63 + "7", Z | {D: 100}, ("accepted", 7, "7")),
+    ("0" * 63 + "7", Z | {D: 63}, ("reason", "DIGIT", 63)),
+    ("7", {D: 1, "min_length": 3}, ("constraint", "min_length")),
+    ("1234\ud800", {D: 3}, ("reason", "DIGIT", 3)),
+    ("123\U0001f600", {D: 3}, ("reason", "DIGIT", 3)),
+    ("999999999999999", RFC, ("accepted", WIDEST, "999999999999999")),
+    ("1000000000000000", RFC, ("reason", "DIGIT", 15)),
+    ("-1000000000000000", RFC, ("reason", "DIGIT", 16)),
+    ("000000000000001", RFC, ("accepted", 1, "1")),
+    ("0000000000000001", RFC, ("reason", "DIGIT", 15)),
+    ("1659578233.12", RFC, ("reason", "DIGIT", 10)),
+    ("-0", RFC, ("accepted", 0, "0")),
+    ("999999999999999", RFC_DEFAULT, ("constraint", "max")),
+    ("-999999999999999", RFC_DEFAULT, ("constraint", "min")),
+    (None, {D: 0}, ("options",)),
+    (None, {D: -1}, ("options",)),
+    (None, {D: UPPER + 1}, ("options",)),
+    (None, {D: 1024}, ("options",)),
+    (None, {D: UPPER}, ("built",)),
+    (None, {D: 1}, ("built",)),
+]
+# Octets, with their answers stated by hand.
+OCTET_ANCHORS = [
+    (b"1234\xff", {D: 3}, ("reason", "DIGIT", 3)),
+    (b"12\xff", {D: 3}, ("reason", "DIGIT", 2)),
+]
+
+
+def anchors() -> None:
+    """Stops the writer unless each anchor is what the hub states, by the scan and by the
+    standard's means alike; run before any family is made."""
+    held = [(text, options, None, stated) for text, options, stated in ANCHORS]
+    held += [("", options, octets, stated) for octets, options, stated in OCTET_ANCHORS]
+    for text, options, octets, stated in held:
+        case: dict = {"format": FORMAT, "options": options}
+        if octets is not None:
+            case["octets"] = octets.hex()
+        elif text is not None:
+            case["input"] = lc.text(text)
+        got = answer(case)
+        if text is None:
+            other = ("built",) if standard_builds(options) else ("options",)
+        elif not standard_builds(options):
+            other = ("options",)
+        else:
+            other = standard_answer(text, options, octets)
+        if got != stated or other != stated:
+            raise SystemExit(
+                f"the anchor {text!r} {options}: the scan {got}, the standard {other}, not {stated}"
+            )
+
+
+def digit_cases(w) -> None:
+    """The family of the bound on a count's digits."""
+    seen: set[tuple] = set()
+
+    def once(group: str, text: str, options: dict, octets=None, convert: bool = False) -> None:
+        """A case read, unless the family holds its text and options already."""
+        key = (text, octets, tuple(sorted(options.items())), convert)
+        if key not in seen:
+            seen.add(key)
+            read(w, group, text, options, octets=octets, convert=convert)
+
+    w.family(
+        "epoch-seconds-digits",
+        "Counts of seconds under max_digits, the bound on the digits as written that the owner"
+        " ruled on 2026-12-22: at several figures, at the bound and one past it, with and"
+        " without a sign, led by zeros with allow_leading_zeros set and unset, beside a fault of"
+        " the form, beside the lengths and the bounds on the count, in ASCII and beyond it; the"
+        " options that make no parser; and RFC 9651's setting over the working group's dates.",
+    )
+    # The bound alone at several figures, at it and one past it, signed and not, led by zeros.
+    for n in [1, 2, 10, 15, 16, 20, 63]:
+        o = {DIGITS: n}
+        for text in ["0" * (n - 1) + "7", "0" * n + "7"]:
+            once("figure", text, Z | o)
+            once("figure", "-" + text, Z | o)
+            once("figure", text, o)
+        for text in ["1" + "0" * (n - 1), "1" + "0" * n, "9" * n, "9" * (n + 1)]:
+            once("figure", text, o)
+            once("figure", "-" + text, o)
+            once("figure", text, WIDE | o)
+    # Leading zeros, the bound counting them, and refused for a leading zero before the bound.
+    for n in [1, 2, 3]:
+        for text in ["0", "-0", "00", "-00", "007", "-007", "0007", "10", "-10", "100"]:
+            for zeros in (None, {ZEROS: True}, {ZEROS: False}):
+                once("zeros", text, (zeros or {}) | {DIGITS: n})
+    # A fault of the form before the bound, at its place and after it.
+    for text in ["12x4", "1234x", "123x", "x", "", "-", "+123", "1.5", "123.5", "1234.5", "-12x",
+                 "12 ", "1e3", "12\u0663", "1234\ud800", "12\ud800", "123\U0001f600",
+                 "1234\U0001f600", "1\U0001d7cf", "\uff11\uff12"]:  # fmt: skip
+        once("form", text, {DIGITS: 3})
+    # Octets that are no UTF-8 beside the bound: the bound passed first, and the octet first.
+    for octets, options in [
+        (b"1234\xff", {DIGITS: 3}),
+        (b"12\xff", {DIGITS: 3}),
+        (b"-1234\x80", {DIGITS: 3}),
+        (b"0001\xbf", Z | {DIGITS: 3}),
+        (b"123\xbf", {DIGITS: 3}),
+        (b"\xbf123", {DIGITS: 3}),
+    ]:
+        once("octets", "", options, octets=octets)
+    # The lengths beside the bound: the length judged first, the bound when the length is met.
+    for text, options in [
+        ("0" * 64 + "7", Z | {DIGITS: 3}),
+        ("0" * 63 + "7", Z | {DIGITS: 63}),
+        ("-" + "0" * 62 + "7", Z | {DIGITS: 62}),
+        ("-" + "0" * 62 + "7", Z | {DIGITS: 63}),
+        ("-" + "0" * 63 + "7", Z | {DIGITS: 63, "max_length": 65}),
+        ("-" + "0" * 62 + "7", Z | {DIGITS: 63, "max_length": 65}),
+        ("0" * 15 + "7", Z | {DIGITS: 15, "min_length": 17}),
+        ("0" * 16 + "7", Z | {DIGITS: 15, "min_length": 17}),
+        ("-" + "0" * 14 + "7", Z | {DIGITS: 15, "min_length": 17}),
+        ("0" * 15 + "7", Z | {DIGITS: 15, "max_length": 16}),
+        ("0" * 16 + "7", Z | {DIGITS: 15, "max_length": 16}),
+        ("0" * 14 + "7", Z | {DIGITS: 15, "max_length": 16}),
+        ("0" * 510 + "7", Z | {DIGITS: 511, "max_length": UPPER}),
+        ("0" * 511 + "7", Z | {DIGITS: 511, "max_length": UPPER}),
+        ("0" * 511 + "7", Z | {DIGITS: UPPER, "max_length": UPPER}),
+        ("0" * 512 + "7", Z | {DIGITS: UPPER, "max_length": UPPER}),
+        ("7", {DIGITS: 1, "min_length": 3}),
+        ("-7", {DIGITS: 1, "min_length": 3}),
+        ("777", {DIGITS: 1, "min_length": 3}),
+    ]:
+        once("lengths", text, options)
+    # A bound above the length in force, and at it: no text reaches it.
+    for options in [
+        {DIGITS: 64},
+        {DIGITS: 65},
+        {DIGITS: 100},
+        {DIGITS: UPPER},
+        {DIGITS: 13, "max_length": 13},
+        {DIGITS: 14, "max_length": 13},
+        {DIGITS: 20, "max_length": 13},
+        {DIGITS: UPPER, "max_length": 100},
+    ]:
+        n = options.get("max_length", MAX_LENGTH)
+        once("above-length", "0" * (n - 1) + "7", Z | options)
+        once("above-length", "0" * n + "7", Z | options)
+        once("above-length", "1659578233", options)
+    # The bounds on the count beside the digit bound: the form, the bound on the digits among it,
+    # before the range.
+    for text, options in [
+        ("99", {DIGITS: 2, "min": 100}),
+        ("100", {DIGITS: 2, "min": 100}),
+        ("99", {DIGITS: 2, "exclusive_max": 100}),
+        ("100", {DIGITS: 2, "exclusive_max": 100}),
+        ("100", {DIGITS: 3, "min": 100}),
+        ("1000", {DIGITS: 3, "max": 5000}),
+        ("009", Z | {DIGITS: 3, "max": 5}),
+        ("0009", Z | {DIGITS: 3, "max": 5}),
+        ("-100", {DIGITS: 3, "exclusive_min": -100}),
+        ("-1000", {DIGITS: 3, "exclusive_min": -100}),
+        ("253402300800", {DIGITS: 12}),
+        ("2534023008000", {DIGITS: 12}),
+        ("-62167219201", {DIGITS: 11}),
+        ("-621672192010", {DIGITS: 11}),
+    ]:
+        once("bounds", text, options)
+    # The three answers of an accepted text, and its date-time.
+    for text, options in [
+        ("253402300799", {DIGITS: 12}),
+        ("-62167219200", {DIGITS: 11}),
+        ("0" * 13 + "1659578233", Z | {DIGITS: 23}),
+        ("-0" + "1659578233", Z | {DIGITS: 11}),
+        ("0", {DIGITS: 1}),
+    ]:
+        once("answers", text, options, convert=True)
+    # The options that make no parser, and those beside them that make one.
+    for options in [
+        {DIGITS: 0},
+        {DIGITS: -1},
+        {DIGITS: UPPER + 1},
+        {DIGITS: 1024},
+        {DIGITS: 0, ZEROS: True},
+        {DIGITS: UPPER + 1, "max_length": UPPER},
+        {DIGITS: 15, "min": 6, "max": 5},
+        {DIGITS: 15, "min_length": 4, "max_length": 3},
+    ]:
+        refuse_options(w, "refused", options)
+    # RFC 9651's setting: the working group's dates, and the edges of section 4.2.4.
+    for text, _name in WORKING_GROUP:
+        once("rfc9651", text, RFC)
+        once("rfc9651", text, RFC_DEFAULT)
+    for text in RFC_EDGES:
+        once("rfc9651", text, RFC)
+        once("rfc9651", text, RFC_DEFAULT)
 
 
 # What the cases must hold: each class a predicate over the cases of the format.
@@ -1223,6 +1524,277 @@ def classes() -> list[tuple[str, Callable[[dict], bool]]]:
         ),
         ("allow_leading_zeros false", lambda c: opts(c).get(ZEROS) is False),
     ]
+    # The classes above are held by the cases without max_digits, as they were before it, so that
+    # the family of the bound stands in for none of them.
+    base = [(name, lambda c, h=holds: DIGITS not in opts(c) and h(c)) for name, holds in out]
+    return base + digit_classes()
+
+
+def units_of(case: dict) -> list[int]:
+    if "octets" in case:
+        return list(bytes.fromhex(case["octets"]))
+    return lc.code_points(case["input"]) if "input" in case else []
+
+
+def signed(case: dict) -> bool:
+    units = units_of(case)
+    return bool(units) and units[0] == 0x2D
+
+
+def run_of(case: dict) -> int:
+    """The digits of the run after the sign, however many the bound admits."""
+    units = units_of(case)
+    i = n = 1 if signed(case) else 0
+    while i < len(units) and 0x30 <= units[i] <= 0x39:
+        i += 1
+    return i - n
+
+
+def bounded(case: dict) -> bool:
+    return DIGITS in opts(case) and is_epoch(case)
+
+
+def past(case: dict) -> bool:
+    """Refused for a digit past the bound, at its place."""
+    r = case.get("refused", {})
+    return (
+        bounded(case)
+        and r.get("index") == signed(case) + opts(case)[DIGITS]
+        and run_of(case) > opts(case)[DIGITS]
+    )
+
+
+def met(case: dict) -> bool:
+    """Accepted with as many digits as the bound."""
+    return bounded(case) and "accepted" in case and run_of(case) == opts(case)[DIGITS]
+
+
+def without_digits(case: dict) -> dict:
+    out = dict(case)
+    out["options"] = {k: v for k, v in opts(case).items() if k != DIGITS}
+    return out
+
+
+def digit_classes() -> list[tuple[str, Callable[[dict], bool]]]:
+    """The classes of the bound on the digits."""
+    out: list[tuple[str, Callable[[dict], bool]]] = []
+    for n in [1, 2, 10, 15, 16, 20, 63]:
+        for sign in (False, True):
+            name = f"max_digits {n}{', signed' if sign else ''}"
+            out.append(
+                (
+                    f"{name}, met",
+                    lambda c, n=n, s=sign: met(c) and opts(c)[DIGITS] == n and signed(c) == s,
+                )
+            )
+            out.append(
+                (
+                    f"{name}, passed",
+                    lambda c, n=n, s=sign: past(c) and opts(c)[DIGITS] == n and signed(c) == s,
+                )
+            )
+    out += [
+        (
+            "leading zeros counted, refused for the bound",
+            lambda c: past(c) and opts(c).get(ZEROS) and units_of(c)[signed(c)] == 0x30,
+        ),
+        (
+            "leading zeros counted, signed, refused for the bound",
+            lambda c: past(c) and opts(c).get(ZEROS) and signed(c) and units_of(c)[1] == 0x30,
+        ),
+        (
+            "leading zeros to the bound, accepted",
+            lambda c: (
+                met(c) and opts(c).get(ZEROS) and run_of(c) > 1 and units_of(c)[signed(c)] == 0x30
+            ),
+        ),
+        (
+            "a leading zero and the bound at one index",
+            lambda c: (
+                bounded(c)
+                and not opts(c).get(ZEROS)
+                and opts(c)[DIGITS] == 1
+                and past(c)
+                and units_of(c)[signed(c)] == 0x30
+            ),
+        ),
+        (
+            "a leading zero refused before the bound",
+            lambda c: (
+                bounded(c)
+                and not opts(c).get(ZEROS)
+                and opts(c)[DIGITS] > 1
+                and c.get("refused", {}).get("index") == signed(c) + 1
+                and units_of(c)[signed(c)] == 0x30
+                and run_of(c) > 1
+            ),
+        ),
+        (
+            "allow_leading_zeros false beside the bound",
+            lambda c: bounded(c) and opts(c).get(ZEROS) is False and past(c),
+        ),
+        (
+            "-0 under the bound of 1",
+            lambda c: (
+                bounded(c)
+                and opts(c)[DIGITS] == 1
+                and lc.as_text(c.get("input", "")) == "-0"
+                and "accepted" in c
+            ),
+        ),
+        (
+            "the bound before the range",
+            lambda c: (
+                past(c)
+                and answer(without_digits(c))[0] == "constraint"
+                and answer(without_digits(c))[1] in BOUNDS
+            ),
+        ),
+        (
+            "the bound met and the range broken",
+            lambda c: bounded(c) and c.get("refused", {}).get("constraint") in BOUNDS,
+        ),
+        (
+            "the bound beside an exclusive bound, met",
+            lambda c: (
+                bounded(c)
+                and opts(c).keys() & {"exclusive_min", "exclusive_max"}
+                and "accepted" in c
+            ),
+        ),
+        (
+            "the bound beside an exclusive bound, passed",
+            lambda c: past(c) and opts(c).keys() & {"exclusive_min", "exclusive_max"},
+        ),
+        (
+            "a fault of the form before the bound",
+            lambda c: (
+                bounded(c)
+                and "index" in c.get("refused", {})
+                and c["refused"]["index"] < signed(c) + opts(c)[DIGITS]
+                and "input" in c
+                and at(c) != ""
+            ),
+        ),
+        (
+            "a fault of the form at the bound's place",
+            lambda c: (
+                bounded(c)
+                and run_of(c) == opts(c)[DIGITS]
+                and at(c) not in (None, "")
+                and not at(c).isdigit()
+            ),
+        ),
+        (
+            "the end before a digit, under the bound",
+            lambda c: bounded(c) and at(c) == "",
+        ),
+        (
+            "max_length judged before the bound",
+            lambda c: bounded(c) and constraint_is("max_length")(c) and run_of(c) > opts(c)[DIGITS],
+        ),
+        (
+            "min_length judged before the bound",
+            lambda c: bounded(c) and constraint_is("min_length")(c) and run_of(c) > opts(c)[DIGITS],
+        ),
+        (
+            "the bound passed where the lengths are met",
+            lambda c: past(c) and opts(c).keys() & set(LENGTHS),
+        ),
+        (
+            "the bound and the lengths admitting no count",
+            lambda c: opts(c) == {DIGITS: 1, "min_length": 3} and constraint_is("min_length")(c),
+        ),
+        (
+            "the bound at 511 passed at the greatest length",
+            lambda c: past(c) and opts(c)[DIGITS] == UPPER - 1,
+        ),
+        (
+            "the bound at 512 at the greatest length",
+            lambda c: (
+                bounded(c) and opts(c)[DIGITS] == UPPER and opts(c).get("max_length") == UPPER
+            ),
+        ),
+        (
+            "the bound above the length in force, accepted",
+            lambda c: (
+                bounded(c)
+                and opts(c)[DIGITS] > opts(c).get("max_length", MAX_LENGTH)
+                and "accepted" in c
+            ),
+        ),
+        (
+            "the bound above the length in force, the length broken",
+            lambda c: (
+                bounded(c)
+                and opts(c)[DIGITS] > opts(c).get("max_length", MAX_LENGTH)
+                and constraint_is("max_length")(c)
+            ),
+        ),
+        (
+            "the bound at the length in force",
+            lambda c: (
+                bounded(c)
+                and opts(c)[DIGITS] == opts(c).get("max_length", MAX_LENGTH)
+                and "accepted" in c
+            ),
+        ),
+        ("the bound passed in octets", lambda c: "octets" in c and past(c)),
+        (
+            "an octet out of place before the bound",
+            lambda c: (
+                "octets" in c
+                and bounded(c)
+                and c.get("refused", {}).get("index", 99) < opts(c)[DIGITS]
+            ),
+        ),
+        (
+            "the bound passed before a lone surrogate",
+            lambda c: isinstance(c.get("input"), list) and past(c),
+        ),
+        (
+            "the bound passed before a character beyond U+FFFF",
+            lambda c: past(c) and any(ord(ch) > 0xFFFF for ch in lc.as_text(c.get("input", ""))),
+        ),
+        (
+            "a count's date-time under the bound",
+            lambda c: bounded(c) and "date_time" in c.get("accepted", {}),
+        ),
+        (
+            "a count's date-time under the bound, led by zeros",
+            lambda c: (
+                bounded(c)
+                and "date_time" in c.get("accepted", {})
+                and lc.as_text(c["input"]).lstrip("-").startswith("0")
+                and c["accepted"]["seconds"]
+            ),
+        ),
+    ]
+    for figure in [0, -1, UPPER + 1, 1024]:
+        out.append(
+            (
+                f"max_digits {figure} makes no parser",
+                lambda c, f=figure: (
+                    bounded(c) and opts(c)[DIGITS] == f and c.get("refused") == {"options": True}
+                ),
+            )
+        )
+    out.append(
+        (
+            "the bound beside other options that make no parser",
+            lambda c: bounded(c) and len(opts(c)) > 2 and c.get("refused") == {"options": True},
+        )
+    )
+    for text, name in WORKING_GROUP:
+        for setting, label in ((RFC, "the widest range"), (RFC_DEFAULT, "the default range")):
+            out.append(
+                (
+                    f"the working group's {name!r}, under RFC 9651's setting and {label}",
+                    lambda c, t=text, o=setting: accepted_as(t, o)(c),
+                )
+            )
+    for text in RFC_EDGES:
+        out.append((f"RFC 9651's edge {text!r}", lambda c, t=text: accepted_as(t, RFC)(c)))
     return out
 
 
@@ -1277,6 +1849,20 @@ CHOICES = [
     (
         "A count in the years 0000 to 9999 converts to a date-time of the unknown offset",
         None,
+    ),
+    (
+        "A digit past `max_digits` is refused for `DIGIT`, the format's one syntax reason, at its"
+        " place",
+        Readings(digits_reason="MAX_DIGITS"),
+    ),
+    (
+        "`max_digits` is 1 to 512, the greatest `max_length`",
+        Readings(digits_upper=1024),
+    ),
+    (
+        "A `max_digits` above the `max_length` in force makes a parser, whose bound no text"
+        " reaches",
+        Readings(digits_past_length_unbuilt=True),
     ),
 ]
 
