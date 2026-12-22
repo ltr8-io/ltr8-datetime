@@ -12,8 +12,8 @@ number of seconds.
 A count of seconds from the epoch, `1659578233`, as RFC 9651's Date and RFC 7519's NumericDate
 carry one, is a sixth format, of
 [ltr8-datetime#58](https://github.com/ltr8-io/ltr8-datetime/issues/58). The conformance suite holds
-its cases, and no port has it: [`docs/surface.md`](docs/surface.md) says what is ruled of it and
-what awaits a ruling.
+its cases. The Java has it on its `main`, not released, and no other port has it:
+[`docs/surface.md`](docs/surface.md) says what is ruled of it and what awaits a ruling.
 
 ltr8-datetime is one library for dates, times and spans in several languages, and every port
 answers alike. This repository is the project's hub, and holds what the ports share and none of

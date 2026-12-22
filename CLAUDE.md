@@ -66,7 +66,8 @@ A new port's directory is `../ltr8-datetime-<language>` and its repository
   has no such type, or its type cannot hold the standard's value exactly, the port defines its
   own. The ports agree in their answers, not in their types. A count of seconds from the epoch,
   the format `epoch-seconds` of #58, is answered three ways, its text, the host's integer and the
-  host's instant; the suite holds its cases, and no port has it yet.
+  host's instant; the suite holds its cases, the Java has it on its `main`, not released, and no
+  other port has it.
 - **A parser refuses with a typed syntax exception** that carries a stable reason code and an
   index. The reason and the index are the contract between ports; the message is each port's own.
   Beside it a port may give a read that answers whether, and a read that answers nothing, an
