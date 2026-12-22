@@ -442,5 +442,18 @@
 {"id": "octets.period.order.5", "format": "period", "octets": "5031bf44", "refused": {"reason": "DESIGNATOR", "index": 2}},
 {"id": "octets.period.order.6", "format": "period", "octets": "50bf", "refused": {"reason": "DIGIT", "index": 1}},
 {"id": "octets.period.options.1", "format": "period", "options": {"min": "P9Y"}, "octets": "503159bf", "refused": {"reason": "DIGIT", "index": 3}},
-{"id": "octets.period.options.2", "format": "period", "options": {"min": "P9Y"}, "octets": "503159ff", "refused": {"reason": "DIGIT", "index": 3}}
+{"id": "octets.period.options.2", "format": "period", "options": {"min": "P9Y"}, "octets": "503159ff", "refused": {"reason": "DIGIT", "index": 3}},
+{"id": "octets.epoch-seconds.1", "format": "epoch-seconds", "octets": "ff", "refused": {"reason": "DIGIT", "index": 0}},
+{"id": "octets.epoch-seconds.2", "format": "epoch-seconds", "octets": "80", "refused": {"reason": "DIGIT", "index": 0}},
+{"id": "octets.epoch-seconds.3", "format": "epoch-seconds", "octets": "31ff", "refused": {"reason": "DIGIT", "index": 1}},
+{"id": "octets.epoch-seconds.4", "format": "epoch-seconds", "octets": "2d80", "refused": {"reason": "DIGIT", "index": 1}},
+{"id": "octets.epoch-seconds.5", "format": "epoch-seconds", "octets": "3132c3", "refused": {"reason": "DIGIT", "index": 2}},
+{"id": "octets.epoch-seconds.6", "format": "epoch-seconds", "octets": "eda080", "refused": {"reason": "DIGIT", "index": 0}},
+{"id": "octets.epoch-seconds.7", "format": "epoch-seconds", "octets": "30bf", "refused": {"reason": "DIGIT", "index": 1}},
+{"id": "octets.epoch-seconds.8", "format": "epoch-seconds", "options": {"allow_leading_zeros": true}, "octets": "3030bf", "refused": {"reason": "DIGIT", "index": 2}},
+{"id": "octets.epoch-seconds.9", "format": "epoch-seconds", "octets": "31363539353738323333bf", "refused": {"reason": "DIGIT", "index": 10}},
+{"id": "octets.epoch-seconds.10", "format": "epoch-seconds", "octets": "bf31363539353738323333", "refused": {"reason": "DIGIT", "index": 0}},
+{"id": "octets.epoch-seconds.11", "format": "epoch-seconds", "octets": "2de282", "refused": {"reason": "DIGIT", "index": 1}},
+{"id": "octets.epoch-seconds.12", "format": "epoch-seconds", "octets": "f09f98", "refused": {"reason": "DIGIT", "index": 0}},
+{"id": "octets.epoch-seconds.13", "format": "epoch-seconds", "options": {"max": 5}, "octets": "37bf", "refused": {"reason": "DIGIT", "index": 1}}
 ]}

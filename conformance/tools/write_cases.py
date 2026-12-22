@@ -26,6 +26,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import epoch_seconds  # noqa: E402
 import ltr8cases as lc  # noqa: E402
 
 NANOS = 10**9
@@ -744,6 +745,8 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     choice_z_reading(w)
     host_patterns(w)
     host_values(w)
+    epoch_seconds.cases(w)
+    epoch_seconds.coverage([c for f in w.families.values() for c in f.cases])
     apply_disputes(w)
     disputed = [lc.Family(name, f"The cases of {name} on which the Java module and this suite"
                           " differ.", cases) for name, cases in w.disputed.items()]  # fmt: skip

@@ -1,7 +1,7 @@
 # Conformance
 
-The same questions asked of every port, and the answers held to each other and to RFC 3339 and
-XML Schema 1.1 Part 2. It is what "the ports agree" means.
+The same questions asked of every port, and the answers held to each other and to RFC 3339, XML
+Schema 1.1 Part 2 and POSIX's Seconds Since the Epoch. It is what "the ports agree" means.
 
 Half of it is written: the stated cases. [`cases/`](cases/) holds texts, octets, values and their
 answers in JSON, with the contract a port's reader is written to in
