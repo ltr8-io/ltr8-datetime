@@ -51,6 +51,14 @@ The writers of the Rust and of the Python refuse nothing, therefore. The last tw
 limits of its read: the Rust's `Limit::Magnitude` and `Limit::MonthsRange`, and the Python's
 `MAGNITUDE` and `MONTHS_RANGE`, refuse a text past the range, as limits and not as reasons.
 
+Each list above is of the port at the commit of the suite it pins. The format `epoch-seconds`, of
+ltr8-datetime#58, is in no port. A port that reads the suite at a commit holding its cases, and has
+not the format, declares that it lacks `epoch_seconds`, the hub's own capability, and skips the
+1,091 cases it marks: those of that format, and none of another, so nothing changes for the five
+formats it has. A port that has the format declares `FRACTION` where its value to be written holds
+no fraction of a second: the Python and the Rust, as proposed (`docs/surface.md`, A count of
+seconds).
+
 ## Ones that change an answer
 
 ### An offset past ±18:00
@@ -63,7 +71,39 @@ the value its `parse` answers is the one that differs. The rule is in
 [`conformance/cases/README.md`](../conformance/cases/README.md), The formats, *An offset past
 `±18:00`*, and allows this and nothing wider.
 
+### An instant a host's type cannot hold
+
+Proposed, awaiting a ruling, and no port's. A count of seconds is answered three ways, and the
+third is the host's own type for an instant (`docs/surface.md`, A count of seconds). Where that type
+holds less than a count a parser admits, the read of the instant refuses the count with a limit of
+the port's own, which names the bound passed as its figure, and never answers another instant. The
+read of the count and the read of the text are not changed, and hold every case.
+
+| Port | Its instant | What it holds | The limit's figure |
+|---|---|---|---|
+| Python, as proposed | a `datetime` in `timezone.utc` | -62,135,596,800 to 253,402,300,799 seconds, the years 1 to 9999 | -62135596800 or 253402300799, by the side passed |
+
+Year 0000 is in the default range and not in a `datetime`, so the Python's instant would refuse
+the counts of that year, by default, and every count past 9999 that a caller's bounds admit. The
+other ports, as proposed, hold every count a parser admits: the Java's `Instant`, the Go's
+`time.Time`, and the TypeScript's `EpochInstant`, its own because a `Date` and a `Temporal.Instant`
+hold ±8.64 × 10^12 seconds alone. The Rust has no instant. The suite's rule is in
+[`conformance/cases/README.md`](../conformance/cases/README.md), A count of seconds, and allows
+this and nothing wider, to a port this entry names as its own; none is named.
+
 ## Ones that change no answer
+
+### The types of a count of seconds
+
+Proposed, awaiting a ruling, but the Java's, which is being written. Each answer of a count of
+seconds is the host's type where it has one (`docs/surface.md`, A count of seconds): the count is
+a `long`, a `number`, an `int`, an `int64` and an `i64`, and the text a `String`, a `string`, a
+`str`, a `string`, and in the Rust a `Display` of 16 bytes on the stack, since the crate allocates
+nothing. A TypeScript `number` holds every count a parser admits, since the widest,
+±999,999,999,999,999, is below 2^53. The instant is the Java's `Instant`, the TypeScript's
+`EpochInstant`, the Python's `datetime`, the Go's `time.Time` in `UnknownOffset()`, and none in the
+Rust. The cases state the count and the text, and hold an instant by its seconds, so the types
+change no answer but the one above.
 
 ### An offset with seconds
 

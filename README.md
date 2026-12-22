@@ -9,6 +9,12 @@ the two joined as a date-time, `2026-01-31T10:15:30+05:30`; and a span, `PT1H30M
 duration is a number of seconds and a period a number of months, because a month has no fixed
 number of seconds.
 
+A count of seconds from the epoch, `1659578233`, as RFC 9651's Date and RFC 7519's NumericDate
+carry one, is a sixth format, of
+[ltr8-datetime#58](https://github.com/ltr8-io/ltr8-datetime/issues/58). The conformance suite holds
+its cases, and no port has it: [`docs/surface.md`](docs/surface.md) says what is ruled of it and
+what awaits a ruling.
+
 ltr8-datetime is one library for dates, times and spans in several languages, and every port
 answers alike. This repository is the project's hub, and holds what the ports share and none of
 them owns: the issues, the conformance suite and the versions, for every language. The
@@ -60,7 +66,8 @@ ports agree" means. Its stated cases are written, in
 
 ## No port is the reference
 
-The standards are: RFC 3339, and XML Schema 1.1 Part 2 for the durations and periods. A port is
+The standards are: RFC 3339, XML Schema 1.1 Part 2 for the durations and periods, and POSIX's
+Seconds Since the Epoch for a count of seconds. A port is
 right where it answers as the standard says, and two ports that disagree are settled by reading
 the standard, never by which was written first or which is published. The suite finds the
 disagreement; it does not say who is wrong.

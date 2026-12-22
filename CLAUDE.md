@@ -51,9 +51,10 @@ A new port's directory is `../ltr8-datetime-<language>` and its repository
 
 ## The rules
 
-- **No port is the reference.** The standards are: RFC 3339, and XML Schema 1.1 Part 2 for the
-  durations and periods. Two ports that differ are settled by reading the standard, and the
-  reading is quoted in the issue. Never by which port is older, or published, or in the majority.
+- **No port is the reference.** The standards are: RFC 3339, XML Schema 1.1 Part 2 for the
+  durations and periods, and POSIX's Seconds Since the Epoch for a count of seconds. Two ports
+  that differ are settled by reading the standard, and the reading is quoted in the issue. Never by
+  which port is older, or published, or in the majority.
 - **A library's runtime dependencies are of the ltr8 family alone.** A port may depend at runtime
   on another ltr8 library, and on nothing outside the family.
 - **The value's type is the host's, where it has one.** A port answers a date, a time, a
@@ -61,7 +62,9 @@ A new port's directory is `../ltr8-datetime-<language>` and its repository
   there is one, preferably an immutable one, over defining a new type. It parses strictly itself,
   answers with the host's type, and adds what the type lacks as functions over it. Where the host
   has no such type, or its type cannot hold the standard's value exactly, the port defines its
-  own. The ports agree in their answers, not in their types.
+  own. The ports agree in their answers, not in their types. A count of seconds from the epoch,
+  the format `epoch-seconds` of #58, is answered three ways, its text, the host's integer and the
+  host's instant; the suite holds its cases, and no port has it yet.
 - **A parser refuses with a typed syntax exception** that carries a stable reason code and an
   index. The reason and the index are the contract between ports; the message is each port's own.
   Beside it a port may give a read that answers whether, and a read that answers nothing, an
