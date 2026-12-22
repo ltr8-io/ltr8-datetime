@@ -12,11 +12,12 @@ is answered here for every port.
 
 1. **An issue here, labelled `new port`.**
 2. **What does the platform give?** List what the language's standard library already does with a
-   date, a time, a date-time, a duration and a period. Where it has a type that holds the standard's
-   value exactly, that type is the port's value, and the port adds what it lacks as functions over
-   it; an immutable type is preferred. Where it has none, the port defines its own. List also where
-   the platform's own parsers read text that the standards refuse, or refuse what they admit, and
-   what its types lose in silence: the port answers those questions itself.
+   date, a time, a date-time, a duration, a period and an instant counted in seconds from the
+   epoch. Where it has a type that holds the standard's value exactly, that type is the port's
+   value, and the port adds what it lacks as functions over it; an immutable type is preferred.
+   Where it has none, the port defines its own. List also where the platform's own parsers read
+   text that the standards refuse, or refuse what they admit, and what its types lose in silence:
+   the port answers those questions itself.
    [`surface.md`](surface.md) gives the types of the Python, the Go and the Rust, whose ports are
    written. What it says of the Python's and the Go's host was run, and is to be run again at the
    versions the port admits. It is the port's first design decision and goes in its `CLAUDE.md`.

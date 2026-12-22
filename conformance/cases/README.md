@@ -318,7 +318,7 @@ suite held no fault.
 
 ## The formats
 
-Five formats, each of which reads a text and writes a value.
+Six formats, each of which reads a text and writes a value.
 
 | Format | Reads | Standard | `accepted` holds |
 |---|---|---|---|
@@ -327,8 +327,11 @@ Five formats, each of which reads a text and writes a value.
 | `date-time` | a date, `T` or `t`, a time | section 5.6 `date-time` | the fields of both |
 | `duration` | `-`?`P`, a week alone, or a day and a time part | XML Schema 1.1 Part 2 section 3.4.27 `dayTimeDuration`, RFC 3339 Appendix A `dur-week` | `nanoseconds` |
 | `period` | `-`?`P`, years and months | XML Schema 1.1 Part 2 section 3.4.26 `yearMonthDuration` | `months` |
+| `epoch-seconds` | `-`? and digits, a count of seconds from the epoch | POSIX.1-2024 XBD section 4.19, Seconds Since the Epoch, in the form ltr8-io/ltr8-datetime#58 rules (A count of seconds) | `seconds`, `text`, and in some cases `date_time` |
 
 A case reading a text holds `input` or `octets`, and every accepted case holds `written`.
+
+The rest of this section is of the first five. A count of seconds has a section of its own.
 
 - **A value read** is the fields the library's value function receives, each an integer but
   `unknown_offset`, a boolean, and `nanoseconds`, a string. `nanosecond` is the fraction in
@@ -384,10 +387,72 @@ or a writer's refusal with a reason and, as for every value, no index:
 | `YEAR` | `date`, `date-time` | a year outside `0000` to `9999`, which the form cannot write |
 | `MAGNITUDE` | `duration` | a magnitude past 2^63 - 1 nanoseconds, the library's range, which no duration read has |
 | `MONTHS_RANGE` | `period` | a number of months outside -2^31 to 2^31 - 1, the library's range, which no period read has |
+| `FRACTION` | `epoch-seconds` | a fraction of a second, which the form cannot write (A count of seconds) |
 
 A port whose value cannot hold what one of these refuses lacks that reason's capability. One whose
 value holds some of it lacks the capability too, and its own tests write what it holds: a signed
 64-bit count of nanoseconds holds -2^63, which is past the range and refused for `MAGNITUDE`.
+
+## A count of seconds
+
+`epoch-seconds` reads a count of seconds from 1970-01-01T00:00:00Z, leap seconds not counted:
+POSIX's Seconds Since the Epoch (POSIX.1-2024, XBD section 4.19), in which "each and every day shall
+be accounted for by exactly 86400 seconds". POSIX leaves a negative count undefined: "If the year is
+<1970 or the value is negative, the relationship is undefined." This format reads one as RFC 9651
+section 3.3.7 does: "Dates have a data model that is similar to Integers, representing a (possibly
+negative) delta in seconds from 1970-01-01T00:00:00Z, excluding leap seconds." Its text is `["-"]
+1*DIGIT`: an optional `-`, then ASCII digits, with no leading zero unless `allow_leading_zeros` is
+set. `-0` is 0. It has no `+`, no fraction and no exponent. The form is the one
+ltr8-io/ltr8-datetime#58 proposes and the owner accepted
+([`docs/surface.md`](../../docs/surface.md), A count of seconds). RFC 9651's `sf-date` is `@` and
+such a count, of at most fifteen digits and with leading zeros allowed, and RFC 7519's NumericDate
+is such a count as a JSON number, which may hold a fraction.
+
+**A value read**, `accepted`, holds:
+
+- `seconds`: the count, an integer.
+- `text`: the count's canonical text, the one the writer writes: `-` before a negative count, then
+  digits, no leading zero, and `0` for zero. `007` read with `allow_leading_zeros` is `7`, and `-0`
+  is `0`. Which text this answer is awaits a ruling (The choices).
+- `date_time`, in some cases alone: the count as a date-time of the unknown offset, as the
+  `date-time` writer writes it under `rfc9557`, so ending in `Z`. Only a count in the years 0000 to
+  9999 has one. Whether a port converts a count so awaits a ruling (The choices).
+
+**A port's reader** asks every read of the format for each of its three answers, and holds each to
+the case:
+
+- the count, the host's integer, equals `seconds`;
+- the text equals `text`;
+- the instant, the host's type for one, names the instant of `seconds`: its whole seconds from the
+  epoch equal `seconds`, and it holds no fraction of a second;
+- where `accepted` holds `date_time`, the port's conversion of the count to its date-time of the
+  unknown offset, written by its `date-time` writer with no option, is exactly `date_time`. A case
+  without it asks nothing of the conversion.
+
+A refused case is refused alike by the read of each answer: the same reason and index, or the same
+constraint. `written` is the text the writer writes given the count, and given the instant, through
+each writer the port has. Every instant proposed for a port holds every count a parser admits
+([`docs/surface.md`](../../docs/surface.md), A count of seconds), so no read of an instant is
+refused where the case accepts the count.
+
+**A value written**, `value`, holds `seconds`, the whole seconds toward the past, an integer, and
+`nanosecond`, the fraction after them, from 0 to 999,999,999, as a Java `Instant` holds them:
+-1.5 seconds is `seconds` -2 and `nanosecond` 500000000. The reader makes the port's instant of the
+two and writes it, and where `nanosecond` is 0 it writes the count `seconds` too, through the writer
+of the integer where the port has one. The writer writes `-` and digits, no leading zero, and
+refuses a value with a fraction, for `FRACTION`, so that a write loses no part of a value unasked. A
+port whose value to be written holds no fraction lacks the capability `FRACTION`. The case format
+states no integer past 2^53 - 1, so no case writes a count past it.
+
+**A read of a range.** A case holds no range. A reader puts each text into a larger one: before the
+range a digit and a character beyond U+FFFF, `5` and U+1F600, and after it the digits `00`. A port
+that counts an index in another unit, or reads past the range's end, is then found. A refusal's
+index counts from the larger text's start, and a length is the range's.
+
+**The value judged.** To have the value of a case refused for a bound, the reader reads the text
+again with the case's options, `min`, `exclusive_min`, `max` and `exclusive_max` left out and `min`
+-999999999999999 and `max` 999999999999999 put in their place, since the default range would refuse
+it again. Where the count is past those, no read gives it, and no judgement is asked.
 
 ## The reading of `Z`
 
@@ -453,18 +518,18 @@ fields hold every case.
 
 ## The length of a text
 
-A `duration` and a `period` hold the length of the text they read to two options, before any
-character is read. Each is an integer.
+A `duration`, a `period` and an `epoch-seconds` hold the length of the text they read to two
+options, before any character is read. Each is an integer.
 
 | Option | Admits | Where a case does not set it |
 |---|---|---|
 | `min_length` | a text of at least this length, 0 or more | any length |
 | `max_length` | a text of at most this length, 1 to 512 | 64 |
 
-The length is the code points of the text (Indexes and lengths). A span is ASCII, so the unit
-changes no span's answer, but only why a text beyond ASCII is refused: for its length where its
-code points break an option, and otherwise for its form. A read of a range holds the range's
-length, and a read of octets that of the code points they decode to.
+The length is the code points of the text (Indexes and lengths). A span and a count are ASCII, so
+the unit changes no answer of theirs, but only why a text beyond ASCII is refused: for its length
+where its code points break an option, and otherwise for its form. A read of a range holds the
+range's length, and a read of octets that of the code points they decode to.
 
 A text of a length they refuse is refused for that, whatever else is wrong with it, naming the
 option and no index. The refusal is a constraint on the text: there is no value to judge or to hand
@@ -475,6 +540,10 @@ value the library reads has a text of 27 characters or fewer, so a longer one is
 limit of `n` code points admits at most `4n` octets of UTF-8, or `2n` UTF-16 units. A limit
 is on a text that is read, and a writer is not held to it: a duration's text may be longer than the
 one it was read from, as `P3W` is written `PT504H`.
+
+A count's lengths are a duration's, by ltr8-io/ltr8-datetime#58. The longest count a parser admits,
+`-999999999999999` at the widest bounds, is 16 characters, so a text of a count that is longer is
+led by zeros, or is past every bound. A count's text written is never longer than the one read.
 
 A `date`, a `time` and a `date-time` have neither option, since their form bounds them: the longest
 read are 10, 24 and 35 characters.
@@ -506,6 +575,18 @@ minute, second, offset hour, offset minute.
 | `OFFSET_HOUR` | an offset hour past `23` | its first digit |
 | `OFFSET_MINUTE` | an offset minute past `59` | its first digit |
 
+**A count of seconds** is judged for its length, then for its form from the left, then for its
+bounds in the order of the table of options. That is the order this README gives every format (The
+options), and the issue gives the count its lengths "as a duration's". Its text is read from octets
+too, as the other formats' are: octets are read where a text's UTF-8 is, and an `octets` case,
+octets that are no UTF-8, is refused at the first octet out of place, the index counting octets,
+where an octet beyond ASCII is out of place wherever it stands. Reading octets is optional for a
+port (Capabilities). Its one reason:
+
+| Reason | What is wrong | `index` |
+|---|---|---|
+| `DIGIT` | the first character that no text of the format holds there: one that is no ASCII digit, where a digit or the end is wanted, as in `+1`, `1.5` and `1 `; a digit after a leading `0` where `allow_leading_zeros` is not set, as in `007` and `-00`; and the end, where no digit has come, as in the empty text and `-` | that character, or the text's length |
+
 **A duration** is judged from the left for its form, then for its fraction's length, then for its
 magnitude: an optional `-`, `P`, then digits and `W` standing alone, or digits and `D`, or neither;
 then, if anything follows, `T` and one or more of digits and `H`, `M`, `S` in that order, the
@@ -528,7 +609,8 @@ digits and `Y`, digits and `M`, or both in that order, and nothing after `M`.
 ## The options
 
 A parser of each read format takes options, each unset until given, but `z_reading`, which holds
-`rfc9557` until given. A bound is a text of the format; the others are integers or texts of the
+`rfc9557` until given, and a count's `min`, `max` and `max_length`, which hold their defaults. A
+bound is a text of the format, and a count's an integer; the others are integers or texts of the
 format as the table says, and `z_reading` one of two names. The two of a length are judged
 before the text is read. A text refused for its form is refused for that next, and an accepted value
 is judged against each other option in the table's order, the first it breaks named as the
@@ -536,12 +618,13 @@ constraint.
 
 | Option | Of | Admits |
 |---|---|---|
-| `min_length`, `max_length` | `duration`, `period` | a text of that length (The length of a text) |
+| `min_length`, `max_length` | `duration`, `period`, `epoch-seconds` | a text of that length (The length of a text) |
+| `allow_leading_zeros` | `epoch-seconds` | a count led by zeros, as `007` and `-00`, where it is `true` |
 | `fraction_digits` | `time`, `date-time`, `duration` | a fraction that is a whole number of 10^-n seconds, n from 0 to 9 |
-| `min` | all five | the bound and after |
-| `exclusive_min` | all five | after the bound |
-| `max` | all five | the bound and before |
-| `exclusive_max` | all five | before the bound |
+| `min` | all six | the bound and after |
+| `exclusive_min` | all six | after the bound |
+| `max` | all six | the bound and before |
+| `exclusive_max` | all six | before the bound |
 | `multiple_of` | `duration`, `period` | a magnitude that is a whole multiple of it |
 | `z_reading` | `time`, `date-time` | no value: it says how `Z` is read and written (The reading of `Z`) |
 
@@ -557,22 +640,47 @@ as a `min` of `P1M`, a `max` of `P2M` and a `multiple_of` of `P3M` do, or an `ex
 last time of the day. Options are the library's own surface, which no standard speaks of; their
 answers are this README's.
 
+**The options of a count.** `allow_leading_zeros` is a boolean, off where it is unset and where it
+is `false`, and the standard's reading is off. It says how a text is read and is no constraint: the
+text it does not admit is refused for `DIGIT`. Where neither `min` nor `exclusive_min` is set, the
+lower bound is `min` -62167219200, 0000-01-01T00:00:00Z; where neither `max` nor `exclusive_max` is
+set, the upper bound is `max` 253402300799, 9999-12-31T23:59:59Z: the years of the other formats. A
+count past either is refused for that `min` or `max`. A bound that is set may reach
+±999,999,999,999,999, RFC 9651's range of an Integer, and a bound past it by its own figure makes
+no parser, an exclusive one among them, since the issue says "a bound past it makes no parser". A
+count past the widest, which the group `overflow-widest` reads with bounds set at the widest, is
+refused where no option moves it, which the test of `docs/limits.md` in ltr8-io-standards would call
+a limit. It is answered as the constraint `MIN` or `MAX` because the issue's point 5, accepted, says
+"No limit", and that answer rests on point 5. When the parser is made a bound that is set is
+compared with the other side's, set or by default, as `min_length` is with `max_length`: a `min` of
+300000000000 with no upper bound set makes no parser, nor does an `exclusive_min` of 253402300799.
+Options that build and admit no count, as an `exclusive_min` of 5 and an `exclusive_max` of 6 do,
+make a parser that refuses every text. Two of these readings await a ruling (The choices).
+
 A language whose options are fields with a zero value tells a 0 from one left out, as with a pointer
 in Go. A port whose type for an option cannot hold a number that a case states cannot be given it,
-and that is its refusal. Seven cases state one below 0, which an unsigned integer cannot hold:
+and that is its refusal. 231 cases state an option below 0, 222 of them a count's bound, which is
+signed. Nine state a length or `fraction_digits` below 0, which an unsigned integer cannot hold:
 `choice-length-limit.duration.refused.1` and `.2`, `choice-length-limit.period.refused.1` and `.2`,
-`options.time.124`, `options.date-time.77` and `options.duration.147`. Its reader passes those, as
-cases run and not skipped, and asserts their number.
+`options.time.124`, `options.date-time.77`, `options.duration.147`, and
+`epoch-seconds-length.refused.1` and `.2`, which the capability `epoch_seconds` marks. Its reader
+passes those it asks, as cases run and not skipped, and asserts their number.
 
 ## The capabilities
 
+`epoch_seconds` is the hub's own: a case whose `format` is `epoch-seconds` marks it, and a port that
+has no such format lacks it. A port that declares it skips every case of that format and no other,
+so it is never asked to pass a case by leaving out an option.
+
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `octets` | 488 | it reads no octets |
-| `lone_surrogates` | 20 | its string cannot hold a lone surrogate, or is octets |
+| `octets` | 505 | it reads no octets |
+| `lone_surrogates` | 25 | its string cannot hold a lone surrogate, or is octets |
 | `YEAR` | 8 | its date cannot hold a year outside `0000` to `9999` |
 | `MAGNITUDE` | 4 | its duration cannot hold more than 2^63 - 1 nanoseconds either side of zero |
 | `MONTHS_RANGE` | 2 | its period cannot hold months outside -2^31 to 2^31 - 1 |
+| `FRACTION` | 15 | its count of seconds to be written cannot hold a fraction of a second |
+| `epoch_seconds` | 1,091 | it has no format `epoch-seconds` |
 
 Each port's declarations are in
 [`docs/differences.md`](../../docs/differences.md).
@@ -593,12 +701,18 @@ Each port's declarations are in
 | [`date-time-grammar`](date-time-grammar.json) | 192 | Each character of a date-time put to another, its separator, its parts | section 5.6 and its note |
 | [`duration-grammar`](duration-grammar.json) | 375 | Each character of a duration put to another, cut and continued | XML Schema sections 3.3.6.2 and 3.4.27, RFC 3339 Appendix A |
 | [`duration-values`](duration-values.json) | 43 | Durations of each component and their sums, to the magnitude's edge | the same |
+| [`epoch-seconds-grammar`](epoch-seconds-grammar.json) | 394 | Counts of seconds with each character put to another, cut and continued, texts a host's reading of a number takes, and the cases ltr8-io/ltr8-datetime#58 names | ltr8-io/ltr8-datetime#58, and this README, A count of seconds |
+| [`epoch-seconds-leading-zeros`](epoch-seconds-leading-zeros.json) | 75 | Texts of a count led by zeros and not, with `allow_leading_zeros` unset, `true` and `false` | the same |
+| [`epoch-seconds-length`](epoch-seconds-length.json) | 92 | Counts at the length limit and past it, by default, set lower and higher, at its upper bound, and at and below a least length, led by zeros and not, in ASCII, beyond it and as octets; a length judged before the form and the bounds; lengths that admit nothing | the same, and The length of a text |
+| [`epoch-seconds-options`](epoch-seconds-options.json) | 357 | Each bound at its figure and either side, alone and together, at the widest and past it, beside `allow_leading_zeros`, after a text refused for its form, and bounds that admit nothing | the same, and The options |
+| [`epoch-seconds-range`](epoch-seconds-range.json) | 127 | The default range's edges and past them, the widest figure of a bound and past it, counts past 64 bits with and without leading zeros and at the widest bounds, and counts with their date-time, either side of leap seconds | the same, and POSIX.1-2024 XBD section 4.19 |
+| [`epoch-seconds-writing`](epoch-seconds-writing.json) | 33 | Counts written, and values with a fraction of a second, refused | the same |
 | [`first-fault`](first-fault.json) | 35 | Texts with two faults, refused for the one judged first | this README's order |
 | [`fractions`](fractions.json) | 108 | Fractions of one to nine digits | section 5.6 |
 | [`host-patterns`](host-patterns.json) | 322 | Texts that a host's own reader, its pattern or its reading of a number takes and the grammar does not: ISO 8601's other forms, digits of other scripts, a sign, a space or an underscore in a number, a letter that folds to ASCII's, a line's end | RFC 3339 section 5.6, XML Schema 1.1 Part 2 section 3.3.6.2 |
 | [`host-values`](host-values.json) | 328 | Instants before year 0000 and after 9999, bounds further apart than 64 bits of nanoseconds, a time its offset carries into another day, `-00:00` as a bound, each number of fraction digits, steps past what a floating point number holds, and date-times written at the edges of the years | this README, The formats and The options |
 | [`module-tables`](module-tables.json) | 98 | Refusals first stated as one port's test tables, of which no port is the reference | as each case's format |
-| [`octets`](octets.json) | 444 | Octets that are no UTF-8: before, after and in place of each character of each format, alone, cut short where the text ends, beside a whole character beyond ASCII, beside a fault in ASCII, and under an option | this README |
+| [`octets`](octets.json) | 457 | Octets that are no UTF-8: before, after and in place of each character of each format, alone, cut short where the text ends, beside a whole character beyond ASCII, beside a fault in ASCII, and under an option | this README |
 | [`offsets`](offsets.json) | 72 | `Z`, `z`, `+00:00`, `-00:00`, and offsets to `±23:59`, past `±18:00` among them, read under the default reading of `Z` | RFC 3339 sections 4.3 and 5.6, RFC 9557 section 2.2 |
 | [`options`](options.json) | 513 | Each option at its bound and either side, together, after a syntax refusal, and refused | this README |
 | [`period-grammar`](period-grammar.json) | 158 | Each character of a period put to another, cut and continued | XML Schema section 3.4.26 |
@@ -607,7 +721,7 @@ Each port's declarations are in
 | [`sampled`](sampled.json) | 399 | Valid texts with one to three characters changed, removed or added, seeded | as each case's format |
 | [`time-fields`](time-fields.json) | 99 | Each field of a time and its offset at the edges of its range and past them | section 5.6 |
 | [`time-grammar`](time-grammar.json) | 461 | Each character of a time put to another, the time cut and continued | section 5.6 |
-| Total | 5,364 | | |
+| Total | 6,455 | | |
 
 Every verdict and every value read is computed twice: by `../tools/write_cases.py`'s own scan,
 written from this README, and by regular expressions written from RFC 3339 section 5.6's ABNF and
@@ -617,6 +731,17 @@ for a span's exact value, which share nothing with it. Where the two differ, the
 `choice-` family of that difference, wherever it was drawn, and its answer is the library's; any
 other difference stops the writer. The reason and the index are the scan's, by the rules above; no
 standard names either.
+
+A count of seconds is computed twice by `../tools/epoch_seconds.py`: by its own scan, written from
+this README, and by a regular expression of its grammar with Python's `int` and `str`, the longest
+prefix of the text that a count begins with for the index, an interval of `fractions` for the
+bounds, and `datetime` for a date-time. Each of the cases ltr8-io/ltr8-datetime#58 names is held
+to the answer the issue gives it. Any difference stops the writer, and so does each of 140 classes
+of case that it requires and does not find: each fault at the first character and at a later one,
+each reason at each index to 11, each setting of `allow_leading_zeros` for each of `0`, `-0`, `00`,
+`-00`, `007` and `-007`, each bound at the edges, each length at 64 and 512, each order of two
+faults, counts past 64 bits, the seconds either side of a leap second, and the writer's two
+answers among them.
 
 ## The library's choices
 
@@ -666,7 +791,7 @@ this list onto its port's kind of refusal.
 
 | `max_length` of | Default | Ceiling |
 |---|---:|---:|
-| `duration`, `period` | 64 | 512 |
+| `duration`, `period`, `epoch-seconds` | 64 | 512 |
 
 ## The choices
 
@@ -676,10 +801,21 @@ outside a `choice-` family whose `written` is not its `input`; for a duration, e
 day or more, which XML Schema 1.1 Part 2 Appendix E.2's `duDayTimeCanonicalFragmentMap` writes
 with a `D`.
 
+For a count of seconds each row is a reading that awaits the owner's ruling, and names every case
+whose answer the other reading would change. `../tools/epoch_seconds.py` finds them by asking each
+case again under the other reading, and `check.py` holds each of those four rows to its list. A case
+may rest on more than one. Three readings that the issue or this README settle are no row: the order
+of judgement and the reading of octets (The reasons a text is refused for), and a bound past the
+widest by its own figure (The options).
+
 | Choice | Made by | Cases |
 |---|---|---|
 | A time and a date-time are written with `T` and `Z` in upper case, an offset of zero as the reading of `Z` writes it (`Z` for a read of `z` or `-00:00`), and a fraction in the fewest digits that state it, where RFC 3339 states no canonical text | this README, The formats and The reading of `Z` | `date-time-grammar.date-time.82`, `date-time-grammar.separator.2`, `date-time-grammar.parts.6`, `fractions.time.4`, `fractions.date-time.4`, `fractions.time.10`, `fractions.date-time.10`, `fractions.time.11`, `fractions.date-time.11`, `fractions.time.16`, `fractions.date-time.16`, `fractions.time.17`, `fractions.date-time.17`, `fractions.time.22`, `fractions.date-time.22`, `fractions.time.23`, `fractions.date-time.23`, `fractions.time.28`, `fractions.date-time.28`, `fractions.time.29`, `fractions.date-time.29`, `fractions.time.34`, `fractions.date-time.34`, `fractions.time.35`, `fractions.date-time.35`, `fractions.time.40`, `fractions.date-time.40`, `fractions.time.41`, `fractions.date-time.41`, `fractions.time.46`, `fractions.date-time.46`, `fractions.time.47`, `fractions.date-time.47`, `fractions.time.52`, `fractions.date-time.52`, `fractions.time.53`, `fractions.date-time.53`, `offsets.time.2`, `offsets.date-time.2`, `offsets.date-time-edge.3`, `offsets.date-time-edge.4`, `offsets.time.4`, `offsets.date-time.4`, `offsets.date-time-edge.7`, `offsets.date-time-edge.8`, `time-grammar.time.83`, `host-values.digits.12`, `host-values.digits.19`, `host-values.digits.26`, `host-values.digits.33`, `host-values.digits.40`, `host-values.digits.47`, `host-values.digits.54`, `host-values.digits.61`, `host-values.digits.66`, `host-values.instant.5`, `host-values.unknown.3`, `host-values.unknown.5`, `host-values.unknown.10`, `host-values.unknown.11`, `host-values.unknown.13`, `host-values.unknown.17`, `options.date-time.9`, `options.date-time.19`, `options.date-time.29`, `options.date-time.69`, `time-fields.offset.37` |
 | A duration is written in hours carrying its days and weeks, where Appendix E.2's canonical text carries days | this README, The formats | `duration-grammar.duration.50`, `duration-grammar.duration.63`, `duration-grammar.duration.75`, `duration-grammar.duration.88`, `duration-grammar.duration.100`, `duration-grammar.duration.113`, `duration-grammar.duration.125`, `duration-grammar.duration.153`, `duration-grammar.duration.155`, `duration-grammar.duration.157`, `duration-grammar.duration.202`, `duration-grammar.duration.248`, `duration-grammar.duration.262`, `duration-values.duration.11`, `duration-values.duration.18`, `duration-values.duration.19`, `duration-values.duration.20`, `duration-values.duration.21`, `duration-values.duration.28`, `duration-values.duration.29`, `duration-values.duration.30`, `duration-values.duration.31`, `duration-values.duration.32`, `duration-values.duration.33`, `duration-values.duration.34`, `duration-values.duration.35`, `duration-values.duration.36`, `duration-values.duration.37`, `duration-values.duration.39`, `options.duration.12`, `options.duration.13`, `options.duration.26`, `options.duration.27`, `options.duration.40`, `options.duration.41`, `options.duration.54`, `options.duration.55`, `options.duration.96`, `options.duration.97`, `options.duration.110`, `options.duration.111`, `options.duration.124`, `sampled.duration.24`, `sampled.duration.30`, `sampled.duration.34`, `sampled.duration.46`, `sampled.duration.54`, `sampled.duration.57`, `sampled.duration.68`, `sampled.duration.74`, `host-values.step.2`, `host-values.step.10`, `host-values.step.11`, `host-values.bound.119`, `host-values.bound.120`, `host-values.bound.121`, `host-values.bound.124`, `host-values.bound.125`, `host-values.bound.127`, `host-values.bound.128`, `host-values.bound.129`, `host-values.bound.131`, `host-values.bound.133`, `host-values.bound.135`, `host-values.bound.136`, `host-values.bound.137` |
+| The text answer of a count is its canonical text, the text the writer writes, and not the text as read | Awaiting a ruling (`docs/surface.md`, A count of seconds). The other reading answers the text as read, leading zeros and `-0` kept | `epoch-seconds-grammar.issue.2`, `epoch-seconds-grammar.issue.10`, `epoch-seconds-leading-zeros.zeros.4`, `epoch-seconds-leading-zeros.zeros.5`, `epoch-seconds-leading-zeros.zeros.6`, `epoch-seconds-leading-zeros.zeros.8`, `epoch-seconds-leading-zeros.zeros.11`, `epoch-seconds-leading-zeros.zeros.14`, `epoch-seconds-leading-zeros.zeros.17`, `epoch-seconds-leading-zeros.zeros.20`, `epoch-seconds-leading-zeros.zeros.23`, `epoch-seconds-leading-zeros.zeros.26`, `epoch-seconds-leading-zeros.zeros.29`, `epoch-seconds-leading-zeros.zeros.32`, `epoch-seconds-leading-zeros.zeros.35`, `epoch-seconds-leading-zeros.zeros.38`, `epoch-seconds-range.overflow-zeros.1`, `epoch-seconds-range.overflow-zeros.2`, `epoch-seconds-range.overflow-zeros.9`, `epoch-seconds-range.overflow-zeros.10`, `epoch-seconds-range.conversion.19`, `epoch-seconds-range.conversion.20`, `epoch-seconds-options.beside.1`, `epoch-seconds-options.beside.3`, `epoch-seconds-options.beside.4`, `epoch-seconds-options.beside.8`, `epoch-seconds-length.default.1`, `epoch-seconds-length.default.2`, `epoch-seconds-length.upper.1`, `epoch-seconds-length.upper.10`, `epoch-seconds-length.least.2`, `epoch-seconds-length.set.1`, `epoch-seconds-length.set.19`, `epoch-seconds-length.set.33` |
+| A bound a caller sets, `min` or `exclusive_min`, `max` or `exclusive_max`, replaces the default of its side | Awaiting a ruling; the library points this way, with one bound a side, `min` or `exclusive_min` and `max` or `exclusive_max`, and no two set on one side. The other holds the default `min` until `min` itself is set, and the default `max` until `max` is, so that an exclusive bound narrows the default range and never widens it | `epoch-seconds-options.single.33`, `epoch-seconds-options.single.39`, `epoch-seconds-options.single.41`, `epoch-seconds-options.single.42`, `epoch-seconds-options.single.46`, `epoch-seconds-options.single.47`, `epoch-seconds-options.wide.41`, `epoch-seconds-options.wide.42`, `epoch-seconds-options.wide.43`, `epoch-seconds-options.wide.44`, `epoch-seconds-options.wide.45`, `epoch-seconds-options.wide.46`, `epoch-seconds-options.wide.60`, `epoch-seconds-options.wide.73`, `epoch-seconds-options.wide.74`, `epoch-seconds-options.wide.75`, `epoch-seconds-options.wide.76`, `epoch-seconds-options.wide.77`, `epoch-seconds-options.wide.78`, `epoch-seconds-options.wide.79`, `epoch-seconds-options.wide.101`, `epoch-seconds-options.wide.102`, `epoch-seconds-options.wide.103`, `epoch-seconds-options.wide.104`, `epoch-seconds-options.wide.105`, `epoch-seconds-options.wide.106`, `epoch-seconds-options.wide.113`, `epoch-seconds-options.wide.114`, `epoch-seconds-options.wide.115`, `epoch-seconds-options.wide.116`, `epoch-seconds-options.wide.117`, `epoch-seconds-options.wide.118`, `epoch-seconds-options.wide.119`, `epoch-seconds-options.wide.120`, `epoch-seconds-options.wide.153`, `epoch-seconds-options.wide.154`, `epoch-seconds-options.wide.155`, `epoch-seconds-options.wide.156`, `epoch-seconds-options.wide.157`, `epoch-seconds-options.wide.158`, `epoch-seconds-options.wide.159`, `epoch-seconds-options.wide.181`, `epoch-seconds-options.wide.182`, `epoch-seconds-options.wide.183`, `epoch-seconds-options.wide.184`, `epoch-seconds-options.wide.185`, `epoch-seconds-options.wide.186`, `epoch-seconds-options.wide.200`, `epoch-seconds-options.wide.213`, `epoch-seconds-options.wide.214`, `epoch-seconds-options.wide.215`, `epoch-seconds-options.wide.216`, `epoch-seconds-options.wide.217`, `epoch-seconds-options.wide.218`, `epoch-seconds-options.wide.219`, `epoch-seconds-options.wide.221`, `epoch-seconds-options.wide.222`, `epoch-seconds-options.wide.223`, `epoch-seconds-options.wide.224`, `epoch-seconds-options.wide.225`, `epoch-seconds-options.wide.226`, `epoch-seconds-options.wide.240` |
+| A bound a caller sets is held to the other side's default when the parser is made, as `min_length` is to the default `max_length` | Awaiting a ruling; the library points this way, since `min_length` is compared with `max_length` "set or by default". The other compares a parser's set bounds with each other alone, so that these options make a parser that refuses every text | `epoch-seconds-options.refused.16`, `epoch-seconds-options.refused.17`, `epoch-seconds-options.refused.18`, `epoch-seconds-options.refused.19` |
+| A count in the years 0000 to 9999 converts to a date-time of the unknown offset | Awaiting a ruling: ltr8-io/ltr8-datetime#58's point 4 proposes it, and the owner's words on that point do not speak of it. The cases named hold `date_time` | `epoch-seconds-range.leap-second.1`, `epoch-seconds-range.leap-second.2`, `epoch-seconds-range.leap-second.3`, `epoch-seconds-range.leap-second.4`, `epoch-seconds-range.leap-second.5`, `epoch-seconds-range.leap-second.6`, `epoch-seconds-range.conversion.1`, `epoch-seconds-range.conversion.2`, `epoch-seconds-range.conversion.3`, `epoch-seconds-range.conversion.4`, `epoch-seconds-range.conversion.5`, `epoch-seconds-range.conversion.6`, `epoch-seconds-range.conversion.7`, `epoch-seconds-range.conversion.8`, `epoch-seconds-range.conversion.9`, `epoch-seconds-range.conversion.10`, `epoch-seconds-range.conversion.11`, `epoch-seconds-range.conversion.12`, `epoch-seconds-range.conversion.13`, `epoch-seconds-range.conversion.14`, `epoch-seconds-range.conversion.15`, `epoch-seconds-range.conversion.16`, `epoch-seconds-range.conversion.17`, `epoch-seconds-range.conversion.18`, `epoch-seconds-range.conversion.19`, `epoch-seconds-range.conversion.20` |
 
 ## Disputed cases
 
@@ -706,4 +842,5 @@ ruff format --check conformance/tools  # the layout, by the same
 
 `ltr8cases.py` is ltr8-io-standards' shared code, copied byte for byte; it is changed there and
 synced. A new case goes at the end of its group in `write_cases.py`, so that no id moves; a new
-family is a new file here, written by the tool, with its row in the table above.
+family is a new file here, written by the tool, with its row in the table above. `epoch_seconds.py`
+writes the cases of `epoch-seconds` for `write_cases.py`, and its own groups of `octets`.

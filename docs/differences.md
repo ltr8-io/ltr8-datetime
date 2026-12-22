@@ -51,6 +51,14 @@ The writers of the Rust and of the Python refuse nothing, therefore. The last tw
 limits of its read: the Rust's `Limit::Magnitude` and `Limit::MonthsRange`, and the Python's
 `MAGNITUDE` and `MONTHS_RANGE`, refuse a text past the range, as limits and not as reasons.
 
+Each list above is of the port at the commit of the suite it pins. The format `epoch-seconds`, of
+ltr8-datetime#58, is in no port. A port that reads the suite at a commit holding its cases, and has
+not the format, declares that it lacks `epoch_seconds`, the hub's own capability, and skips the
+1,091 cases it marks: those of that format, and none of another, so nothing changes for the five
+formats it has. A port that has the format declares `FRACTION` where its value to be written holds
+no fraction of a second: the Python and the Rust, as proposed (`docs/surface.md`, A count of
+seconds).
+
 ## Ones that change an answer
 
 ### An offset past ±18:00
@@ -64,6 +72,20 @@ the value its `parse` answers is the one that differs. The rule is in
 `±18:00`*, and allows this and nothing wider.
 
 ## Ones that change no answer
+
+### The types of a count of seconds
+
+Proposed, awaiting a ruling, but the Java's, which is being written. Each answer of a count of
+seconds is the host's type where it has one (`docs/surface.md`, A count of seconds): the count is
+a `long`, a `number`, an `int`, an `int64` and an `i64`, and the text a `String`, a `string`, a
+`str`, a `string`, and in the Rust a `Display` of 16 bytes on the stack, since the crate allocates
+nothing. A TypeScript `number` holds every count a parser admits, since the widest,
+±999,999,999,999,999, is below 2^53. The instant is the Java's `Instant`, the TypeScript's
+`EpochInstant`, the Python's `EpochInstant`, the Go's `time.Time` in `UnknownOffset()`, and none in
+the Rust. The TypeScript's and the Python's are their own, since a `Date` and a `Temporal.Instant`
+hold ±8.64 × 10^12 seconds and a `datetime` begins at year 1, after the default range begins. Each
+holds every count a parser admits. The cases state the count and the text, and hold an instant by
+its seconds, so the types change no answer.
 
 ### An offset with seconds
 
