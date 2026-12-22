@@ -940,25 +940,50 @@ RFC = {ZEROS: True, DIGITS: 15} | WIDE
 RFC_DEFAULT = {ZEROS: True, DIGITS: 15}
 # The working group's date.json, httpwg/structured-field-tests at d2631437, each raw text without
 # its "@", with the test's name. The answers are this library's; the test's own are in the README.
+# The working group's date.json, httpwg/structured-field-tests at d2631437, each raw text without
+# its "@", with the test's name and the verdict the file states for it, copied by hand: the value
+# expected, ("can_fail", the value) where a parser may fail it, or None where it must fail. The
+# answers are this library's, held to those verdicts by ``held_to_working_group``.
 WORKING_GROUP = [
-    ("0", "date - 1970-01-01 00:00:00"),
-    ("1659578233", "date - 2022-08-04 01:57:13"),
-    ("-1659578233", "date - 1917-05-30 22:02:47"),
-    ("2147483648", "date - 2^31"),
-    ("4294967296", "date - 2^32"),
-    ("253402214400", "interoperability max date - 9999-12-31 00:00:00"),
-    ("-62135596800", "interoperability min date - 0001-01-01 00:00:00"),
-    ("1659578233.12", "date - decimal"),
-    ("999999999999999", "syntactic max date - 999,999,999,999,999"),
-    ("-999999999999999", "syntactic min date - -999,999,999,999,999"),
-    ("1000000000000000", "too large syntactic date - 1,000,000,000,000,000"),
-    ("-1000000000000000", "too small syntactic date - -1,000,000,000,000,000"),
-    ("-0", "date with negative zero"),
-    ("", "date - empty"),
-    ("-", "date - sign only"),
-    (" 12345678", "date - space"),
-    ("abc", "date - non-digit"),
+    ("0", "date - 1970-01-01 00:00:00", 0),
+    ("1659578233", "date - 2022-08-04 01:57:13", 1659578233),
+    ("-1659578233", "date - 1917-05-30 22:02:47", -1659578233),
+    ("2147483648", "date - 2^31", 2147483648),
+    ("4294967296", "date - 2^32", 4294967296),
+    ("253402214400", "interoperability max date - 9999-12-31 00:00:00", 253402214400),
+    ("-62135596800", "interoperability min date - 0001-01-01 00:00:00", -62135596800),
+    ("1659578233.12", "date - decimal", None),
+    ("999999999999999", "syntactic max date - 999,999,999,999,999", ("can_fail", WIDEST)),
+    ("-999999999999999", "syntactic min date - -999,999,999,999,999", ("can_fail", -WIDEST)),
+    ("1000000000000000", "too large syntactic date - 1,000,000,000,000,000", None),
+    ("-1000000000000000", "too small syntactic date - -1,000,000,000,000,000", None),
+    ("-0", "date with negative zero", 0),
+    ("", "date - empty", None),
+    ("-", "date - sign only", None),
+    (" 12345678", "date - space", None),
+    ("abc", "date - non-digit", None),
 ]
+
+
+def held_to_working_group(name: str, verdict, widest: dict, default: dict) -> None:
+    """Stops the writer where a case made from one of the working group's tests answers otherwise
+    than the README says of its verdict: a test that must fail refused under both settings; a value
+    expected accepted as it under both; a test that may fail refused for its bound under the
+    default range and accepted under the widest."""
+    if verdict is None:
+        fine = "refused" in widest and "refused" in default
+    elif isinstance(verdict, tuple):
+        fine = widest.get("accepted", {}).get("seconds") == verdict[1] and default.get(
+            "refused", {}
+        ).get("constraint") in ("min", "max")
+    else:
+        fine = all(c.get("accepted", {}).get("seconds") == verdict for c in (widest, default))
+    if not fine:
+        raise SystemExit(
+            f"{FORMAT}: the working group's {name!r} is {verdict}: {widest}, {default}"
+        )
+
+
 # RFC 9651 section 4.2.4 at its edge: fifteen digits and sixteen, signed and not, led by zeros.
 RFC_EDGES = [
     "123456789012345",
@@ -1059,14 +1084,14 @@ def anchors() -> None:
 
 def digit_cases(w) -> None:
     """The family of the bound on a count's digits."""
-    seen: set[tuple] = set()
+    seen: dict[tuple, dict] = {}
 
-    def once(group: str, text: str, options: dict, octets=None, convert: bool = False) -> None:
+    def once(group: str, text: str, options: dict, octets=None, convert: bool = False) -> dict:
         """A case read, unless the family holds its text and options already."""
         key = (text, octets, tuple(sorted(options.items())), convert)
         if key not in seen:
-            seen.add(key)
-            read(w, group, text, options, octets=octets, convert=convert)
+            seen[key] = read(w, group, text, options, octets=octets, convert=convert)
+        return seen[key]
 
     w.family(
         "epoch-seconds-digits",
@@ -1186,9 +1211,10 @@ def digit_cases(w) -> None:
     ]:
         refuse_options(w, "refused", options)
     # RFC 9651's setting: the working group's dates, and the edges of section 4.2.4.
-    for text, _name in WORKING_GROUP:
-        once("rfc9651", text, RFC)
-        once("rfc9651", text, RFC_DEFAULT)
+    for text, name, verdict in WORKING_GROUP:
+        held_to_working_group(
+            name, verdict, once("rfc9651", text, RFC), once("rfc9651", text, RFC_DEFAULT)
+        )
     for text in RFC_EDGES:
         once("rfc9651", text, RFC)
         once("rfc9651", text, RFC_DEFAULT)
@@ -1785,7 +1811,7 @@ def digit_classes() -> list[tuple[str, Callable[[dict], bool]]]:
             lambda c: bounded(c) and len(opts(c)) > 2 and c.get("refused") == {"options": True},
         )
     )
-    for text, name in WORKING_GROUP:
+    for text, name, _verdict in WORKING_GROUP:
         for setting, label in ((RFC, "the widest range"), (RFC_DEFAULT, "the default range")):
             out.append(
                 (
