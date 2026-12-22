@@ -44,7 +44,9 @@ is answered here for every port.
 - a `CLAUDE.md` of its own: its build, the checks before a pull request, its conventions, its
   invariants each with the test that holds it, and its release steps. It says the port is managed
   from here. A worker on the port reads that and not this repository's.
-- no runtime dependency outside the ltr8 family: another ltr8 library, and nothing else.
+- no runtime dependency outside the ltr8 family: another ltr8 library, and nothing else. Not
+  ltr8-number: the library reads and counts a count's digits itself (the owner, 2026-12-22, on #58:
+  "don't put a dependency on ltr8-number though").
 - a `README.md` with the siblings' sections, Issues and contributions and the Licence's copyright
   line among them, and a `CONTRIBUTING.md` that points here.
 - the `LICENSE` every ltr8 repository carries, and a `NOTICE`.
