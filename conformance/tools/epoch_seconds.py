@@ -16,16 +16,12 @@ recomputes every case under each reading that awaits a ruling, so that each row 
 table of choices names exactly the cases whose answer that reading decides.
 """
 
-# The tables of texts and of classes are held dense on purpose, one row a line, as write_cases.py's
-# are (ruff.toml, per-file-ignores), which ltr8-io-standards keeps for every hub.
-# ruff: noqa: E501
-
 from __future__ import annotations
 
 import datetime as dt
 import re
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from fractions import Fraction
 
 import ltr8cases as lc
@@ -64,16 +60,14 @@ class Readings:
     - ``defaults_unjudged``: a parser's bounds are compared when it is made with each other alone,
       and not with the other side's default, so that a ``min`` past the default ``max`` makes a
       parser that refuses every text.
-    - ``admitted_widest``: a bound is held to the widest by what it admits, so that an
-      ``exclusive_max`` of one past the widest makes a parser.
-    - ``length``: when a length is judged: ``first``, before the syntax, as a duration's; or
-      ``after_syntax``, before the bounds; or ``last``.
+    - ``length``: when a length is judged: ``first``, before the syntax, as a duration's, which
+      is settled and no choice; or ``after_syntax``, before the bounds; or ``last``. The other two
+      serve ``coverage`` alone, to find the cases where two faults meet.
     """
 
     text_as_read: bool = False
     default_until_named: bool = False
     defaults_unjudged: bool = False
-    admitted_widest: bool = False
     length: str = "first"
 
 
@@ -154,13 +148,8 @@ def builds(options: dict, readings: Readings = RULED) -> bool:
     for name in BOUNDS:
         if name not in options:
             continue
-        b = options[name]
-        if readings.admitted_widest:
-            past = {"min": b < -WIDEST, "exclusive_min": b < -WIDEST - 1,
-                    "max": b > WIDEST, "exclusive_max": b > WIDEST + 1}[name]  # fmt: skip
-        else:
-            past = abs(b) > WIDEST
-        if past:
+        # A bound past the widest by its own figure makes no parser, an exclusive one among them.
+        if abs(options[name]) > WIDEST:
             return False
     low, high = defaults(options, readings)
     lowers = [lower_of(options, readings)]
@@ -340,8 +329,14 @@ def digits_of(n: int) -> str:
 # Writing the cases
 
 
-def read(w, group: str, text: str = "", options: dict | None = None, octets: bytes | None = None,
-         convert: bool = False) -> dict:  # fmt: skip
+def read(
+    w,
+    group: str,
+    text: str = "",
+    options: dict | None = None,
+    octets: bytes | None = None,
+    convert: bool = False,
+) -> dict:
     """A case reading ``text`` (or ``octets``) under ``options``, answered by both means."""
     options = options or {}
     assert builds(options), options
@@ -475,9 +470,27 @@ ISSUE = [
 
 WIDE = {"min": -WIDEST, "max": WIDEST}
 # Counts past 64 bits and at their edges, and one that 2^64 wraps to a count of the range.
-OVERFLOW = [str(n) for n in (2**31 - 1, 2**31, 2**32, 2**53 - 1, 2**53, 2**63 - 1, 2**63, 2**64 - 1,
-                             2**64, 2**64 + 5, 2**64 + 1659578233, 10**19, 10**20 - 1, 10**20,
-                             10**30, 10**40 + 7)]  # fmt: skip
+OVERFLOW = [
+    str(n)
+    for n in (
+        2**31 - 1,
+        2**31,
+        2**32,
+        2**53 - 1,
+        2**53,
+        2**63 - 1,
+        2**63,
+        2**64 - 1,
+        2**64,
+        2**64 + 5,
+        2**64 + 1659578233,
+        10**19,
+        10**20 - 1,
+        10**20,
+        10**30,
+        10**40 + 7,
+    )
+]
 OVERFLOW += ["-" + t for t in OVERFLOW] + [str(-(2**31)), str(-(2**31) - 1), str(-(2**63) + 1)]
 
 
@@ -499,12 +512,51 @@ def cases(w) -> None:
             if text not in seen:
                 seen.add(text)
                 read(w, "edit", text)
-    for text in ["+-1", "-+1", "--1", "- 1", "1-", "1_000", "1e5", "1E5", "0x10", "0b1", "0o7",
-                 "1.0", "1.", ".5", "1,5", "\u22121", "\t1", "1\t", "\n1", "1\r\n", "1\u0000",
-                 "\ufeff1", "\u00a01", "1\u00a0", "Infinity", "-Infinity", "NaN", "@1659578233",
-                 "1659578233Z", "1L", "1n", "\u0661\u0662", "\uff11\uff12", "\u00b2", "\u0967",
-                 "1659578233.000", "1659578233.5", "1.6e9", "\ud800", "1\udc00", "-\ud800",
-                 "\U0001d7cf\U0001d7ce", "-\U0001f600"]:  # fmt: skip
+    for text in [
+        "+-1",
+        "-+1",
+        "--1",
+        "- 1",
+        "1-",
+        "1_000",
+        "1e5",
+        "1E5",
+        "0x10",
+        "0b1",
+        "0o7",
+        "1.0",
+        "1.",
+        ".5",
+        "1,5",
+        "\u22121",
+        "\t1",
+        "1\t",
+        "\n1",
+        "1\r\n",
+        "1\u0000",
+        "\ufeff1",
+        "\u00a01",
+        "1\u00a0",
+        "Infinity",
+        "-Infinity",
+        "NaN",
+        "@1659578233",
+        "1659578233Z",
+        "1L",
+        "1n",
+        "\u0661\u0662",
+        "\uff11\uff12",
+        "\u00b2",
+        "\u0967",
+        "1659578233.000",
+        "1659578233.5",
+        "1.6e9",
+        "\ud800",
+        "1\udc00",
+        "-\ud800",
+        "\U0001d7cf\U0001d7ce",
+        "-\U0001f600",
+    ]:
         read(w, "host", text)
 
     w.family(
@@ -513,9 +565,33 @@ def cases(w) -> None:
         " allow_leading_zeros unset, true and false; each count read is written with no leading"
         " zero.",
     )
-    texts = ["0", "-0", "00", "-00", "007", "-007", "000", "01", "-01", "0000000000", "0" * 20 + "1659578233",
-             "-" + "0" * 20 + "1659578233", "-01659578233", "0x", "-0x", "00x", "0.5", "00.5", "-0.5",
-             "0 ", "00 ", "0-", "000-1", "-", "0" * 9 + "x"]  # fmt: skip
+    texts = [
+        "0",
+        "-0",
+        "00",
+        "-00",
+        "007",
+        "-007",
+        "000",
+        "01",
+        "-01",
+        "0000000000",
+        "0" * 20 + "1659578233",
+        "-" + "0" * 20 + "1659578233",
+        "-01659578233",
+        "0x",
+        "-0x",
+        "00x",
+        "0.5",
+        "00.5",
+        "-0.5",
+        "0 ",
+        "00 ",
+        "0-",
+        "000-1",
+        "-",
+        "0" * 9 + "x",
+    ]
     for text in texts:
         for options in (None, {ZEROS: True}, {ZEROS: False}):
             read(w, "zeros", text, options)
@@ -527,8 +603,23 @@ def cases(w) -> None:
         " counts with their date-time of the unknown offset, among them either side of three leap"
         " seconds, which are not counted.",
     )
-    for n in [0, 1, -1, LEAST, LEAST - 1, LEAST + 1, MOST, MOST + 1, MOST - 1, WIDEST, -WIDEST,
-              WIDEST + 1, -WIDEST - 1, -62135596800, 253402214400]:  # fmt: skip
+    for n in [
+        0,
+        1,
+        -1,
+        LEAST,
+        LEAST - 1,
+        LEAST + 1,
+        MOST,
+        MOST + 1,
+        MOST - 1,
+        WIDEST,
+        -WIDEST,
+        WIDEST + 1,
+        -WIDEST - 1,
+        -62135596800,
+        253402214400,
+    ]:
         read(w, "default", str(n))
     for text in OVERFLOW:
         read(w, "overflow", text)
@@ -540,9 +631,26 @@ def cases(w) -> None:
     # Either side of the leap seconds of 1972-06-30, 1998-12-31 and 2016-12-31: each day is 86,400.
     for n in [78796799, 78796800, 915148799, 915148800, 1483228799, 1483228800]:
         read(w, "leap-second", str(n), convert=True)
-    for n in [0, -1, 1, LEAST, MOST, LEAST + 59 * DAY, LEAST + 366 * DAY - 1, -62135596800,
-              253402214400, 951782400, 951868800, -2203891200, 2**31 - 1, 2**31, -(2**31),
-              1659578233, 1798416000, -1659578233]:  # fmt: skip
+    for n in [
+        0,
+        -1,
+        1,
+        LEAST,
+        MOST,
+        LEAST + 59 * DAY,
+        LEAST + 366 * DAY - 1,
+        -62135596800,
+        253402214400,
+        951782400,
+        951868800,
+        -2203891200,
+        2**31 - 1,
+        2**31,
+        -(2**31),
+        1659578233,
+        1798416000,
+        -1659578233,
+    ]:
         read(w, "conversion", str(n), convert=True)
     read(w, "conversion", "-0", convert=True)
     read(w, "conversion", "000" + str(MOST), {ZEROS: True}, convert=True)
@@ -553,29 +661,73 @@ def cases(w) -> None:
         " and past it, beside allow_leading_zeros and after a text refused for its form, and"
         " bounds that admit nothing.",
     )
-    singles = [{"min": 0}, {"exclusive_min": 0}, {"max": 1659578233}, {"exclusive_max": 1659578233},
-               {"min": -1659578233}, {"exclusive_max": -1}, {"max": MOST}, {"min": LEAST},
-               {"exclusive_min": LEAST}, {"exclusive_max": MOST}, {"exclusive_min": LEAST - 1},
-               {"exclusive_max": MOST + 1}]  # fmt: skip
+    singles = [
+        {"min": 0},
+        {"exclusive_min": 0},
+        {"max": 1659578233},
+        {"exclusive_max": 1659578233},
+        {"min": -1659578233},
+        {"exclusive_max": -1},
+        {"max": MOST},
+        {"min": LEAST},
+        {"exclusive_min": LEAST},
+        {"exclusive_max": MOST},
+        {"exclusive_min": LEAST - 1},
+        {"exclusive_max": MOST + 1},
+    ]
     for options in singles:
         b = next(iter(options.values()))
         for n in (b - 1, b, b + 1):
             read(w, "single", str(n), options)
         read(w, "single", f"{b}x", options)
-    pairs = [{"min": 0, "max": 1659578233}, {"exclusive_min": -1, "exclusive_max": 1}, {"min": 5, "max": 5},
-             {"min": 5, "exclusive_max": 6}, {"exclusive_min": 4, "max": 5}, {"exclusive_min": 5, "exclusive_max": 6}]  # fmt: skip
+    pairs = [
+        {"min": 0, "max": 1659578233},
+        {"exclusive_min": -1, "exclusive_max": 1},
+        {"min": 5, "max": 5},
+        {"min": 5, "exclusive_max": 6},
+        {"exclusive_min": 4, "max": 5},
+        {"exclusive_min": 5, "exclusive_max": 6},
+    ]
     for options in pairs:
         lo = options.get("min", options.get("exclusive_min"))
         hi = options.get("max", options.get("exclusive_max"))
         for n in sorted({lo - 1, lo, lo + 1, hi - 1, hi, hi + 1}):
             read(w, "pair", str(n), options)
-    wide = [{"min": -WIDEST}, {"max": WIDEST}, {"exclusive_min": -WIDEST}, {"exclusive_max": WIDEST},
-            WIDE, {"exclusive_min": -WIDEST, "exclusive_max": WIDEST}, {"max": 300000000000},
-            {"exclusive_max": 300000000000}, {"min": -100000000000}, {"exclusive_min": -100000000000},
-            {"exclusive_max": 100}, {"exclusive_min": -100}]  # fmt: skip
+    wide = [
+        {"min": -WIDEST},
+        {"max": WIDEST},
+        {"exclusive_min": -WIDEST},
+        {"exclusive_max": WIDEST},
+        WIDE,
+        {"exclusive_min": -WIDEST, "exclusive_max": WIDEST},
+        {"max": 300000000000},
+        {"exclusive_max": 300000000000},
+        {"min": -100000000000},
+        {"exclusive_min": -100000000000},
+        {"exclusive_max": 100},
+        {"exclusive_min": -100},
+    ]
     for options in wide:
-        for n in [-WIDEST - 1, -WIDEST, -WIDEST + 1, -100000000001, -100000000000, LEAST - 1, LEAST, -101, -100,
-                  100, 101, MOST, MOST + 1, 300000000000, 300000000001, WIDEST - 1, WIDEST, WIDEST + 1]:  # fmt: skip
+        for n in [
+            -WIDEST - 1,
+            -WIDEST,
+            -WIDEST + 1,
+            -100000000001,
+            -100000000000,
+            LEAST - 1,
+            LEAST,
+            -101,
+            -100,
+            100,
+            101,
+            MOST,
+            MOST + 1,
+            300000000000,
+            300000000001,
+            WIDEST - 1,
+            WIDEST,
+            WIDEST + 1,
+        ]:
             read(w, "wide", str(n), options)
         read(w, "wide", "9" * 20, options)
         read(w, "wide", "-" + "9" * 20, options)
@@ -583,18 +735,42 @@ def cases(w) -> None:
     for options in [{"min": MOST}, {"max": LEAST}, {"min": MOST, "max": MOST}]:
         for n in (LEAST, MOST - 1, MOST, MOST + 1):
             read(w, "at-default", str(n), options)
-    for text, options in [("007", {ZEROS: True, "min": 7}), ("007", {ZEROS: True, "exclusive_min": 7}),
-                          ("-007", {ZEROS: True, "max": -7}), ("0" * 30 + "1", {ZEROS: True, "max": 1}),
-                          ("0" * 30 + "1", {ZEROS: True, "exclusive_max": 1}), ("007", {ZEROS: False, "min": 7}),
-                          ("-00", {ZEROS: True, "exclusive_min": 0}), ("-00", {ZEROS: True, "min": 0}),
-                          ("1x", {"max": 0}), ("-", {"min": 0}), ("", {"max": 0})]:  # fmt: skip
+    for text, options in [
+        ("007", {ZEROS: True, "min": 7}),
+        ("007", {ZEROS: True, "exclusive_min": 7}),
+        ("-007", {ZEROS: True, "max": -7}),
+        ("0" * 30 + "1", {ZEROS: True, "max": 1}),
+        ("0" * 30 + "1", {ZEROS: True, "exclusive_max": 1}),
+        ("007", {ZEROS: False, "min": 7}),
+        ("-00", {ZEROS: True, "exclusive_min": 0}),
+        ("-00", {ZEROS: True, "min": 0}),
+        ("1x", {"max": 0}),
+        ("-", {"min": 0}),
+        ("", {"max": 0}),
+    ]:
         read(w, "beside", text, options)
-    refused = [{"min": 0, "exclusive_min": 0}, {"max": 0, "exclusive_max": 0}, {"min": 6, "max": 5},
-               {"exclusive_min": 5, "max": 5}, {"min": 5, "exclusive_max": 5}, {"exclusive_min": 5, "exclusive_max": 5},
-               {"min": WIDEST + 1}, {"exclusive_min": -WIDEST - 1}, {"max": WIDEST + 1}, {"exclusive_max": WIDEST + 1},
-               {"min": -WIDEST - 1}, {"exclusive_max": -WIDEST - 1}, {"max": -WIDEST - 1}, {"exclusive_min": WIDEST + 1},
-               {"min": -WIDEST - 1, "max": WIDEST + 1}, {"min": 300000000000}, {"exclusive_min": MOST},
-               {"max": -100000000000}, {"exclusive_max": LEAST}, {"min": 1, "max": 0, ZEROS: True}]  # fmt: skip
+    refused = [
+        {"min": 0, "exclusive_min": 0},
+        {"max": 0, "exclusive_max": 0},
+        {"min": 6, "max": 5},
+        {"exclusive_min": 5, "max": 5},
+        {"min": 5, "exclusive_max": 5},
+        {"exclusive_min": 5, "exclusive_max": 5},
+        {"min": WIDEST + 1},
+        {"exclusive_min": -WIDEST - 1},
+        {"max": WIDEST + 1},
+        {"exclusive_max": WIDEST + 1},
+        {"min": -WIDEST - 1},
+        {"exclusive_max": -WIDEST - 1},
+        {"max": -WIDEST - 1},
+        {"exclusive_min": WIDEST + 1},
+        {"min": -WIDEST - 1, "max": WIDEST + 1},
+        {"min": 300000000000},
+        {"exclusive_min": MOST},
+        {"max": -100000000000},
+        {"exclusive_max": LEAST},
+        {"min": 1, "max": 0, ZEROS: True},
+    ]
     for options in refused:
         refuse_options(w, "refused", options)
 
@@ -629,24 +805,43 @@ def cases(w) -> None:
         read(w, "upper", "0" * (n - 1) + "7", z | {"min_length": UPPER, "max_length": UPPER})
     for n in (MAX_LENGTH - 1, MAX_LENGTH):
         read(w, "least", "0" * (n - 1) + "7", z | {"min_length": MAX_LENGTH})
-    for options, texts in [({"max_length": 13}, ["0" * 12 + "7", "0" * 13 + "7", "1659578233"]),
-                           ({"max_length": 1}, ["7", "-7", "", "x"]),
-                           ({"min_length": 3}, ["7", "07", "007", "1x", "-7", "\U0001f600\U0001f600"]),
-                           ({"min_length": 0}, [""]), ({"min_length": 1}, ["", "7"]),
-                           ({"max_length": MAX_LENGTH + 1}, ["0" * MAX_LENGTH + "7"])]:  # fmt: skip
+    for options, texts in [
+        ({"max_length": 13}, ["0" * 12 + "7", "0" * 13 + "7", "1659578233"]),
+        ({"max_length": 1}, ["7", "-7", "", "x"]),
+        ({"min_length": 3}, ["7", "07", "007", "1x", "-7", "\U0001f600\U0001f600"]),
+        ({"min_length": 0}, [""]),
+        ({"min_length": 1}, ["", "7"]),
+        ({"max_length": MAX_LENGTH + 1}, ["0" * MAX_LENGTH + "7"]),
+    ]:
         for text in texts:
             read(w, "set", text, z | options)
             read(w, "set", text, options)
     # The length before the form and before the bounds, and the form before the bounds.
-    for text, options in [("9" * 65, None), ("9" * 20 + "x", None), ("-" + "9" * 20 + "x", None),
-                          ("7", {"min_length": 2, "min": 50}), ("07", z | {"min_length": 2, "min": 50}),
-                          ("0x", {"min_length": 3}), ("99", {"max_length": 1, "max": 5}),
-                          ("1x", {"max_length": 1}), ("99x", {"max": 5}), ("0099", {"max": 5}),
-                          ("0099", z | {"max": 5}), ("0" * 70 + "9", z | {"max": 5})]:  # fmt: skip
+    for text, options in [
+        ("9" * 65, None),
+        ("9" * 20 + "x", None),
+        ("-" + "9" * 20 + "x", None),
+        ("7", {"min_length": 2, "min": 50}),
+        ("07", z | {"min_length": 2, "min": 50}),
+        ("0x", {"min_length": 3}),
+        ("99", {"max_length": 1, "max": 5}),
+        ("1x", {"max_length": 1}),
+        ("99x", {"max": 5}),
+        ("0099", {"max": 5}),
+        ("0099", z | {"max": 5}),
+        ("0" * 70 + "9", z | {"max": 5}),
+    ]:
         read(w, "first", text, options)
-    for options in [{"min_length": -1}, {"max_length": -1}, {"max_length": 0}, {"min_length": 0, "max_length": 0},
-                    {"max_length": UPPER + 1}, {"min_length": 4, "max_length": 3},
-                    {"min_length": MAX_LENGTH + 1}, {"min_length": UPPER + 1, "max_length": UPPER + 1}]:  # fmt: skip
+    for options in [
+        {"min_length": -1},
+        {"max_length": -1},
+        {"max_length": 0},
+        {"min_length": 0, "max_length": 0},
+        {"max_length": UPPER + 1},
+        {"min_length": 4, "max_length": 3},
+        {"min_length": MAX_LENGTH + 1},
+        {"min_length": UPPER + 1, "max_length": UPPER + 1},
+    ]:
         refuse_options(w, "refused", options)
 
     w.family(
@@ -654,18 +849,47 @@ def cases(w) -> None:
         "Counts of seconds written as text, with no leading zero and a sign before a negative"
         " one alone; and values with a fraction of a second, which the writer refuses.",
     )
-    for n in [0, 1, -1, 7, 1659578233, -1659578233, LEAST, MOST, LEAST - 1, MOST + 1, WIDEST, -WIDEST,
-              WIDEST + 1, -WIDEST - 1, 2**31, -(2**31) - 1, lc.LARGEST, -lc.LARGEST]:  # fmt: skip
+    for n in [
+        0,
+        1,
+        -1,
+        7,
+        1659578233,
+        -1659578233,
+        LEAST,
+        MOST,
+        LEAST - 1,
+        MOST + 1,
+        WIDEST,
+        -WIDEST,
+        WIDEST + 1,
+        -WIDEST - 1,
+        2**31,
+        -(2**31) - 1,
+        lc.LARGEST,
+        -lc.LARGEST,
+    ]:
         value(w, "written", n)
     for n in [0, -1, 1659578233, MOST, -lc.LARGEST]:
         for nano in (1, 500000000, 999999999):
             value(w, "fraction", n, nano)
 
     w.family("octets")
-    for octets, options in [(b"\xff", None), (b"\x80", None), (b"1\xff", None), (b"-\x80", None),
-                            (b"12\xc3", None), (b"\xed\xa0\x80", None), (b"0\xbf", None),
-                            (b"00\xbf", z), (b"1659578233\xbf", None), (b"\xbf1659578233", None),
-                            (b"-\xe2\x82", None), (b"\xf0\x9f\x98", None), (b"7\xbf", {"max": 5})]:  # fmt: skip
+    for octets, options in [
+        (b"\xff", None),
+        (b"\x80", None),
+        (b"1\xff", None),
+        (b"-\x80", None),
+        (b"12\xc3", None),
+        (b"\xed\xa0\x80", None),
+        (b"0\xbf", None),
+        (b"00\xbf", z),
+        (b"1659578233\xbf", None),
+        (b"\xbf1659578233", None),
+        (b"-\xe2\x82", None),
+        (b"\xf0\x9f\x98", None),
+        (b"7\xbf", {"max": 5}),
+    ]:
         read(w, "epoch-seconds", "", options, octets=octets)
 
 
@@ -712,11 +936,19 @@ def accepted_as(text: str, options: dict | None) -> Callable:
 def classes() -> list[tuple[str, Callable[[dict], bool]]]:
     out: list[tuple[str, Callable[[dict], bool]]] = []
     for text, options, expected in ISSUE:
-        out.append((f"the issue's {text!r} {options}",
-                    lambda c, t=text, o=options, e=expected: accepted_as(t, o)(c) and answer(c) == e))  # fmt: skip
+        out.append(
+            (
+                f"the issue's {text!r} {options}",
+                lambda c, t=text, o=options, e=expected: accepted_as(t, o)(c) and answer(c) == e,
+            )
+        )
     for i in range(12):
-        out.append((f"DIGIT at {i} with no option",
-                    lambda c, i=i: plain(c) and c.get("refused", {}).get("index") == i))  # fmt: skip
+        out.append(
+            (
+                f"DIGIT at {i} with no option",
+                lambda c, i=i: plain(c) and c.get("refused", {}).get("index") == i,
+            )
+        )
     faults = {
         "the end": lambda c: c == "",
         "a sign": lambda c: c in "+-" and c != "",
@@ -746,87 +978,251 @@ def classes() -> list[tuple[str, Callable[[dict], bool]]]:
         (MOST, "accepted"),
         (MOST + 1, "max"),
     ]:
-        out.append((f"the default edge {n}", lambda c, n=n, v=verdict: accepted_as(str(n), None)(c)
-                    and (answer(c)[0] == v or answer(c)[1:] == (v,))))  # fmt: skip
+        out.append(
+            (
+                f"the default edge {n}",
+                lambda c, n=n, v=verdict: (
+                    accepted_as(str(n), None)(c) and (answer(c)[0] == v or answer(c)[1:] == (v,))
+                ),
+            )
+        )
     for n, verdict in [
         (WIDEST, "accepted"),
         (-WIDEST, "accepted"),
         (WIDEST + 1, "max"),
         (-WIDEST - 1, "min"),
     ]:
-        out.append((f"{n} at the widest bounds", lambda c, n=n, v=verdict: accepted_as(str(n), WIDE)(c)
-                    and (answer(c)[0] == v or answer(c)[1:] == (v,))))  # fmt: skip
+        out.append(
+            (
+                f"{n} at the widest bounds",
+                lambda c, n=n, v=verdict: (
+                    accepted_as(str(n), WIDE)(c) and (answer(c)[0] == v or answer(c)[1:] == (v,))
+                ),
+            )
+        )
     for name in BOUNDS:
         sign = 1 if "max" in name else -1
-        out.append((f"{name} past the widest makes no parser",
-                    lambda c, n=name, s=sign: "input" not in c and "value" not in c
-                    and opts(c) == {n: s * (WIDEST + 1)}))  # fmt: skip
-        out.append((f"{name} alone, and a text refused for its form after its figure",
-                    lambda c, n=name: len(opts(c)) == 1 and n in opts(c) and "input" in c
-                    and lc.as_text(c["input"]) == f"{opts(c)[n]}x"))  # fmt: skip
+        out.append(
+            (
+                f"{name} past the widest makes no parser",
+                lambda c, n=name, s=sign: (
+                    "input" not in c and "value" not in c and opts(c) == {n: s * (WIDEST + 1)}
+                ),
+            )
+        )
+        out.append(
+            (
+                f"{name} alone, and a text refused for its form after its figure",
+                lambda c, n=name: (
+                    len(opts(c)) == 1
+                    and n in opts(c)
+                    and "input" in c
+                    and lc.as_text(c["input"]) == f"{opts(c)[n]}x"
+                ),
+            )
+        )
         out.append((f"{name} broken", constraint_is(name)))
-        out.append((f"{name} at the widest, accepted",
-                    lambda c, n=name, s=sign: opts(c) == {n: s * WIDEST} and "accepted" in c
-                    and abs(c["accepted"]["seconds"]) > MOST))  # fmt: skip
+        out.append(
+            (
+                f"{name} at the widest, accepted",
+                lambda c, n=name, s=sign: (
+                    opts(c) == {n: s * WIDEST}
+                    and "accepted" in c
+                    and abs(c["accepted"]["seconds"]) > MOST
+                ),
+            )
+        )
     out += [
-        ("a lower and an upper bound together, between them",
-         lambda c: {"min", "max"} <= opts(c).keys() and "accepted" in c),
-        ("bounds that admit nothing, refused",
-         lambda c: "input" not in c and "value" not in c and opts(c).keys() & set(BOUNDS)),
-        ("bounds that build and admit no count",
-         lambda c: opts(c) == {"exclusive_min": 5, "exclusive_max": 6}),
+        (
+            "a lower and an upper bound together, between them",
+            lambda c: {"min", "max"} <= opts(c).keys() and "accepted" in c,
+        ),
+        (
+            "bounds that admit nothing, refused",
+            lambda c: "input" not in c and "value" not in c and opts(c).keys() & set(BOUNDS),
+        ),
+        (
+            "bounds that build and admit no count",
+            lambda c: opts(c) == {"exclusive_min": 5, "exclusive_max": 6},
+        ),
         ("min_length broken", constraint_is("min_length")),
-        ("max_length broken by default", lambda c: constraint_is("max_length")(c) and "max_length" not in opts(c)),
+        (
+            "max_length broken by default",
+            lambda c: constraint_is("max_length")(c) and "max_length" not in opts(c),
+        ),
         ("max_length 64 met", lambda c: length_of(c) == MAX_LENGTH and "accepted" in c),
         ("max_length 512 met", lambda c: length_of(c) == UPPER and "accepted" in c),
-        ("max_length 512 passed", lambda c: length_of(c) == UPPER + 1 and constraint_is("max_length")(c)),
+        (
+            "max_length 512 passed",
+            lambda c: length_of(c) == UPPER + 1 and constraint_is("max_length")(c),
+        ),
         ("max_length 513 makes no parser", lambda c: opts(c) == {"max_length": UPPER + 1}),
-        ("min_length 512 met and missed", lambda c: opts(c).get("min_length") == UPPER and constraint_is("min_length")(c)),
-        ("leading zeros making the length", lambda c: opts(c).get(ZEROS) and constraint_is("max_length")(c)),
-        ("a length of code points beyond U+FFFF met",
-         lambda c: "input" in c and any(ord(ch) > 0xFFFF for ch in lc.as_text(c["input"]))
-         and length_of(c) == MAX_LENGTH and "reason" in c.get("refused", {})),
-        ("a length of lone surrogates passed",
-         lambda c: isinstance(c.get("input"), list) and constraint_is("max_length")(c)),
+        (
+            "min_length 512 met and missed",
+            lambda c: opts(c).get("min_length") == UPPER and constraint_is("min_length")(c),
+        ),
+        (
+            "leading zeros making the length",
+            lambda c: opts(c).get(ZEROS) and constraint_is("max_length")(c),
+        ),
+        (
+            "a length of code points beyond U+FFFF met",
+            lambda c: (
+                "input" in c
+                and any(ord(ch) > 0xFFFF for ch in lc.as_text(c["input"]))
+                and length_of(c) == MAX_LENGTH
+                and "reason" in c.get("refused", {})
+            ),
+        ),
+        (
+            "a length of lone surrogates passed",
+            lambda c: isinstance(c.get("input"), list) and constraint_is("max_length")(c),
+        ),
         ("octets counted for a length", lambda c: "octets" in c and constraint_is("max_length")(c)),
-        ("a length before the form", lambda c: constraint_is("max_length")(c) and answer(c, Readings(length="last"))[0] == "reason"),
-        ("a length before a bound", lambda c: c.get("refused", {}).get("constraint") in LENGTHS
-         and answer(c, Readings(length="last"))[1] in BOUNDS),
-        ("the form before a bound", lambda c: "reason" in c.get("refused", {})
-         and any(ch.isdigit() for ch in lc.as_text(c.get("input", ""))[:20]) and len(lc.as_text(c.get("input", ""))) > 20),
-        ("past 64 bits, refused for max", lambda c: plain(c) and len(lc.as_text(c.get("input", "")).lstrip("-0")) >= 20 and constraint_is("max")(c)),
-        ("past 64 bits, refused for min", lambda c: plain(c) and len(lc.as_text(c.get("input", "")).lstrip("-0")) >= 20 and constraint_is("min")(c)),
-        ("past 64 bits with leading zeros", lambda c: lc.as_text(c.get("input", "")).lstrip("-").startswith("000")
-         and len(lc.as_text(c.get("input", "")).lstrip("-0")) >= 20 and "constraint" in c.get("refused", {})),
-        ("a count 2^64 wraps into the range", lambda c: plain(c) and lc.as_text(c.get("input", "")) == str(2**64 + 1659578233)),
-        ("a count 2^64 wraps into the range, at the widest bounds",
-         lambda c: opts(c) == WIDE and lc.as_text(c.get("input", "")) == str(2**64 + 1659578233)),
+        (
+            "a length before the form",
+            lambda c: (
+                constraint_is("max_length")(c) and answer(c, Readings(length="last"))[0] == "reason"
+            ),
+        ),
+        (
+            "a length before a bound",
+            lambda c: (
+                c.get("refused", {}).get("constraint") in LENGTHS
+                and answer(c, Readings(length="last"))[1] in BOUNDS
+            ),
+        ),
+        (
+            "the form before a bound",
+            lambda c: (
+                "reason" in c.get("refused", {})
+                and any(ch.isdigit() for ch in lc.as_text(c.get("input", ""))[:20])
+                and len(lc.as_text(c.get("input", ""))) > 20
+            ),
+        ),
+        (
+            "past 64 bits, refused for max",
+            lambda c: (
+                plain(c)
+                and len(lc.as_text(c.get("input", "")).lstrip("-0")) >= 20
+                and constraint_is("max")(c)
+            ),
+        ),
+        (
+            "past 64 bits, refused for min",
+            lambda c: (
+                plain(c)
+                and len(lc.as_text(c.get("input", "")).lstrip("-0")) >= 20
+                and constraint_is("min")(c)
+            ),
+        ),
+        (
+            "past 64 bits with leading zeros",
+            lambda c: (
+                lc.as_text(c.get("input", "")).lstrip("-").startswith("000")
+                and len(lc.as_text(c.get("input", "")).lstrip("-0")) >= 20
+                and "constraint" in c.get("refused", {})
+            ),
+        ),
+        (
+            "a count 2^64 wraps into the range",
+            lambda c: plain(c) and lc.as_text(c.get("input", "")) == str(2**64 + 1659578233),
+        ),
+        (
+            "a count 2^64 wraps into the range, at the widest bounds",
+            lambda c: opts(c) == WIDE and lc.as_text(c.get("input", "")) == str(2**64 + 1659578233),
+        ),
         ("the widest with no option, past the default range", accepted_as(str(WIDEST), None)),
         ("the default range's edges, one inside", accepted_as(str(LEAST + 1), None)),
-        ("min_length 64 met and missed", lambda c: opts(c).get("min_length") == MAX_LENGTH and constraint_is("min_length")(c)),
-        ("max_length set lower, passed by one", lambda c: opts(c).get("max_length") == 13 and length_of(c) == 14),
-        ("a length and a bound set, the length broken first",
-         lambda c: c.get("refused", {}).get("constraint") in LENGTHS and opts(c).keys() & set(BOUNDS)
-         and answer(c, Readings(length="last"))[1] in BOUNDS),
-        ("a length and a bound set, the length met and the bound broken",
-         lambda c: opts(c).keys() & set(LENGTHS) and c.get("refused", {}).get("constraint") in BOUNDS),
-        ("a bound at the other side's default, which admits that count alone",
-         lambda c: opts(c) == {"min": MOST} and "accepted" in c),
-        ("a count led by zeros at an exclusive bound",
-         lambda c: opts(c).get(ZEROS) and c.get("refused", {}).get("constraint", "").startswith("exclusive")),
-        ("a bound set, and a text that ends where a digit is wanted",
-         lambda c: opts(c).keys() & set(BOUNDS) and at(c) == "" and "options" in c),
-        ("the second before a leap second", lambda c: c.get("accepted", {}).get("date_time") == "2016-12-31T23:59:59Z"),
-        ("the second after it", lambda c: c.get("accepted", {}).get("date_time") == "2017-01-01T00:00:00Z"),
-        ("a date-time of year 0000", lambda c: c.get("accepted", {}).get("date_time", "").startswith("0000-")),
+        (
+            "min_length 64 met and missed",
+            lambda c: opts(c).get("min_length") == MAX_LENGTH and constraint_is("min_length")(c),
+        ),
+        (
+            "max_length set lower, passed by one",
+            lambda c: opts(c).get("max_length") == 13 and length_of(c) == 14,
+        ),
+        (
+            "a length and a bound set, the length broken first",
+            lambda c: (
+                c.get("refused", {}).get("constraint") in LENGTHS
+                and opts(c).keys() & set(BOUNDS)
+                and answer(c, Readings(length="last"))[1] in BOUNDS
+            ),
+        ),
+        (
+            "a length and a bound set, the length met and the bound broken",
+            lambda c: (
+                opts(c).keys() & set(LENGTHS) and c.get("refused", {}).get("constraint") in BOUNDS
+            ),
+        ),
+        (
+            "a bound at the other side's default, which admits that count alone",
+            lambda c: opts(c) == {"min": MOST} and "accepted" in c,
+        ),
+        (
+            "a count led by zeros at an exclusive bound",
+            lambda c: (
+                opts(c).get(ZEROS)
+                and c.get("refused", {}).get("constraint", "").startswith("exclusive")
+            ),
+        ),
+        (
+            "a bound set, and a text that ends where a digit is wanted",
+            lambda c: opts(c).keys() & set(BOUNDS) and at(c) == "" and "options" in c,
+        ),
+        (
+            "the second before a leap second",
+            lambda c: c.get("accepted", {}).get("date_time") == "2016-12-31T23:59:59Z",
+        ),
+        (
+            "the second after it",
+            lambda c: c.get("accepted", {}).get("date_time") == "2017-01-01T00:00:00Z",
+        ),
+        (
+            "a date-time of year 0000",
+            lambda c: c.get("accepted", {}).get("date_time", "").startswith("0000-"),
+        ),
         ("a value written", lambda c: "value" in c and "written" in c),
-        ("a value with a fraction, refused", lambda c: "value" in c and c["value"]["seconds"] >= 0 and "refused" in c),
-        ("a negative value with a fraction, refused", lambda c: "value" in c and c["value"]["seconds"] < 0 and "refused" in c),
+        (
+            "a negative value written",
+            lambda c: "value" in c and c.get("written", "").startswith("-"),
+        ),
+        (
+            "a count of 64 characters, accepted by the default lengths",
+            lambda c: (
+                length_of(c) == MAX_LENGTH
+                and "accepted" in c
+                and not {"min_length", "max_length"} & opts(c).keys()
+            ),
+        ),
+        (
+            "a negative count of 64 characters, accepted by the default lengths",
+            lambda c: (
+                length_of(c) == MAX_LENGTH
+                and c.get("accepted", {}).get("seconds", 0) < 0
+                and not {"min_length", "max_length"} & opts(c).keys()
+            ),
+        ),
+        (
+            "a value with a fraction, refused",
+            lambda c: "value" in c and c["value"]["seconds"] >= 0 and "refused" in c,
+        ),
+        (
+            "a negative value with a fraction, refused",
+            lambda c: "value" in c and c["value"]["seconds"] < 0 and "refused" in c,
+        ),
         ("octets refused at 0", lambda c: "octets" in c and c.get("refused", {}).get("index") == 0),
-        ("octets refused later", lambda c: "octets" in c and c.get("refused", {}).get("index", 0) > 0),
-        ("octets under an option", lambda c: "octets" in c and "options" in c and "reason" in c.get("refused", {})),
+        (
+            "octets refused later",
+            lambda c: "octets" in c and c.get("refused", {}).get("index", 0) > 0,
+        ),
+        (
+            "octets under an option",
+            lambda c: "octets" in c and "options" in c and "reason" in c.get("refused", {}),
+        ),
         ("allow_leading_zeros false", lambda c: opts(c).get(ZEROS) is False),
-    ]  # fmt: skip
+    ]
     return out
 
 
@@ -863,21 +1259,26 @@ def coverage(all_cases: list[dict]) -> None:
 # The choices awaiting a ruling: each row's first cell, and the reading that would move its cases.
 
 CHOICES = [
-    ("The text answer of a count is its canonical text, the text the writer writes, and not the text as read",
-     Readings(text_as_read=True)),
-    ("A bound a caller sets, `min` or `exclusive_min`, `max` or `exclusive_max`, replaces the default of its side",
-     Readings(default_until_named=True)),
-    ("A bound a caller sets is held to the other side's default when the parser is made, as `min_length` is to the default `max_length`",
-     Readings(defaults_unjudged=True)),
-    ("A bound past the widest is past it by its own figure, an exclusive one among them",
-     Readings(admitted_widest=True)),
-    ("A count's length is judged before its form and its bounds, as a duration's is",
-     None),
-    ("A count in the years 0000 to 9999 converts to a date-time of the unknown offset",
-     None),
-    ("A count is read from octets, as every other format is",
-     None),
-]  # fmt: skip
+    (
+        "The text answer of a count is its canonical text, the text the writer writes,"
+        " and not the text as read",
+        Readings(text_as_read=True),
+    ),
+    (
+        "A bound a caller sets, `min` or `exclusive_min`, `max` or `exclusive_max`,"
+        " replaces the default of its side",
+        Readings(default_until_named=True),
+    ),
+    (
+        "A bound a caller sets is held to the other side's default when the parser is made,"
+        " as `min_length` is to the default `max_length`",
+        Readings(defaults_unjudged=True),
+    ),
+    (
+        "A count in the years 0000 to 9999 converts to a date-time of the unknown offset",
+        None,
+    ),
+]
 
 
 def choices(all_cases: list[dict]) -> dict[str, list[str]]:
@@ -890,12 +1291,7 @@ def choices(all_cases: list[dict]) -> dict[str, list[str]]:
     for name, readings in CHOICES:
         if readings is not None:
             ids = [c["id"] for c in mine if answer(c, readings) != answer(c)]
-        elif name.startswith("A count's length"):
-            ids = [c["id"] for c in mine
-                   if any(answer(c, replace(RULED, length=k)) != answer(c) for k in ("after_syntax", "last"))]  # fmt: skip
-        elif name.startswith("A count in"):
-            ids = [c["id"] for c in mine if "date_time" in c.get("accepted", {})]
         else:
-            ids = [c["id"] for c in mine if "octets" in c]
+            ids = [c["id"] for c in mine if "date_time" in c.get("accepted", {})]
         out[name] = ids
     return out
