@@ -202,7 +202,11 @@ written `+00:00` by default. [`docs/differences.md`](differences.md) lists what 
 ## A count of seconds
 
 The format `epoch-seconds` is a count of seconds from 1970-01-01T00:00:00Z, leap seconds not
-counted, as POSIX counts them, read from `["-"] 1*DIGIT` and written back. It is
+counted, as POSIX counts them, read from `["-"] 1*DIGIT` and written back. POSIX leaves a negative
+count undefined (XBD section 4.19): "If the year is <1970 or the value is negative, the
+relationship is undefined." A negative count, back to year 0000, is read as RFC 9651 section 3.3.7
+reads one: "Dates have a data model that is similar to Integers, representing a (possibly
+negative) delta in seconds from 1970-01-01T00:00:00Z, excluding leap seconds." It is
 [ltr8-datetime#58](https://github.com/ltr8-io/ltr8-datetime/issues/58)'s, for RFC 9651's Date, whose
 library is to read it through this one. The suite holds its cases
 ([`conformance/cases/README.md`](../conformance/cases/README.md), A count of seconds). No port has
@@ -251,18 +255,31 @@ Each of these is the suite's reading where the words do not reach. Each that mov
 row of the suite's table of choices, which names every case the other reading would answer
 otherwise ([`conformance/cases/README.md`](../conformance/cases/README.md), The choices).
 
+Three readings the issue or the library settle, and are no row: the length is judged, then the form,
+then the bounds, as the suite orders every format (The options) and the issue reads the lengths "as
+a duration's"; a count is read from octets, as every format is, which the contract makes optional;
+and a bound past the widest is past it by its own figure, an exclusive one among them, since the
+issue says "a bound past it makes no parser".
+
+RFC 9651 section 4.2.4 refuses an Integer of more than 15 characters, and counts its leading zeros
+among them and not its sign. `max_length` counts the sign, so no option of this format says "at
+most 15 digits": a caller that reads RFC 9651's Date checks the digits itself. Whether this format
+should have a bound on its digits awaits a ruling (the table below).
+
 | Point | The suite's reading | The other | Cases |
 |---|---|---|---:|
 | The text answer | the count's canonical text, the one the writer writes: `007` read with `allow_leading_zeros` is `7`, and `-0` is `0` | the text as it was read | 34 |
-| The default range beside a bound | a bound set on a side, inclusive or exclusive, replaces that side's default | the default `min` holds until `min` is set, and `max` until `max` is | 62 |
-| A bound and the other side's default | compared when the parser is made, as `min_length` is with `max_length`: a `min` past 253,402,300,799 alone makes no parser | compared with each other alone, so that such a parser refuses every text | 4 |
-| A bound past the widest | by its own figure, an exclusive one among them | by what it admits | 2 |
-| The order of judgement | the length, then the form, then the bounds, as a duration's | the length after the form, or last | 28 |
+| The default range beside a bound | a bound set on a side, inclusive or exclusive, replaces that side's default, as the library allows one bound a side | the default `min` holds until `min` is set, and `max` until `max` is | 62 |
+| A bound and the other side's default | compared when the parser is made, as `min_length` is with `max_length` "set or by default": a `min` past 253,402,300,799 alone makes no parser | compared with each other alone, so that such a parser refuses every text | 4 |
 | The conversion to a date-time | point 4 proposes it, for a count in the years 0000 to 9999, as a date-time of the unknown offset, and the owner's words on point 4 do not speak of it; it stays, as a function | none | 26 |
-| Octets | read, as every other format's text is | none | 17 |
 | The other ports' answers | the tables below | | 0 |
 | A bound's type | an integer, a count of seconds, where every other format's bound is a text of it | | 0 |
 | The writer's reason | `FRACTION` | | 0 |
+| A bound on the digits | none: no option of this format says "at most 15 digits" (below) | a bound on the digits, as [ltr8-number#72](https://github.com/ltr8-io/ltr8-number/issues/72) proposes `max_integer_digits` for a number's | 0 |
+| The Python's instant | `EpochInstant`, the port's own (The three answers) | | 0 |
+| The TypeScript's writer | it reads an `EpochInstant`'s `epochNanoseconds`, a `bigint`, exact for every count: `epochMilliseconds` is a `number`, inexact past 2^53 - 1 milliseconds, and a case writes 9,007,199,254,740,991 seconds | | 0 |
+| The Python's writer | `epoch_seconds_text(seconds)` takes an `int` alone, and raises a `TypeError` for anything else, a `bool` and an `EpochInstant` among them | it takes an `EpochInstant` too, and refuses a fraction with a text refusal the port does not have | 0 |
+| The Rust's text | `EpochSecondsText`, of 16 bytes, holds the canonical text alone, and so rests on the text answer's row: the text as read, with leading zeros, may run to 512 code points | | 0 |
 
 ### The three answers, and the conversion
 
@@ -274,7 +291,7 @@ years 0000 to 9999 is no case of the suite.
 | --- | --- | --- | --- | --- | --- |
 | The count | `long` | `number`, which holds every count a parser admits exactly, since ±999,999,999,999,999 is below 2^53 | `int` | `int64` | `i64` |
 | The text | `String` | `string` | `str` | `string` | `EpochSecondsText`, `Display` and `as_str()`, of 16 bytes on the stack, since the crate allocates nothing and the longest text written is `-999999999999999` |
-| The instant | `java.time.Instant`, which holds -31,557,014,167,219,200 to 31,556,889,864,403,199 seconds | `EpochInstant`, the library's own, as `dateTimeInstant` answers: a `Date` and a `Temporal.Instant` hold ±8.64 × 10^12 seconds, less than the widest bounds, and Node 24 has no `Temporal` | a `datetime` in `timezone.utc`, which holds 0001-01-01T00:00:00Z to 9999-12-31T23:59:59Z: a count outside -62,135,596,800 to 253,402,300,799 is refused for it as a limit, with that figure (`docs/differences.md`, An instant a host's type cannot hold) | `time.Time` in `UnknownOffset()`, which holds far more than the range | none: `core` has no type for one, and `std::time::SystemTime` is `std`'s, of a range that is the platform's; the count is the instant |
+| The instant | `java.time.Instant`, which holds -31,557,014,167,219,200 to 31,556,889,864,403,199 seconds | `EpochInstant`, the library's own, as `dateTimeInstant` answers: a `Date` and a `Temporal.Instant` hold ±8.64 × 10^12 seconds, less than the widest bounds, and Node 24 has no `Temporal` | `EpochInstant`, the port's own, as `Duration` is: `@final`, immutable and hashable, a signed count of nanoseconds from the epoch, an `int` of any size, with `epoch_seconds`, toward the past, and `nanosecond`, and `to_datetime` and `from_datetime`, which refuse what a `datetime` cannot hold, as `Duration.to_timedelta` does: a `datetime` begins at year 1, and the default range at 0000 | `time.Time` in `UnknownOffset()`, which holds far more than the range | none: `core` has no type for one, and `std::time::SystemTime` is `std`'s, of a range that is the platform's; the count is the instant |
 | A date-time of a count, in the years 0000 to 9999 | `OffsetDateTime` at offset 0, which a caller writes with `ZeroOffset.UNKNOWN` | `OffsetDateTime` with `unknownOffset` | `OffsetDateTime` of the unknown offset | the `time.Time` itself | `OffsetDateTime` of the unknown offset |
 
 ### The names
@@ -292,9 +309,11 @@ years 0000 to 9999 is no case of the suite.
 | The text of a count | `EpochSeconds.text(long)`, and `EpochSeconds.text(Instant)`, which refuses a fraction with `DateTimeTextException`, `FRACTION` | `epochSecondsText(seconds)`, and of an `EpochInstant`, which refuses a fraction with `DateTimeTextError`, `'FRACTION'` | `epoch_seconds_text(seconds)`, of an `int` | `EpochSecondsText(seconds)`, of an `int64`, and `EpochSecondsTimeText(t)`, which refuses a fraction with a `*TextError` of `TextReasonFraction` | `EpochSecondsText::from(seconds)`, of an `i64` |
 | A date-time of a count | `EpochSeconds.dateTime(long)` → `OffsetDateTime` | `epochSecondsDateTime(seconds)` | `OffsetDateTime.from_epoch_seconds(seconds)` | `ParseEpochSeconds` answers one | `OffsetDateTime::from_epoch_seconds(seconds)`, a `Result` |
 
-The Python, whose `datetime` holds microseconds, and the Rust, whose count holds no fraction, write
-an integer alone, and so declare that they lack the capability `FRACTION`. The Java, the TypeScript
-and the Go write an instant that holds nanoseconds, and refuse one with a fraction.
+The Python and the Rust, as proposed, write an integer alone, which holds no fraction, and so
+declare that they lack the capability `FRACTION`: the Python's `epoch_seconds_text` takes an `int`,
+and the port has no refusal for a value with no text, since every value of its has one; the Rust's
+`EpochSecondsText::from` takes an `i64`. The Java, the TypeScript and the Go also write an instant,
+which holds nanoseconds, and refuse one with a fraction.
 
 ## What the host answers
 
