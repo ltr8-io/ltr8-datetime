@@ -188,7 +188,8 @@ date-time of an `Instant` or writes one as a date-time: a caller writes one as
 `DateTimes.text(instant.atOffset(ZoneOffset.UTC), ZeroOffset.UNKNOWN)`, which gives `Z`, and the
 README says so. Its `EpochSeconds.text(Instant)`, on its `main`, not released, writes an `Instant`
 as a count of seconds (A count of seconds). The TypeScript has no conversion from a `Date`, and the
-Rust's standard library has no type for one; a conversion added later follows the rule. The case format states a value by its fields, so no case states this rule.
+Rust's standard library has no type for one; a conversion added later follows the rule. The case
+format states a value by its fields, so no case states this rule.
 
 **The names** are in the tables Reading and writing and A parser with options, and a cell is
 changed in the same change as the port.
