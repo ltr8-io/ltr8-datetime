@@ -578,8 +578,10 @@ minute, second, offset hour, offset minute.
 **A count of seconds** is judged for its length, then for its form from the left, then for its
 bounds in the order of the table of options. That is the order this README gives every format (The
 options), and the issue gives the count its lengths "as a duration's". Its text is read from octets
-as every format's is (The formats, Octets), which the contract makes optional to a port
-(Capabilities). Its one reason:
+too, as the other formats' are: octets are read where a text's UTF-8 is, and an `octets` case,
+octets that are no UTF-8, is refused at the first octet out of place, the index counting octets,
+where an octet beyond ASCII is out of place wherever it stands. Reading octets is optional for a
+port (Capabilities). Its one reason:
 
 | Reason | What is wrong | `index` |
 |---|---|---|
@@ -644,11 +646,11 @@ text it does not admit is refused for `DIGIT`. Where neither `min` nor `exclusiv
 lower bound is `min` -62167219200, 0000-01-01T00:00:00Z; where neither `max` nor `exclusive_max` is
 set, the upper bound is `max` 253402300799, 9999-12-31T23:59:59Z: the years of the other formats. A
 count past either is refused for that `min` or `max`. A bound that is set may reach
-±999,999,999,999,999, RFC 9651's range of an Integer, and a bound past it by its own figure makes no
-parser, an exclusive one among them, since the issue says "a bound past it makes no parser". A count
-past the widest, which the group `overflow-widest` reads with bounds set at the widest, is refused
-where no option moves it, which the test of `docs/limits.md` in ltr8-io-standards would call a
-limit. It is answered as the constraint `MIN` or `MAX` because the issue's point 5, accepted, says
+±999,999,999,999,999, RFC 9651's range of an Integer, and a bound past it by its own figure makes
+no parser, an exclusive one among them, since the issue says "a bound past it makes no parser". A
+count past the widest, which the group `overflow-widest` reads with bounds set at the widest, is
+refused where no option moves it, which the test of `docs/limits.md` in ltr8-io-standards would call
+a limit. It is answered as the constraint `MIN` or `MAX` because the issue's point 5, accepted, says
 "No limit", and that answer rests on point 5. When the parser is made a bound that is set is
 compared with the other side's, set or by default, as `min_length` is with `max_length`: a `min` of
 300000000000 with no upper bound set makes no parser, nor does an `exclusive_min` of 253402300799.
