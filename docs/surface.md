@@ -7,7 +7,12 @@ same change. Before a port's first version its names are free; after it, a renam
 version.
 
 The entry points are those the case format names, so that a port's reader asks each case through
-every one its port has. Each row of a date is asked of a time, a date-time, a duration and a period
+every one its port has. Its writes are among them: a write of a value through each write of the
+parser made with a case's options, the write of a text and the check of a write. A refused write
+is held to its reason or its constraint, and to the kind of refusal the case format gives it: a
+writer's reason with the refusal of the rows A date, time or date-time with no text and A duration
+or period with no text, and a length, a bound or a count's digits with the refusal a read of the
+same text gives. Each row of a date is asked of a time, a date-time, a duration and a period
 alike, under the names of the class or the function of each (`Times`, `DateTimes`, `Durations`,
 `Periods`; `parseTime`, `parseDateTime`, `parseDuration`, `parsePeriod`; `OffsetTime::parse` and its
 like in Rust; `ParseOffsetTime`, `ParseDateTime`, `ParseDuration`, `ParsePeriod` in Go;

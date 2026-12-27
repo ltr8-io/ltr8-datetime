@@ -63,6 +63,13 @@ it has. A port that has the format and not its option `max_digits` declares that
 format declares `FRACTION` where its value to be written holds no fraction of a second: the Python
 and the Rust, as proposed (`docs/surface.md`, A count of seconds).
 
+Every pin above holds the suite at version 2 of the case format, and no port's reader reads
+version 3 yet. Version 3 marks three capabilities more. A port whose write takes no options
+declares `write_options`, and skips the `value` cases that hold an option other than `z_reading`. A
+port whose write's refusal carries no reason or constraint as data declares `write_reasons`, and
+one whose refusal for a length carries no count declares `count`; these two skip no case. A port
+that moves its pin to version 3 states its declarations here.
+
 ## Ones that change an answer
 
 ### An offset past ±18:00
@@ -98,14 +105,16 @@ The Java port's writer refuses a time or a date-time whose offset is whole minut
 offset is minutes, as RFC 3339's is, has no such value. A port whose value holds one refuses it for
 that reason too, and a port whose value holds an offset of 24 hours or more refuses that for
 `OFFSET_RANGE`. The Go is such a port: a `time.Time` holds either, and `DateTimeText` refuses it
-with `OFFSET_SECONDS` or `OFFSET_RANGE`. No case states either.
+with `OFFSET_SECONDS` or `OFFSET_RANGE`. No case states either: a value of the suite holds its
+offset in whole minutes, to `±18:00`, so neither is a row of the README's The writer's reasons.
 
 ### A period with days
 
 The Java port's period is the JDK's `Period`, which holds years, months and days. Its writer
 refuses one with days for `DAYS`, since a period of this library is a number of months alone and
 its form has no day. Every other port's period is a count of months, which holds no day, and has no
-such value. No case states it.
+such value. No case states it: a period of the suite is its `months` alone, so `DAYS` is no row of
+the README's The writer's reasons.
 
 ### What a text is, and an index
 

@@ -67,10 +67,17 @@ all that its author needs.
 
 - It reads the suite at a commit of this repository, pinned by its full SHA in the port. A script of
   the port fetches it, in CI as on a desk. A suite that was not fetched fails the test.
+- It reads the version of the case format that the README's line states, 3, and refuses a suite of
+  another version.
 - It skips no case but those of a capability the port declares it lacks. The declaration is a row of
-  [`differences.md`](differences.md), Capability declarations.
-- A wrong answer planted in a copy of the cases is shown to fail it. `ltr8cases.py plant` makes the
-  copy, and the contract's section The tools has the command.
+  [`differences.md`](differences.md), Capability declarations. `write_options` skips the `value`
+  cases that hold an option a port's write does not take. `write_reasons` and `count` skip nothing:
+  a port that declares one compares no reason of a refused write, or no count.
+- It asks every write a case states, and the writes the contract's rules ask of other cases: the
+  write of a text of every `input`, the write again of a value read and refused for a constraint,
+  and the refused write of a spelling out of bounds.
+- A wrong answer planted in a copy of the cases is shown to fail it. `ltr8cases.py plant --kind
+  answer` makes the copy, and the README's section The tools has the command.
 - The port's own tests hold what no case states:
   - the making of a value: a date that does not exist, year 0000 and its 29th of February, an offset
     of `±23:59` and one past it, and, where the value cannot hold what `YEAR`, `MAGNITUDE` or
