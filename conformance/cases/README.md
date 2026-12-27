@@ -970,8 +970,8 @@ refused, and one that declares `count` compares no count.
 | `MAGNITUDE` | 5 | its duration cannot hold more than 2^63 - 1 nanoseconds either side of zero |
 | `MONTHS_RANGE` | 3 | its period cannot hold months outside -2^31 to 2^31 - 1 |
 | `FRACTION` | 17 | its count of seconds to be written cannot hold a fraction of a second |
-| `write_options` | 111 | its write takes no options |
-| `write_reasons` | 109 | its write's refusal carries no reason or constraint as data |
+| `write_options` | 115 | its write takes no options |
+| `write_reasons` | 112 | its write's refusal carries no reason or constraint as data |
 | `count` | 178 | its refusal for a length carries no count |
 | `epoch_seconds` | 1,481 | it has no format `epoch-seconds` |
 | `max_digits` | 368 | its parser of a count has no option `max_digits` |
@@ -1016,8 +1016,8 @@ Each port's declarations are in
 | [`sampled`](sampled.json) | 399 | Valid texts with one to three characters changed, removed or added, seeded | as each case's format |
 | [`time-fields`](time-fields.json) | 99 | Each field of a time and its offset at the edges of its range and past them | section 5.6 |
 | [`time-grammar`](time-grammar.json) | 461 | Each character of a time put to another, the time cut and continued | section 5.6 |
-| [`writing-options`](writing-options.json) | 77 | Dates, times, date-times, durations and periods written under options: within them and at them, past a `max_length`, short of a `min_length`, past a bound, a fraction's digits or a step, and with two faults, refused for the one judged first; and values refused for a writer's reason before a length or a bound | this README, The options |
-| Total | 6,926 | | |
+| [`writing-options`](writing-options.json) | 81 | Dates, times, date-times, durations and periods written under options: within them and at them, past a `max_length`, short of a `min_length`, past a bound, a fraction's digits or a step, and with two faults, refused for the one judged first; and values refused for a writer's reason before a length or a bound | this README, The options |
+| Total | 6,930 | | |
 
 Every verdict and every value read is computed twice: by `../tools/write_cases.py`'s own scan,
 written from this README, and by regular expressions written from RFC 3339 section 5.6's ABNF and

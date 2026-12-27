@@ -310,6 +310,8 @@ def hub_write(fmt: str, v: dict, options: dict) -> tuple:
     every value of the format's shape: a writer's reason first; then a length of the text it would
     write, with its code points; then a count's digits; then each other option in the table's
     order. A count's side with no bound set has the default (The choices)."""
+    if not builds(fmt, options):
+        return NO_PARSER
     reason = writer_reason(fmt, v)
     if reason:
         return ("reason", reason)
@@ -349,6 +351,37 @@ def hub_write(fmt: str, v: dict, options: dict) -> tuple:
         if abs(at) % step:
             return ("constraint", "multiple_of", None)
     return ("written", text)
+
+
+def builds(fmt: str, options: dict) -> bool:
+    """Whether a parser is made with ``options`` (The options): each in its range, one bound a side,
+    and bounds that leave a value, a count's held to the other side's default."""
+    if {"min", "exclusive_min"} <= options.keys() or {"max", "exclusive_max"} <= options.keys():
+        return False
+    least, most = options.get("min_length", 0), options.get("max_length", 64)
+    if fmt in ("duration", "period", es.FORMAT) and not (
+        least >= 0 and max(least, 1) <= most <= 512
+    ):
+        return False
+    if not 0 <= options.get("fraction_digits", 0) <= 9 or not 1 <= options.get(es.DIGITS, 1) <= 512:
+        return False
+    sides = [
+        options.get("min", options.get("exclusive_min")),
+        options.get("max", options.get("exclusive_max")),
+    ]
+    if fmt == es.FORMAT:
+        if any(isinstance(b, int) and abs(b) > es.WIDEST for b in sides):
+            return False
+        sides = [
+            SECONDS_LEAST if sides[0] is None else sides[0],
+            SECONDS_MOST if sides[1] is None else sides[1],
+        ]
+    else:
+        sides = [None if b is None else bound_place(fmt, b) for b in sides]
+    if None in sides:
+        return True
+    exclusive = "exclusive_min" in options or "exclusive_max" in options
+    return sides[0] < sides[1] or (sides[0] == sides[1] and not exclusive)
 
 
 def write_of(fmt: str):

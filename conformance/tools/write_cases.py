@@ -1613,8 +1613,12 @@ def writing_options(w: Writer) -> None:
         (time(12, 0, 0, 0, 0), {"z_reading": "rfc3339", "exclusive_max": "12:00:00-00:00"}),
         (time(23, 30, 0, 500000000, 0), {"fraction_digits": 0, "max": "12:00:00Z"}),
         (time(3, 0, 0, 0, 0), {"min": "04:00:00Z"}),
-        # 01:00+05:30 is 19:30 at UTC, the day before: before 20:00Z, modulo a day.
+        # 01:00+05:30 is 19:30 at UTC, the day before. Before 20:00Z it is written; after 18:00Z
+        # it is refused for max, and after 12:00Z written under min, which a clock taken with no
+        # modulo of a day, -04:30, would answer the other way.
         (time(1, 0, 0, 0, 330), {"max": "20:00:00Z"}),
+        (time(1, 0, 0, 0, 330), {"max": "18:00:00Z"}),
+        (time(1, 0, 0, 0, 330), {"min": "12:00:00Z"}),
     ]:  # fmt: skip
         w.value("time", "time", v, options)
     day = date(2026, 12, 31)
@@ -1661,8 +1665,10 @@ def writing_options(w: Writer) -> None:
         (duration(3 * 3600 + 50 * 60), {"max": "PT2H", "multiple_of": "PT15M"}),
         (duration(0, 250000000), {"fraction_digits": 1, "min": "PT1S"}),
         (duration(2 * 3600), {"max": "PT2H"}),
-        # multiple_of judges the magnitude, so a negative multiple is written.
+        # multiple_of judges the magnitude, so a negative multiple is written, and a negative
+        # that is no multiple refused.
         (duration(-45 * 60), {"multiple_of": "PT15M"}),
+        (duration(-50 * 60), {"multiple_of": "PT15M"}),
     ]:
         w.value("duration", "duration", v, options)
     for months, options in [
@@ -1683,6 +1689,7 @@ def writing_options(w: Writer) -> None:
         (INT_MAX, {"max_length": 13}),
         (INT_MAX, {"max_length": 12}),
         (-18, {"multiple_of": "P6M"}),
+        (-19, {"multiple_of": "P6M"}),
     ]:
         w.value("period", "period", {"months": months}, options)
     # A writer's reason is judged first, before the lengths and every option: the text of each
