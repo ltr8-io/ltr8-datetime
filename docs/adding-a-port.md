@@ -79,6 +79,13 @@ all that its author needs.
   and the refused write of a spelling out of bounds.
 - A wrong answer planted in a copy of the cases is shown to fail it. `ltr8cases.py plant --kind
   answer` makes the copy, and the README's section The tools has the command.
+- Its own tests prove each comparison it makes, by a planted wrong answer of each kind in place of
+  the port's, which it fails: the verdict, the reason, the index, the constraint, the kind of the
+  refusal, the count, the bound where the port's refusal carries one, the value read, the text
+  written, the check of a write, and a refused write that appends to its sink (the README, A
+  reader's own tests). A comparison that no planted answer fails compares nothing.
+- The library's own refusal for a length carries its count beside its bound (`surface.md`). A port
+  whose refusal does not carry it yet declares `count`, and its reader compares no count.
 - The port's own tests hold what no case states:
   - the making of a value: a date that does not exist, year 0000 and its 29th of February, an offset
     of `±23:59` and one past it, and, where the value cannot hold what `YEAR`, `MAGNITUDE` or

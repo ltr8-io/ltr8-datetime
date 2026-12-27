@@ -110,6 +110,13 @@ list of limits on the side the value passed: nine digits, 2^63 - 1 nanoseconds, 
 refusal of a parse, and keeps its type. `bound` is the figure of `MIN_LENGTH` or `MAX_LENGTH` alone,
 and none for every other constraint, `FRACTION_DIGITS` and the value's bounds among them.
 
+Every library's own refusal for a length carries its count beside its bound: the code points of the
+text it was held to, of a read and of a write. The owner's words, to the manager's recommendation
+"Carry it: every library's own length refusal should hold the count, alongside the bound it already
+holds": "yes.. agree." No port's refusal of the table above carries it yet: each is to add it,
+beside `bound`, and a port that does not carry it yet declares `count` (`docs/differences.md`,
+Capability declarations).
+
 ## An offset of zero
 
 **The contract reads `Z` as RFC 9557 does, and takes RFC 3339's reading as an option.** A trailing
