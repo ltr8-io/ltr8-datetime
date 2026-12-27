@@ -79,5 +79,7 @@
 {"id": "writing-options.period.18", "format": "period", "options": {"multiple_of": "P6M"}, "value": {"months": -19}, "refused": {"constraint": "multiple_of"}},
 {"id": "writing-options.writer-reason.1", "format": "duration", "options": {"max_length": 5}, "value": {"nanoseconds": "9223372036854775808"}, "refused": {"reason": "MAGNITUDE"}},
 {"id": "writing-options.writer-reason.2", "format": "period", "options": {"max_length": 12}, "value": {"months": 2147483648}, "refused": {"reason": "MONTHS_RANGE"}},
-{"id": "writing-options.writer-reason.3", "format": "date", "options": {"max": "2026-12-31"}, "value": {"day": 1, "month": 1, "year": 10000}, "refused": {"reason": "YEAR"}}
+{"id": "writing-options.writer-reason.3", "format": "date", "options": {"max": "2026-12-31"}, "value": {"day": 1, "month": 1, "year": 10000}, "refused": {"reason": "YEAR"}},
+{"id": "writing-options.writer-reason.4", "format": "date-time", "options": {"max": "2026-12-31T23:59:59Z"}, "value": {"day": 1, "hour": 0, "minute": 0, "month": 1, "nanosecond": 0, "offset_minutes": 0, "second": 0, "unknown_offset": false, "year": 10000}, "refused": {"reason": "YEAR"}},
+{"id": "writing-options.writer-reason.5", "format": "date-time", "options": {"min": "2026-01-01T00:00:00Z"}, "value": {"day": 31, "hour": 23, "minute": 59, "month": 12, "nanosecond": 0, "offset_minutes": 0, "second": 59, "unknown_offset": false, "year": -1}, "refused": {"reason": "YEAR"}}
 ]}

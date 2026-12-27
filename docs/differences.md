@@ -68,7 +68,7 @@ version 3 yet. Version 3 marks three capabilities more. A port whose write takes
 declares `write_options`, and skips the `value` cases that hold an option other than `z_reading`. A
 port whose write's refusal carries no reason or constraint as data declares `write_reasons`, and
 one whose refusal for a length carries no count declares `count`; these two skip no case. At
-version 3 the counts above are these: `YEAR` marks 9 cases, `MAGNITUDE` 5, `MONTHS_RANGE` 3,
+version 3 the counts above are these: `YEAR` marks 11 cases, `MAGNITUDE` 5, `MONTHS_RANGE` 3,
 `FRACTION` 17, `epoch_seconds` 1,481 and `max_digits` 368 (the README, The capabilities). A port
 that moves its pin to version 3 states its declarations here.
 
@@ -187,6 +187,18 @@ function, which is told it exactly (`unknownOffset` is true where the reading ma
 unknown), and writes the fields it holds with `writeText`, which takes the mark and the reading
 under which to write. The suite's reader does so, so each case holds. The Java has no type of its
 own for it.
+
+### A write of a type with no offset
+
+A host type of a time or a date-time that holds no offset holds less than the value (the README,
+A host type that holds less than the value). The Java's formats write two: `TimeFormat` a
+`LocalTime`, a time of day at UTC, and `DateTimeFormat` an `Instant`. Each is written at an offset
+of zero, as the unknown offset by default and as a known 0 where the format's zero offset is
+`KNOWN`, each spelt as its reading of `Z` spells it. The offset of the value the text was read from,
+and whether a zero was known, are lost. A caller who keeps them writes an `OffsetTime` or an
+`OffsetDateTime`, with a `ZeroOffset` where a zero is to be told. A port's reader asks such a write
+only of the values at an offset of zero, so the types change no answer. The other ports' values
+hold the offset.
 
 ### An option below zero
 
