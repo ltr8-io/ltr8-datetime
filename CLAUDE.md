@@ -16,8 +16,10 @@ website's source. The manager does not edit the website: what the website should
 here.
 
 Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and the Rust, each from
-its own repository. The conformance suite's stated cases are written, in `conformance/cases/`, and
-each port's own test asks them. The comparison of ports is not written. `docs/surface.md` gives each
+its own repository. The conformance suite's stated cases are written, in `conformance/cases/`, to
+version 3 of the case format, and each port's own test asks them. Each port reads the suite at a
+commit it pins, and every port's pin holds the suite at version 2: a port's reader moves to version
+3 when it moves its pin. The comparison of ports is not written. `docs/surface.md` gives each
 question and its name in each port.
 
 ## The ports

@@ -233,8 +233,7 @@ def answer(case: dict, readings: Readings = RULED) -> tuple:
     if not builds(options, readings):
         return ("options",)
     if "value" in case:
-        v = case["value"]
-        return ("refused", FRACTION) if v["nanosecond"] else ("written", str(v["seconds"]))
+        return written_answer(case["value"], options, readings)
     if "input" not in case and "octets" not in case:
         return ("built",)
     units = (
@@ -259,6 +258,21 @@ def answer(case: dict, readings: Readings = RULED) -> tuple:
     if readings.text_as_read:
         text = lc.as_text(case["input"])
     return ("accepted", count, text)
+
+
+def written_answer(v: dict, options: dict, readings: Readings = RULED) -> tuple:
+    """A value's answer by the rule of a write: a fraction of a second, which the form cannot spell,
+    is refused for ``FRACTION`` first, whatever the options, since there is no text to judge; any
+    other value is judged as the read of the text it would write, under the same options, in the
+    read's order, a length first. ``("written", text)``, ``("refused", reason)`` for a reason of a
+    read or a writer's, or ``("constraint", name)``."""
+    if v["nanosecond"]:
+        return ("refused", FRACTION)
+    text = str(v["seconds"])
+    got = answer({"format": FORMAT, "options": options, "input": text}, readings)
+    if got[0] == "accepted":
+        return ("written", got[2])
+    return ("refused", got[1]) if got[0] == "reason" else got
 
 
 # The standard's means: a regular expression, Python's int, an interval, datetime.
@@ -394,6 +408,8 @@ def read(
         )
     if got[0] == "constraint":
         case["refused"] = {"constraint": got[1]}
+        if got[1] in LENGTHS:
+            case["refused"]["count"] = counted(case, text, octets)
     elif got[0] == "reason":
         case["refused"] = {"reason": got[1], "index": got[2]}
     else:
@@ -412,16 +428,28 @@ def read(
     return w.add(w.current, group, case)
 
 
+def standard_count(text: str, octets: bytes | None = None) -> int:
+    """A text's code points by the standard's means: Python's decoder, one U+FFFD a maximal subpart,
+    or the UTF-16 units less the pairs among them."""
+    if octets is not None:
+        return len(octets.decode("utf-8", "replace"))
+    return len(text.encode("utf-16-le", "surrogatepass")) // 2 - sum(
+        1 for c in text if ord(c) > 0xFFFF
+    )
+
+
+def counted(case: dict, text: str, octets: bytes | None) -> int:
+    """The count of a refusal for a length, by the scan's means and the standard's, which agree."""
+    first, second = length_of(case), standard_count(text, octets)
+    if first != second:
+        raise SystemExit(f"{FORMAT} {text!r} {octets!r}: counted {first} and {second}")
+    return first
+
+
 def standard_answer(text: str, options: dict, octets: bytes | None = None) -> tuple:
     """A text's answer by the standard's means: the length, then the grammar, then the interval."""
-    if octets is not None:
-        counted = len(octets.decode("utf-8", "replace"))
-        units = octets.decode("latin-1")
-    else:
-        counted = len(text.encode("utf-16-le", "surrogatepass")) // 2 - sum(
-            1 for c in text if ord(c) > 0xFFFF
-        )
-        units = text
+    units = octets.decode("latin-1") if octets is not None else text
+    counted = standard_count(text, octets)
     if counted < options.get("min_length", 0):
         return ("constraint", "min_length")
     if counted > options.get("max_length", MAX_LENGTH):
@@ -433,14 +461,40 @@ def standard_answer(text: str, options: dict, octets: bytes | None = None) -> tu
     return ("constraint", broken) if broken else ("accepted", *read_)
 
 
-def value(w, group: str, seconds: int, nanosecond: int = 0) -> dict:
-    case: dict = {"format": FORMAT, "value": {"nanosecond": nanosecond, "seconds": seconds}}
+def value(w, group: str, seconds: int, nanosecond: int = 0, options: dict | None = None) -> dict:
+    """A case writing a value under ``options``, answered by both means: the scan's read of the
+    text the write would write, and the standard's of the text by repeated division."""
+    options = options or {}
+    assert builds(options), options
+    assert standard_builds(options), options
+    case: dict = {"format": FORMAT}
+    if options:
+        case["options"] = options
+    case["value"] = {"nanosecond": nanosecond, "seconds": seconds}
     got = answer(case)
-    if got[0] == "written":
-        assert got[1] == digits_of(seconds), seconds
-        case["written"] = got[1]
+    if nanosecond:
+        # The writer's reason is judged first, before the lengths and every option.
+        expected: tuple = ("refused", FRACTION)
     else:
-        case["refused"] = {"reason": FRACTION}
+        text = digits_of(seconds)
+        expected = standard_answer(text, options)
+        if expected[0] == "accepted":
+            expected = ("written", expected[2])
+        elif expected[0] == "reason":
+            expected = ("refused", expected[1])
+    if got != expected:
+        raise SystemExit(
+            f"{FORMAT} {seconds} {options}: the scan writes {got}, the standard {expected}"
+        )
+    if got[0] == "written":
+        case["written"] = got[1]
+    elif got[0] == "refused":
+        case["refused"] = {"reason": got[1]}
+    else:
+        case["refused"] = {"constraint": got[1]}
+        if got[1] in LENGTHS:
+            # The code points of the text the write would have written, counted twice.
+            case["refused"]["count"] = counted({"input": text}, text, None)
     return w.add(w.current, group, case)
 
 
@@ -886,7 +940,8 @@ def cases(w) -> None:
     w.family(
         "epoch-seconds-writing",
         "Counts of seconds written as text, with no leading zero and a sign before a negative"
-        " one alone; and values with a fraction of a second, which the writer refuses.",
+        " one alone, and refused past the default range; values with a fraction of a second, which"
+        " the writer refuses; and counts written under options, judged as the read of their text.",
     )
     for n in [
         0,
@@ -912,6 +967,46 @@ def cases(w) -> None:
     for n in [0, -1, 1659578233, MOST, -lc.LARGEST]:
         for nano in (1, 500000000, 999999999):
             value(w, "fraction", n, nano)
+    # A value written under options, judged as the read of the text it would write: its length
+    # first, then its digits, then its bounds. The writer writes no leading zero, whatever
+    # allow_leading_zeros says, so a least length that only zeros would reach refuses it.
+    for n, options in [
+        (1700000000, {"min": 0, "max": 2000000000}),
+        (1700000000, {DIGITS: 10}),
+        (1700000000, {DIGITS: 9}),
+        (-1700000000, {DIGITS: 10}),
+        (-1700000000, {DIGITS: 9}),
+        (1700000000, {"max_length": 10}),
+        (1700000000, {"max_length": 9}),
+        (-1700000000, {"max_length": 10}),
+        (7, {"min_length": 1, "max_length": 1}),
+        (7, {"min_length": 2}),
+        (-7, {"min_length": 3}),
+        (7, {ZEROS: True}),
+        (7, {ZEROS: True, "min_length": 3}),
+        (5, {"min": 10}),
+        (10, {"exclusive_min": 10}),
+        (11, {"max": 10}),
+        (10, {"exclusive_max": 10}),
+        (WIDEST, {"max": WIDEST}),
+        (-WIDEST, {"min": -WIDEST}),
+        (WIDEST + 1, {"max": WIDEST}),
+        (WIDEST + 1, {DIGITS: 15, "max": WIDEST}),
+        (1700000000, {"max_length": 9, DIGITS: 5}),
+        (1700000000, {DIGITS: 5, "max": 100}),
+        (1700000000, {"max_length": 9, "max": 100}),
+        (-1700000000, {"min_length": 12, "min": 0}),
+        # Past the default range and within a wider bound that a case sets, so written; and an
+        # exclusive bound, which replaces its side's default (The choices).
+        (MOST + 1, {"max": WIDEST}),
+        (LEAST - 1, {"min": -WIDEST}),
+        (MOST + 1, {"exclusive_max": 300_000_000_000}),
+    ]:
+        value(w, "options", n, options=options)
+    # A fraction is refused for FRACTION before any option is judged: its text breaks min_length,
+    # and its digits max_digits.
+    value(w, "options", 1700000000, 500000000, {"min_length": 30})
+    value(w, "options", 1700000000, 500000000, {DIGITS: 1})
 
     digit_cases(w)
 
@@ -1533,11 +1628,50 @@ def classes() -> list[tuple[str, Callable[[dict], bool]]]:
         ),
         (
             "a value with a fraction, refused",
-            lambda c: "value" in c and c["value"]["seconds"] >= 0 and "refused" in c,
+            lambda c: "value" in c and c["value"]["seconds"] >= 0 and fraction_refused(c),
         ),
         (
             "a negative value with a fraction, refused",
-            lambda c: "value" in c and c["value"]["seconds"] < 0 and "refused" in c,
+            lambda c: "value" in c and c["value"]["seconds"] < 0 and fraction_refused(c),
+        ),
+        (
+            "a value with a fraction, refused before an option",
+            lambda c: "value" in c and "options" in c and fraction_refused(c),
+        ),
+        (
+            "a value past the default max, written under a wider max",
+            lambda c: "value" in c and "written" in c and c["value"]["seconds"] > MOST,
+        ),
+        (
+            "a value past the default min, written under a wider min",
+            lambda c: "value" in c and "written" in c and c["value"]["seconds"] < LEAST,
+        ),
+        (
+            "a value past the default max, written under an exclusive max",
+            lambda c: (
+                "value" in c
+                and "written" in c
+                and c["value"]["seconds"] > MOST
+                and "exclusive_max" in opts(c)
+            ),
+        ),
+        ("a value past the default max, refused", lambda c: "value" in c and plain_bound(c, "max")),
+        ("a value past the default min, refused", lambda c: "value" in c and plain_bound(c, "min")),
+        (
+            "a value written under options",
+            lambda c: "value" in c and "options" in c and "written" in c,
+        ),
+        (
+            "a value refused for max_length",
+            lambda c: "value" in c and constraint_is("max_length")(c),
+        ),
+        (
+            "a value refused for min_length",
+            lambda c: "value" in c and constraint_is("min_length")(c),
+        ),
+        (
+            "a value refused for a bound it sets",
+            lambda c: "value" in c and c.get("refused", {}).get("constraint") in opts(c),
         ),
         ("octets refused at 0", lambda c: "octets" in c and c.get("refused", {}).get("index") == 0),
         (
@@ -1554,6 +1688,15 @@ def classes() -> list[tuple[str, Callable[[dict], bool]]]:
     # the family of the bound stands in for none of them.
     base = [(name, lambda c, h=holds: DIGITS not in opts(c) and h(c)) for name, holds in out]
     return base + digit_classes()
+
+
+def fraction_refused(case: dict) -> bool:
+    return case.get("refused", {}).get("reason") == FRACTION
+
+
+def plain_bound(case: dict, name: str) -> bool:
+    """A case of no option refused for the default bound ``name``."""
+    return "options" not in case and constraint_is(name)(case)
 
 
 def units_of(case: dict) -> list[int]:
@@ -1620,6 +1763,31 @@ def digit_classes() -> list[tuple[str, Callable[[dict], bool]]]:
                 )
             )
     out += [
+        (
+            "a value written under max_digits",
+            lambda c: bounded(c) and "value" in c and "written" in c,
+        ),
+        (
+            "a value refused for its digits",
+            lambda c: bounded(c) and "value" in c and c.get("refused", {}).get("reason") == "DIGIT",
+        ),
+        (
+            "a value refused for its length before its digits",
+            lambda c: bounded(c) and "value" in c and constraint_is("max_length")(c),
+        ),
+        (
+            "a value with a fraction, refused before its digits",
+            lambda c: bounded(c) and "value" in c and fraction_refused(c),
+        ),
+        (
+            "a value refused for its digits before its bound",
+            lambda c: (
+                bounded(c)
+                and "value" in c
+                and opts(c).keys() & set(BOUNDS)
+                and c.get("refused", {}).get("reason") == "DIGIT"
+            ),
+        ),
         (
             "leading zeros counted, refused for the bound",
             lambda c: past(c) and opts(c).get(ZEROS) and units_of(c)[signed(c)] == 0x30,
@@ -1829,8 +1997,10 @@ def stated(case: dict) -> tuple:
     refused = case.get("refused", {})
     if refused == {"options": True}:
         return ("options",)
-    if "value" in case:
-        return ("refused", refused["reason"]) if refused else ("written", case["written"])
+    if "value" in case and "reason" in refused:
+        return ("refused", refused["reason"])
+    if "value" in case and not refused:
+        return ("written", case["written"])
     if "constraint" in refused:
         return ("constraint", refused["constraint"])
     if "reason" in refused:

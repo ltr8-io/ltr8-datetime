@@ -26,9 +26,9 @@ held to.
 - **Cases with stated answers**, taken from the standards where they give them, RFC 3339's
   examples among them. A comparison of ports alone cannot find a mistake every port shares.
 - **A case is stated whole**: a text or a value, a question, and the answer, or the reason and
-  the index of the refusal. A refusal's message is each port's own and is not compared. Whether
-  any answer cannot be stated, as one read from a clock cannot, is settled when the library's
-  scope is.
+  the index of the refusal, or its constraint and, for a length, its count. A refusal's message is
+  each port's own and is not compared. Whether any answer cannot be stated, as one read from a
+  clock cannot, is settled when the library's scope is.
 - **A deliberate difference is a rule that names its entry** of `docs/differences.md`, allows that
   difference and nothing wider, and is added with the entry in one change.
 - **It runs in CI here**, against each port's `main`, on the oldest runtime each port admits and

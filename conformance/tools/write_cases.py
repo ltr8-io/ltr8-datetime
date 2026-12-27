@@ -488,6 +488,51 @@ def write_value(fmt: str, v: dict, z: str = Z_DEFAULT):
     return ("written", written(fmt, v, z))
 
 
+def write_under(fmt: str, v: dict, options: dict):
+    """What a format made with ``options`` writes for a value, by the rule of a write: the value
+    is judged as the read of the text it would write is, in the read's order, a length first. It
+    answers ``("written", text)``, ``("reason", reason)`` for a writer's reason, or
+    ``("constraint", name, count)``, the count the code points of that text where ``name`` bounds a
+    length. A value the form cannot spell, or the library cannot hold, is refused for its writer's
+    reason first, before the lengths and every option: it has no text to judge, or is past the
+    library's range whatever its text's length."""
+    z = options.get("z_reading", Z_DEFAULT)
+    answer = write_value(fmt, v, z)
+    if answer[0] == "refused":
+        return ("reason", answer[1])
+    text = answer[1]
+    units = lc.code_points(text)
+    # The text written reads back as the value, by the scan and by the standard's means: a write
+    # appends a text that the same parser reads as the same value.
+    standard = standard_of(fmt, text, z)
+    if scan(fmt, units, z) != v or standard is None or not agrees(fmt, v, standard):
+        raise SystemExit(f"{fmt} {v}: written {text!r}, which reads back otherwise")
+    length = length_refusal(fmt, options, len(units))
+    if length:
+        return ("constraint", length, len(units))
+    broken = constraint(fmt, options, v)
+    return ("constraint", broken, None) if broken else ("written", text)
+
+
+def counted_twice(text: str, octets: bytes | None) -> int:
+    """The code points of the text a case reads, the count of a refusal for a length: Python's
+    decoder, which puts one U+FFFD for each maximal subpart of ill-formed UTF-8, and the table of
+    well-formed sequences, which ``epoch_seconds`` counts by; for a text, its code points and the
+    UTF-16 units less the pairs among them."""
+    if octets is not None:
+        first, second = (
+            len(octets.decode("utf-8", "replace")),
+            epoch_seconds.utf8_code_points(octets),
+        )
+    else:
+        units = text.encode("utf-16-le", "surrogatepass")
+        pairs = sum(1 for c in text if ord(c) > 0xFFFF)
+        first, second = len(lc.code_points(text)), len(units) // 2 - pairs
+    if first != second:
+        raise SystemExit(f"{text!r} {octets!r}: counted {first} and {second} code points")
+    return first
+
+
 # Options
 
 
@@ -682,7 +727,7 @@ class Writer:
         else:
             case["input"] = lc.text(text)
         if length:
-            case["refused"] = {"constraint": length}
+            case["refused"] = {"constraint": length, "count": counted_twice(text, octets)}
         elif isinstance(answer, Refused):
             case["refused"] = {"reason": answer.reason, "index": answer.index}
         else:
@@ -695,16 +740,20 @@ class Writer:
         return self.add(family, group, case)
 
     def value(self, group: str, fmt: str, value: dict, options: dict | None = None) -> dict:
-        assert not options or (builds(fmt, options) and options.keys() == {"z_reading"}), options
-        answer = write_value(fmt, value, (options or {}).get("z_reading", Z_DEFAULT))
+        assert not options or builds(fmt, options), options
         case: dict = {"format": fmt}
         if options:
             case["options"] = options
         case["value"] = value
+        answer = write_under(fmt, value, options or {})
         if answer[0] == "written":
             case["written"] = answer[1]
-        else:
+        elif answer[0] == "reason":
             case["refused"] = {"reason": answer[1]}
+        elif answer[1] in LENGTHS:
+            case["refused"] = {"constraint": answer[1], "count": answer[2]}
+        else:
+            case["refused"] = {"constraint": answer[1]}
         return self.add(self.current, group, case)
 
     def retire(self, group: str) -> None:
@@ -745,6 +794,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     choice_z_reading(w)
     host_patterns(w)
     host_values(w)
+    writing_options(w)
     epoch_seconds.cases(w)
     epoch_seconds.coverage([c for f in w.families.values() for c in f.cases])
     apply_disputes(w)
@@ -1251,6 +1301,11 @@ def choice_writing(w: Writer) -> None:
             w.retire("period")
         else:
             w.value("period", "period", {"months": months})
+    # A duration of a day or more is written in hours, which may break a length its read keeps: P1D
+    # reads under a max_length of 3, and PT24H is refused under it.
+    for seconds, options in [(86400, {"max_length": 3}), (86400, {"max_length": 5}),
+                             (21 * 86400, {"max_length": 5}), (21 * 86400, {"max_length": 6})]:  # fmt: skip
+        w.value("duration-length", "duration", {"nanoseconds": str(seconds * NANOS)}, options)
 
 
 def choice_z_reading(w: Writer) -> None:
@@ -1511,6 +1566,137 @@ def host_values(w: Writer) -> None:
                               ((-1, 12, 31), evening, -330), ((10000, 1, 1), midnight, 330)]:  # fmt: skip
         date = dict(zip(("year", "month", "day"), day, strict=True))
         w.value("written", "date-time", date | time | {"offset_minutes": offset})
+
+
+def writing_options(w: Writer) -> None:
+    w.family(
+        "writing-options",
+        "Values written under options, judged as the read of the text each would write: within"
+        " the bounds and at them, past a max_length and short of a min_length, past a bound on the"
+        " value, and with two faults, refused for the one judged first; and values the writer"
+        " refuses for its reason before the options are judged.",
+    )
+
+    def date(year: int, month: int, day: int) -> dict:
+        return {"year": year, "month": month, "day": day}
+
+    def time(hour: int, minute: int, second: int, nano: int, offset: int, unknown=False) -> dict:
+        return {"hour": hour, "minute": minute, "second": second, "nanosecond": nano,
+                "offset_minutes": offset, "unknown_offset": unknown}  # fmt: skip
+
+    year = {"min": "2026-01-01", "max": "2026-12-31"}
+    for v, options in [
+        (date(2026, 6, 15), year),
+        (date(2026, 1, 1), {"min": "2026-01-01"}),
+        (date(2025, 12, 31), {"min": "2026-01-01"}),
+        (date(2026, 1, 1), {"exclusive_min": "2026-01-01"}),
+        (date(2026, 1, 2), {"exclusive_min": "2026-01-01"}),
+        (date(2026, 12, 31), {"max": "2026-12-31"}),
+        (date(2027, 1, 1), {"max": "2026-12-31"}),
+        (date(2026, 12, 31), {"exclusive_max": "2026-12-31"}),
+        (date(0, 1, 1), {"min": "0000-01-01", "max": "9999-12-31"}),
+        (date(9999, 12, 31), {"exclusive_max": "9999-12-31"}),
+        (date(2025, 12, 31), {"min": "2026-01-01", "exclusive_max": "2026-06-01"}),
+        (date(2026, 6, 1), {"min": "2026-01-01", "exclusive_max": "2026-06-01"}),
+    ]:
+        w.value("date", "date", v, options)
+    # A time is bounded by its time of day at UTC, the offset as written taken from it.
+    for v, options in [
+        (time(10, 15, 30, 250000000, 330), {"fraction_digits": 2}),
+        (time(10, 15, 30, 250000000, 330), {"fraction_digits": 1}),
+        (time(10, 15, 30, 250000000, 330),
+         {"fraction_digits": 9, "min": "04:00:00Z", "max": "05:00:00Z"}),
+        (time(10, 15, 30, 0, 330), {"max": "04:00:00Z"}),
+        (time(12, 0, 0, 0, 0, True), {"min": "12:00:00Z"}),
+        (time(12, 0, 0, 0, 0, True), {"exclusive_min": "12:00:00+00:00"}),
+        (time(12, 0, 0, 0, 0, True), {"z_reading": "rfc3339", "max": "12:00:00Z"}),
+        (time(12, 0, 0, 0, 0), {"z_reading": "rfc3339", "exclusive_max": "12:00:00-00:00"}),
+        (time(23, 30, 0, 500000000, 0), {"fraction_digits": 0, "max": "12:00:00Z"}),
+        (time(3, 0, 0, 0, 0), {"min": "04:00:00Z"}),
+        # 01:00+05:30 is 19:30 at UTC, the day before. Before 20:00Z it is written; after 18:00Z
+        # it is refused for max, and after 12:00Z written under min, which a clock taken with no
+        # modulo of a day, -04:30, would answer the other way.
+        (time(1, 0, 0, 0, 330), {"max": "20:00:00Z"}),
+        (time(1, 0, 0, 0, 330), {"max": "18:00:00Z"}),
+        (time(1, 0, 0, 0, 330), {"min": "12:00:00Z"}),
+    ]:  # fmt: skip
+        w.value("time", "time", v, options)
+    day = date(2026, 12, 31)
+    for v, options in [
+        (day | time(21, 30, 0, 500000000, 0, True),
+         {"fraction_digits": 1, "min": "2026-01-01T00:00:00Z"}),
+        (day | time(21, 30, 0, 500000000, 0, True), {"fraction_digits": 0}),
+        (day | time(21, 30, 0, 0, 330), {"max": "2026-12-31T16:00:00Z"}),
+        (day | time(21, 30, 1, 0, 330), {"max": "2026-12-31T16:00:00Z"}),
+        (day | time(21, 30, 0, 0, 330), {"exclusive_max": "2026-12-31T16:00:00Z"}),
+        (date(0, 1, 1) | time(0, 0, 0, 0, 0, True), {"min": "0000-01-01T00:00:00Z"}),
+        (date(9999, 12, 31) | time(23, 59, 59, 999999999, -1),
+         {"max": "9999-12-31T23:59:59.999999999Z"}),
+        (day | time(21, 30, 0, 500000000, 0), {"fraction_digits": 0, "max": "2026-01-01T00:00:00Z"}),
+        (day | time(21, 30, 0, 0, 0), {"z_reading": "rfc3339", "min": "2026-12-31T21:30:00-00:00"}),
+        (day | time(21, 30, 0, 0, 0), {"min": "2027-01-01T00:00:00Z"}),
+        (day | time(21, 30, 0, 0, 330), {"exclusive_min": "2026-12-31T16:00:00Z"}),
+        (day | time(21, 30, 1, 0, 330), {"exclusive_min": "2026-12-31T16:00:00Z"}),
+    ]:  # fmt: skip
+        w.value("date-time", "date-time", v, options)
+
+    def duration(seconds: int, nano: int = 0) -> dict:
+        return {"nanoseconds": str(seconds * NANOS + nano)}
+
+    for v, options in [
+        (duration(5400), {"min_length": 7, "max_length": 7}),
+        (duration(5400), {"max_length": 6}),
+        (duration(5400), {"min_length": 8}),
+        (duration(5), {"min_length": 5, "max_length": 8}),
+        (duration(5415, 500000000), {"max_length": 11}),
+        (duration(-5400), {"max_length": 7}),
+        (duration(0), {"max_length": 4}),
+        (duration(0), {"min_length": 5}),
+        (duration(1, 500000000), {"fraction_digits": 1, "max": "PT2S"}),
+        (duration(1, 250000000), {"fraction_digits": 1}),
+        (duration(3 * 3600), {"max": "PT2H"}),
+        (duration(2 * 3600), {"exclusive_max": "PT2H"}),
+        (duration(-3600), {"min": "-PT30M"}),
+        (duration(-3600), {"exclusive_min": "-PT1H"}),
+        (duration(45 * 60), {"multiple_of": "PT15M"}),
+        (duration(50 * 60), {"multiple_of": "PT15M"}),
+        (duration(3 * 3600), {"min_length": 5, "max": "PT2H"}),
+        (duration(3 * 3600 + 50 * 60), {"max_length": 6, "max": "PT2H", "multiple_of": "PT15M"}),
+        (duration(3 * 3600 + 50 * 60), {"max": "PT2H", "multiple_of": "PT15M"}),
+        (duration(0, 250000000), {"fraction_digits": 1, "min": "PT1S"}),
+        (duration(2 * 3600), {"max": "PT2H"}),
+        # multiple_of judges the magnitude, so a negative multiple is written, and a negative
+        # that is no multiple refused.
+        (duration(-45 * 60), {"multiple_of": "PT15M"}),
+        (duration(-50 * 60), {"multiple_of": "PT15M"}),
+    ]:
+        w.value("duration", "duration", v, options)
+    for months, options in [
+        (18, {"min_length": 5, "max_length": 5}),
+        (18, {"max_length": 4}),
+        (6, {"min_length": 4}),
+        (-18, {"max_length": 5}),
+        (24, {"max": "P1Y"}),
+        (12, {"exclusive_max": "P1Y"}),
+        (-13, {"min": "-P1Y"}),
+        (-12, {"exclusive_min": "-P1Y"}),
+        (18, {"multiple_of": "P6M"}),
+        (19, {"multiple_of": "P6M"}),
+        (25, {"max_length": 4, "max": "P1Y"}),
+        (1, {"min_length": 4, "multiple_of": "P3M"}),
+        (25, {"max": "P1Y", "multiple_of": "P6M"}),
+        (12, {"max_length": 3}),
+        (INT_MAX, {"max_length": 13}),
+        (INT_MAX, {"max_length": 12}),
+        (-18, {"multiple_of": "P6M"}),
+        (-19, {"multiple_of": "P6M"}),
+    ]:
+        w.value("period", "period", {"months": months}, options)
+    # A writer's reason is judged first, before the lengths and every option: the text of each
+    # breaks the length or the bound beside it.
+    w.value("writer-reason", "duration", {"nanoseconds": str(2**63)}, {"max_length": 5})
+    w.value("writer-reason", "period", {"months": INT_MAX + 1}, {"max_length": 12})
+    w.value("writer-reason", "date", date(10000, 1, 1), {"max": "2026-12-31"})
 
 
 # Characters of two, three and four octets of UTF-8, and each half of a pair by itself.
