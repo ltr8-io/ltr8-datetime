@@ -26,7 +26,7 @@ import re
 import shutil
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 CASE_KEYS = (
@@ -281,6 +281,11 @@ class Format:
     writer's options``, the writer's at version 2, which a ``value`` may hold without marking
     ``write_options``. ``digit_bounds`` maps each option that bounds a run of digits to the reason a
     run out of bounds gives, as the README lists them under ``## The bounds of a run of digits``.
+    ``write``, where the hub gives one, is its own means of a write, ``write(value, options)``,
+    answering what the format made with ``options`` gives for ``value``: ``("written", text)``,
+    ``("reason", name)``, or ``("constraint", name, count)``, with the count of the text it would
+    have written where ``name`` bounds a length and None where not. The checker holds every
+    ``value`` case of the format to it, both ways; with none, it judges no write.
     """
 
     name: str
@@ -300,6 +305,37 @@ class Format:
     two_unit_lengths: frozenset[str] = frozenset()
     plain_write_options: frozenset[str] = frozenset()
     digit_bounds: dict[str, str] = field(default_factory=dict)
+    write: Callable[[object, dict], tuple] | None = None
+
+
+# The fields of a Format at an older version that this one does not have, and what each became: a
+# hub whose check.py still passes one is told so, and not shown a TypeError.
+FORMER_FIELDS = {
+    "writer_options": "plain_write_options, the options the README lists as the writer's",
+    "refusal_value": "nothing: no refusal holds a value",
+}
+_format_init = Format.__init__
+
+
+def _checked_init(self, *args, **kwargs) -> None:
+    known = {f.name for f in fields(Format)}
+    unknown = sorted(set(kwargs) - known)
+    if unknown:
+        said = "; ".join(f"{k} is {FORMER_FIELDS.get(k, 'no field')}" for k in unknown)
+        moved = (
+            f" A hub that moves to version {VERSION} changes its check.py to this version's Format"
+            " in the same pull request (ltr8-io-standards docs/case-format.md, Where it lives)."
+            if set(unknown) & FORMER_FIELDS.keys()
+            else ""
+        )
+        raise SystemExit(
+            f"check.py: Format takes no {unknown} at version {VERSION} of the case format"
+            f" ({said}).{moved}"
+        )
+    _format_init(self, *args, **kwargs)
+
+
+Format.__init__ = _checked_init
 
 
 @dataclass
@@ -420,6 +456,7 @@ def check_case(
     each accepted case whose ``written`` breaks its own bound of a length."""
     cid = case.get("id", "?") if isinstance(case, dict) else "?"
     where = f"{family}: case {cid}"
+    before = len(faults)
     if not isinstance(case, dict):
         faults.append(f"{where}: not an object")
         return
@@ -517,8 +554,53 @@ def check_case(
         if fault:
             faults.append(f"{where}: written is {fault}")
             return
+    # The hub's write judges only a case the contract finds no fault in, and no disputed case.
+    if subject == "value" and fmt.write is not None and not disputed and len(faults) == before:
+        check_write(case, fmt, where, faults)
     if defaults is not None:
         check_lengths(case, fmt, defaults, where, faults, exceptions)
+
+
+def said(answer: tuple) -> str:
+    """An answer of a write, or a case's, in words."""
+    if answer[0] == "written":
+        return f"writes {as_text(answer[1])!r}"
+    return f"refuses for the {answer[0]} {answer[1]}"
+
+
+def check_write(case: dict, fmt: Format, where: str, faults: list[str]) -> None:
+    """Holds a ``value`` case to the hub's own means of a write, ``fmt.write``: what the format
+    made with the case's options gives for the value, written or refused, and for what."""
+    try:
+        got = fmt.write(case["value"], case.get("options", {}))
+    except (Exception, SystemExit) as e:
+        # A write that raises or exits is the hub's fault, reported, and ends no run.
+        faults.append(f"{where}: the hub's write cannot judge the value: {type(e).__name__}: {e}")
+        return
+    shapes = {"written": 2, "reason": 2, "constraint": 3}
+    if not isinstance(got, tuple) or not got or shapes.get(got[0]) != len(got):
+        faults.append(f"{where}: the hub's write answers {got!r}, which is no answer")
+        return
+    if got[0] == "constraint" and (got[1] in LENGTHS) != isinstance(got[2], int):
+        faults.append(f"{where}: the hub's write answers {got!r}, a count only of a length")
+        return
+    refused = case.get("refused", {})
+    if "written" in case:
+        if got[0] != "written":
+            faults.append(f"{where}: written, where the hub's write {said(got)}")
+        elif code_points(got[1]) != code_points(case["written"]):
+            faults.append(
+                f"{where}: written {as_text(case['written'])!r}, where the hub's write {said(got)}"
+            )
+        return
+    kind = "reason" if "reason" in refused else "constraint"
+    stated = (kind, refused.get(kind))
+    if got[:2] != stated:
+        faults.append(
+            f"{where}: refused for the {kind} {stated[1]}, where the hub's write {said(got)}"
+        )
+    elif COUNT in refused and refused[COUNT] != got[2]:
+        faults.append(f"{where}: the count {refused[COUNT]}, where the hub's write counts {got[2]}")
 
 
 def check_refusal(refused, case: dict, fmt: Format, where: str, faults: list[str]) -> None:
