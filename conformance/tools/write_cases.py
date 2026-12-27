@@ -797,10 +797,62 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     writing_options(w)
     epoch_seconds.cases(w)
     epoch_seconds.coverage([c for f in w.families.values() for c in f.cases])
+    hold_default_lengths([c for f in w.families.values() for c in f.cases])
     apply_disputes(w)
     disputed = [lc.Family(name, f"The cases of {name} on which the Java module and this suite"
                           " differ.", cases) for name, cases in w.disputed.items()]  # fmt: skip
     return list(w.families.values()), disputed
+
+
+# The constraints on the value read, which the read of a case leaves out to have the value.
+ON_THE_VALUE = ("fraction_digits", "min", "exclusive_min", "max", "exclusive_max", "multiple_of")
+
+
+def again_length(case: dict) -> tuple[str, int] | None:
+    """For a case refused for a constraint on the value read, of a format with lengths, whose
+    case sets no max_length: the format and the code points of the text its value is written
+    again as, under all the case's options; None for any other case, or where no read gives the
+    value."""
+    refused, options = case.get("refused"), case.get("options", {})
+    if not isinstance(refused, dict) or refused.get("constraint") not in ON_THE_VALUE:
+        return None
+    if "input" not in case and "octets" not in case:
+        return None
+    fmt = case["format"]
+    if "max_length" in options or fmt not in (*SPANS, epoch_seconds.FORMAT):
+        return None
+    if fmt == epoch_seconds.FORMAT:
+        kept = {k: v for k, v in options.items() if k not in epoch_seconds.BOUNDS}
+        widest = {"min": -epoch_seconds.WIDEST, "max": epoch_seconds.WIDEST}
+        read = epoch_seconds.answer({**case, "options": kept | widest})
+        return (fmt, len(str(read[1]))) if read[0] == "accepted" else None
+    units = (
+        list(bytes.fromhex(case["octets"])) if "octets" in case else lc.code_points(case["input"])
+    )
+    text = written(fmt, scan(fmt, units), options.get("z_reading", Z_DEFAULT))
+    return (fmt, len(lc.code_points(text)))
+
+
+def hold_default_lengths(cases: list[dict]) -> dict[str, int]:
+    """The contract's A value written again past a default length: no case refused for a
+    constraint on the value read has a value whose text, written again under all the case's
+    options, breaks the max_length held by its default, which the case does not set. Such a write
+    is a value case of its own. A case that would be one stops the writer. Answers the longest such
+    text of each format."""
+    longest: dict[str, int] = {}
+    for case in cases:
+        found = again_length(case)
+        if found is None:
+            continue
+        fmt, count = found
+        longest[fmt] = max(longest.get(fmt, 0), count)
+        if count > MAX_LENGTH:
+            raise SystemExit(
+                f"{case['id']}: refused for {case['refused']['constraint']}, and its value is written"
+                f" again in {count} code points, past the default max_length of {MAX_LENGTH}: state"
+                " that write as a value case of its own"
+            )
+    return longest
 
 
 # Cases the Java module answers otherwise, by id, with what it answers; none at present.
@@ -1697,6 +1749,11 @@ def writing_options(w: Writer) -> None:
     w.value("writer-reason", "duration", {"nanoseconds": str(2**63)}, {"max_length": 5})
     w.value("writer-reason", "period", {"months": INT_MAX + 1}, {"max_length": 12})
     w.value("writer-reason", "date", date(10000, 1, 1), {"max": "2026-12-31"})
+    # A date-time's year is judged before its bounds too, either side of the range.
+    w.value("writer-reason", "date-time", date(10000, 1, 1) | time(0, 0, 0, 0, 0),
+            {"max": "2026-12-31T23:59:59Z"})  # fmt: skip
+    w.value("writer-reason", "date-time", date(-1, 12, 31) | time(23, 59, 59, 0, 0),
+            {"min": "2026-01-01T00:00:00Z"})  # fmt: skip
 
 
 # Characters of two, three and four octets of UTF-8, and each half of a pair by itself.
