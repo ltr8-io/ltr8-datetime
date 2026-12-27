@@ -1,10 +1,12 @@
 """Checks the suite without any port: every file and case against the contract in
 ``../cases/README.md`` and the formats below, the README's table of families against the files, the
 rows of its table of choices that ``epoch_seconds.CHOICES`` names against the cases each choice
-decides, the answer of each ``value`` against the checker's own working of it, the README's list of
-the spellings out of bounds against the cases, and that the suite and the disputed cases are as
-``write_cases.py`` writes them. Exits 1 on any fault, naming each: the hub's first, then the shared
-check's.
+decides, the README's list of the spellings out of bounds against the cases, and that the suite and
+the disputed cases are as ``write_cases.py`` writes them. Each format is given a ``write``, the
+checker's own means of a write, to which the shared code holds every ``value`` case both ways. The
+two checks of the README that the shared code does not make are this hub's: the rows of The
+choices, and the list of the spellings out of bounds. Exits 1 on any fault, naming each: the hub's
+first, then the shared check's.
 
 usage: check.py [--cases DIR]
 
@@ -15,7 +17,6 @@ writer: it is how a copy with planted faults is checked.
 from __future__ import annotations
 
 import argparse
-import datetime
 import json
 import re
 import sys
@@ -55,13 +56,15 @@ SPAN_REASONS = dict.fromkeys((
 def reader(name: str, options: dict, reasons: dict, writes: tuple, value: dict) -> lc.Format:
     """A format that reads a text and writes a value; ``writes`` are its writer's reasons, those
     of a value the form cannot spell or the library cannot hold. ``z_reading`` is the one option of
-    the README's list of the writer's options, the one a writer took at version 2."""
+    the README's list of the writer's options, the one a writer took at version 2. Its ``write``
+    is the checker's own means of a write (``hub_write``)."""
     return lc.Format(name, writes=True, octets=True, written=True, options=options,
                      defaults=frozenset({"max_length"} & options.keys()),
                      reasons=reasons, write_reasons=frozenset(writes),
                      constraints=frozenset(options) - Z_READING.keys(),
                      value=lc.an_object(value), options_refused=True,
-                     plain_write_options=frozenset(Z_READING.keys() & options.keys()))  # fmt: skip
+                     plain_write_options=frozenset(Z_READING.keys() & options.keys()),
+                     write=write_of(name))  # fmt: skip
 
 
 # epoch-seconds, of ltr8-io/ltr8-datetime#58: a bound is a count of seconds, an integer, and the
@@ -79,13 +82,6 @@ EPOCH_WRITE = lc.an_object({"nanosecond": lc.an_int(0, 999_999_999), "seconds": 
 def epoch_value(v) -> str | None:
     """A value read, or a value to be written: whichever its keys say it is."""
     return EPOCH_WRITE(v) if isinstance(v, dict) and "nanosecond" in v else EPOCH_READ(v)
-
-
-EPOCH = lc.Format(es.FORMAT, writes=True, octets=True, written=True, options=EPOCH_OPTIONS,
-                  defaults=frozenset({"max_length", "min", "max"}),
-                  reasons={"DIGIT": True}, write_reasons=frozenset({es.FRACTION}),
-                  constraints=frozenset((*es.LENGTHS, *es.BOUNDS)), value=epoch_value,
-                  options_refused=True, digit_bounds={es.DIGITS: "DIGIT"})  # fmt: skip
 
 
 def marks(case: dict) -> list[str]:
@@ -120,31 +116,6 @@ def choice_faults(readme: Path) -> list[str]:
     return faults
 
 
-def value_faults(cases_dir: Path) -> list[str]:
-    """The answer of each ``value`` against the checker's own working of it (``value_answer``),
-    which shares nothing with the writer: what the shared code cannot judge of a write, as a
-    value written past a bound the case sets, and the text and ``count`` it would write."""
-    faults = []
-    for case in cases_of(cases_dir):
-        if "value" not in case or case.get("format") not in SPEC.formats:
-            continue
-        stated = {k: case[k] for k in ("written", "refused") if k in case}
-        refused = stated.get("refused")
-        if isinstance(refused, dict) and refused.get("constraint") not in write_cases.LENGTHS:
-            # A count beside a constraint that bounds no length is the shared check's to name.
-            stated["refused"] = {k: refused[k] for k in refused if k != "count"}
-        try:
-            worked = value_answer(case)
-        except (KeyError, TypeError, ValueError, AttributeError, ArithmeticError) as e:
-            faults.append(f"case {case.get('id')}: a value the checker cannot work out: {e!r}")
-            continue
-        if worked is None:
-            continue
-        if stated != worked:
-            faults.append(f"case {case.get('id')}: states {stated}, the checker works out {worked}")
-    return faults
-
-
 def cases_of(cases_dir: Path) -> list[dict]:
     """Every case of the suite's files that parse; a file that is no JSON of a family is the shared
     check's to report."""
@@ -158,19 +129,24 @@ def cases_of(cases_dir: Path) -> list[dict]:
     return out
 
 
-# The checker's own means, written from the README apart from the writer: a value's text by its
-# fields, a bound's place on the time line by a regular expression, Python's ``datetime`` and
-# ``fractions``, and the order of a write: a writer's reason, the lengths, a count's digits, then
-# each other option in the table's order.
+# The hub's own means of a write, each format's ``write``, which the shared checker holds every
+# ``value`` case to, both ways. It is written from this README apart from the writer, which is the
+# first means: a value's text from its fields, a bound's place on the time line from a regular
+# expression, a count of civil days and ``fractions``, and the order of a write: a writer's reason
+# first, then the lengths, a count's digits, and each other option in the table's order.
 NANO = 10**9
 SECONDS_LEAST, SECONDS_MOST = -62_167_219_200, 253_402_300_799
+DATE_TEXT = re.compile(r"(-?[0-9]{4,})-([0-9]{2})-([0-9]{2})")
 CLOCK_TEXT = re.compile(
-    r"([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,9}))?(Z|[+-][0-9]{2}:[0-9]{2})"
+    r"([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,9}))?([Zz]|[+-][0-9]{2}:[0-9]{2})"
 )
 DURATION_TEXT = re.compile(
     r"(-)?P(?:([0-9]+)W)?(?:([0-9]+)D)?(?:T(?:([0-9]+)H)?(?:([0-9]+)M)?(?:([0-9]+)(?:\.([0-9]+))?S)?)?"
 )
 PERIOD_TEXT = re.compile(r"(-)?P(?:([0-9]+)Y)?(?:([0-9]+)M)?")
+# Options a parser is not made with, as a bound no text of the format: no write of them is asked,
+# and no answer of a write states it, so a ``value`` case that holds them is reported.
+NO_PARSER = ("constraint", "options", None)
 
 
 def fraction_text(nanos: int) -> str:
@@ -216,16 +192,18 @@ def period_text(months: int) -> str:
 
 
 def day_number(year: int, month: int, day: int) -> int:
-    """Days from 1970-01-01; a year 0 is moved by 400 years, which are 146,097 days."""
-    shift = 400 if year < 1 else 0
-    days = (datetime.date(year + shift, month, day) - datetime.date(1970, 1, 1)).days
-    return days - shift * 146_097 // 400
+    """Days from 1970-01-01 in the proleptic Gregorian calendar, of any year, by eras of 400
+    years, which are 146,097 days."""
+    year -= month <= 2
+    era = year // 400
+    of_era = year - era * 400
+    of_year = (153 * (month + (-3 if month > 2 else 9)) + 2) // 5 + day - 1
+    return era * 146_097 + of_era * 365 + of_era // 4 - of_era // 100 + of_year - 719_468
 
 
 def clock_place(hour, minute, second, nanos, offset_minutes) -> Fraction:
-    return Fraction(hour * 3600 + minute * 60 + second - offset_minutes * 60) + Fraction(
-        nanos, NANO
-    )
+    whole = hour * 3600 + minute * 60 + second - offset_minutes * 60
+    return Fraction(whole) + Fraction(nanos, NANO)
 
 
 def offset_of(text: str) -> int:
@@ -234,86 +212,53 @@ def offset_of(text: str) -> int:
     return (1 if text[0] == "+" else -1) * (int(text[1:3]) * 60 + int(text[4:6]))
 
 
-def place(fmt: str, text_or_value) -> Fraction | tuple:
-    """A value's place in the order of its format's bounds, of a value or of a bound's text."""
-    if isinstance(text_or_value, dict):
-        v = text_or_value
-        if fmt == "date":
-            return (v["year"], v["month"], v["day"])
-        if fmt == "duration":
-            return Fraction(int(v["nanoseconds"]), NANO)
-        if fmt == "period":
-            return Fraction(v["months"])
-        clock = clock_place(
-            v["hour"], v["minute"], v["second"], v["nanosecond"], v["offset_minutes"]
-        )
-        if fmt == "time":
-            return clock % 86400
-        return day_number(v["year"], v["month"], v["day"]) * 86400 + clock
-    text = text_or_value
+def value_place(fmt: str, v: dict) -> Fraction | tuple:
+    """A value's place in the order its format's bounds compare in: a time by its time of day at
+    UTC modulo a day, a date-time by its instant, a span by its signed length."""
     if fmt == "date":
-        return tuple(
-            int(part) for part in re.fullmatch(r"([0-9]{4})-([0-9]{2})-([0-9]{2})", text).groups()
-        )
+        return (v["year"], v["month"], v["day"])
+    if fmt == "duration":
+        return Fraction(int(v["nanoseconds"]), NANO)
+    if fmt == "period":
+        return Fraction(v["months"])
+    clock = clock_place(v["hour"], v["minute"], v["second"], v["nanosecond"], v["offset_minutes"])
+    if fmt == "time":
+        return clock % 86400
+    return day_number(v["year"], v["month"], v["day"]) * 86400 + clock
+
+
+def bound_place(fmt: str, text) -> Fraction | tuple | None:
+    """A bound's place, of its text; None where it is no text of the format."""
+    if not isinstance(text, str):
+        return None
+    if fmt == "date":
+        m = DATE_TEXT.fullmatch(text)
+        return tuple(int(part) for part in m.groups()) if m else None
     if fmt == "duration":
         m = DURATION_TEXT.fullmatch(text)
+        if not m or text.endswith(("P", "T")):
+            return None
         w, d, h, mi, s = (int(g or 0) for g in m.groups()[1:6])
-        span = Fraction(w * 604800 + d * 86400 + h * 3600 + mi * 60 + s) + Fraction(
-            f"0.{m[7] or 0}"
-        )
+        whole = Fraction(w * 604800 + d * 86400 + h * 3600 + mi * 60 + s)
+        span = whole + (Fraction(int(m[7]), 10 ** len(m[7])) if m[7] else 0)
         return -span if m[1] else span
     if fmt == "period":
         m = PERIOD_TEXT.fullmatch(text)
+        if not m or text.endswith("P"):
+            return None
         months = int(m[2] or 0) * 12 + int(m[3] or 0)
         return Fraction(-months if m[1] else months)
     day = None
     if fmt == "date-time":
-        day, text = text[:10], text[11:]
+        day, text = bound_place("date", text[:10]), text[11:]
+        if day is None:
+            return None
     m = CLOCK_TEXT.fullmatch(text)
+    if not m:
+        return None
     nanos = int((m[4] or "0").ljust(9, "0"))
     clock = clock_place(int(m[1]), int(m[2]), int(m[3]), nanos, offset_of(m[5]))
-    if day is None:
-        return clock % 86400
-    return day_number(*place("date", day)) * 86400 + clock
-
-
-def value_answer(case: dict) -> dict | None:
-    """A value's answer by the checker's own means: ``{"written": text}`` or ``{"refused": ...}``.
-    None where the case's options make no parser, which the shared check judges."""
-    fmt, v, options = case["format"], case["value"], case.get("options", {})
-    if not isinstance(options, dict):
-        return None
-    if fmt == es.FORMAT:
-        return seconds_answer(v, options)
-    z_reading = options.get("z_reading", "rfc9557")
-    # A writer's reason first: a value the form cannot spell, or the library cannot hold.
-    if fmt in ("date", "date-time") and not 0 <= v["year"] <= 9999:
-        return {"refused": {"reason": "YEAR"}}
-    if fmt == "duration" and abs(int(v["nanoseconds"])) > 2**63 - 1:
-        return {"refused": {"reason": "MAGNITUDE"}}
-    if fmt == "period" and not -(2**31) <= v["months"] <= 2**31 - 1:
-        return {"refused": {"reason": "MONTHS_RANGE"}}
-    text = {
-        "date": lambda: date_text(v),
-        "time": lambda: time_text(v, z_reading),
-        "date-time": lambda: date_text(v) + "T" + time_text(v, z_reading),
-        "duration": lambda: duration_text(int(v["nanoseconds"])),
-        "period": lambda: period_text(v["months"]),
-    }[fmt]()
-    if fmt in ("duration", "period"):
-        length = length_answer(text, options)
-        if length:
-            return length
-    nanos = int(v["nanoseconds"]) % NANO if fmt == "duration" else v.get("nanosecond", 0)
-    if "fraction_digits" in options and nanos % 10 ** (9 - options["fraction_digits"]):
-        return {"refused": {"constraint": "fraction_digits"}}
-    at = place(fmt, v)
-    for name, breaks in BREAKS:
-        if name in options and breaks(at, place(fmt, options[name])):
-            return {"refused": {"constraint": name}}
-    if "multiple_of" in options and abs(at) % place(fmt, options["multiple_of"]):
-        return {"refused": {"constraint": "multiple_of"}}
-    return {"written": text}
+    return clock % 86400 if day is None else day_number(*day) * 86400 + clock
 
 
 BREAKS = [
@@ -324,36 +269,91 @@ BREAKS = [
 ]
 
 
-def length_answer(text: str, options: dict) -> dict | None:
-    count = len(text)
+def length_broken(text: str, options: dict) -> str | None:
+    """The length the text breaks, of its code points."""
+    count = len(lc.code_points(text))
     if count < options.get("min_length", 0):
-        return {"refused": {"constraint": "min_length", "count": count}}
-    if count > options.get("max_length", 64):
-        return {"refused": {"constraint": "max_length", "count": count}}
+        return "min_length"
+    return "max_length" if count > options.get("max_length", 64) else None
+
+
+def writer_reason(fmt: str, v: dict) -> str | None:
+    """The writer's reason of a value the form cannot spell or the library cannot hold."""
+    if fmt in ("date", "date-time") and not 0 <= v["year"] <= 9999:
+        return "YEAR"
+    if fmt == "duration" and abs(int(v["nanoseconds"])) > 2**63 - 1:
+        return "MAGNITUDE"
+    if fmt == "period" and not -(2**31) <= v["months"] <= 2**31 - 1:
+        return "MONTHS_RANGE"
+    if fmt == es.FORMAT and v["nanosecond"]:
+        return es.FRACTION
     return None
 
 
-def seconds_answer(v: dict, options: dict) -> dict:
-    """A count of seconds: a fraction first, then the lengths of its text, its digits, and its
-    bounds, each side's default replaced by a bound that is set on that side (The choices)."""
-    if v["nanosecond"]:
-        return {"refused": {"reason": "FRACTION"}}
-    seconds = v["seconds"]
-    text = str(seconds)
-    length = length_answer(text, options)
-    if length:
-        return length
-    if len(text.lstrip("-")) > options.get(es.DIGITS, len(text)):
-        return {"refused": {"reason": "DIGIT"}}
-    sides = dict(options)
-    if "min" not in sides and "exclusive_min" not in sides:
-        sides["min"] = SECONDS_LEAST
-    if "max" not in sides and "exclusive_max" not in sides:
-        sides["max"] = SECONDS_MOST
+def text_of(fmt: str, v: dict, z_reading: str) -> str:
+    if fmt == "date":
+        return date_text(v)
+    if fmt == "time":
+        return time_text(v, z_reading)
+    if fmt == "date-time":
+        return date_text(v) + "T" + time_text(v, z_reading)
+    if fmt == "duration":
+        return duration_text(int(v["nanoseconds"]))
+    if fmt == "period":
+        return period_text(v["months"])
+    return str(v["seconds"])
+
+
+def hub_write(fmt: str, v: dict, options: dict) -> tuple:
+    """What the format made with ``options`` writes for ``v``, by the checker's own means:
+    ``("written", text)``, ``("reason", name)`` or ``("constraint", name, count)``. It returns for
+    every value of the format's shape: a writer's reason first; then a length of the text it would
+    write, with its code points; then a count's digits; then each other option in the table's
+    order. A count's side with no bound set has the default (The choices)."""
+    reason = writer_reason(fmt, v)
+    if reason:
+        return ("reason", reason)
+    text = text_of(fmt, v, options.get("z_reading", "rfc9557"))
+    if fmt in ("duration", "period", es.FORMAT):
+        length = length_broken(text, options)
+        if length:
+            return ("constraint", length, len(lc.code_points(text)))
+    if fmt == es.FORMAT:
+        if len(text.lstrip("-")) > options.get(es.DIGITS, len(text)):
+            return ("reason", "DIGIT")
+        sides = dict(options)
+        if "min" not in sides and "exclusive_min" not in sides:
+            sides["min"] = SECONDS_LEAST
+        if "max" not in sides and "exclusive_max" not in sides:
+            sides["max"] = SECONDS_MOST
+        for name, breaks in BREAKS:
+            if isinstance(sides.get(name), int) and breaks(v["seconds"], sides[name]):
+                return ("constraint", name, None)
+        return ("written", text)
+    nanos = int(v["nanoseconds"]) % NANO if fmt == "duration" else v.get("nanosecond", 0)
+    digits = options.get("fraction_digits")
+    if isinstance(digits, int) and 0 <= digits <= 9 and nanos % 10 ** (9 - digits):
+        return ("constraint", "fraction_digits", None)
+    at = value_place(fmt, v)
     for name, breaks in BREAKS:
-        if name in sides and breaks(seconds, sides[name]):
-            return {"refused": {"constraint": name}}
-    return {"written": text}
+        if name in options:
+            bound = bound_place(fmt, options[name])
+            if bound is None:
+                return NO_PARSER
+            if breaks(at, bound):
+                return ("constraint", name, None)
+    if "multiple_of" in options:
+        step = bound_place(fmt, options["multiple_of"])
+        if not step:
+            return NO_PARSER
+        if abs(at) % step:
+            return ("constraint", "multiple_of", None)
+    return ("written", text)
+
+
+def write_of(fmt: str):
+    """The ``write`` given to the shared checker for ``fmt``."""
+    return lambda value, options: hub_write(fmt, value, options)
 
 
 SPELLING = "the contract's spelling out of bounds:"
@@ -379,7 +379,7 @@ def spelling_faults(cases_dir: Path) -> list[str]:
         if "value" in case or not isinstance(written, str):
             continue
         spans = ("duration", "period", es.FORMAT)
-        if case.get("format") in spans and length_answer(written, case.get("options") or {}):
+        if case.get("format") in spans and length_broken(written, case.get("options") or {}):
             found.append(case.get("id"))
     faults = [f"README.md: {i} is listed as a spelling out of bounds, and is none" for i in listed
               if i not in found]  # fmt: skip
@@ -389,6 +389,14 @@ def spelling_faults(cases_dir: Path) -> list[str]:
     if f"{words} accepted cases state a `written`" not in prose:
         faults.append(f"README.md: the list of the spellings out of bounds is not of {words}")
     return faults
+
+
+EPOCH = lc.Format(es.FORMAT, writes=True, octets=True, written=True, options=EPOCH_OPTIONS,
+                  defaults=frozenset({"max_length", "min", "max"}),
+                  reasons={"DIGIT": True}, write_reasons=frozenset({es.FRACTION}),
+                  constraints=frozenset((*es.LENGTHS, *es.BOUNDS)), value=epoch_value,
+                  options_refused=True, digit_bounds={es.DIGITS: "DIGIT"},
+                  write=write_of(es.FORMAT))  # fmt: skip
 
 
 SPEC = lc.Spec(
@@ -428,7 +436,7 @@ def main() -> None:
     parser.add_argument("--cases", type=Path)
     args = parser.parse_args()
     cases = args.cases or HERE.parent / "cases"
-    faults = value_faults(cases) + spelling_faults(cases)
+    faults = spelling_faults(cases)
     if not args.cases:
         faults += choice_faults(cases / "README.md")
     for fault in faults:

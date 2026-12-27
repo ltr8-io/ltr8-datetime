@@ -246,11 +246,16 @@ of the writer's options does not. The reader holds each answer to the case:
 
 **The rule of a write.** A write of a value appends a text that the same parser reads back as the
 same value. It judges the value as that read would judge the text it would write, in the read's
-order, a length first: it refuses where that read would refuse the text, with the refusal the read
-would give, and it refuses a value the format cannot spell, for a writer's reason (below). So
-where a value read is refused for a `max`, and the text its write would write is shorter than the
-case's `min_length`, the write is refused for `min_length`. Its one exception is a spelling out of
-bounds. The cases state the rule, and the reader holds it by them and by the questions below.
+order, a length first, once no writer's reason refuses it: it refuses where that read would refuse
+the text, with the refusal the read would give, and it refuses a value the format cannot spell, for
+a writer's reason (below). A writer's reason is judged first, before the lengths and every option: a
+value the form cannot spell has no text to judge, and a value past the library's range is refused
+for it whatever its text's length. So where a value read is refused for a `max`, and the text its
+write would write is shorter than the case's `min_length`, the write is refused for `min_length`. A
+write past a bound on a run of digits is refused for the reason `## The bounds of a run of digits`
+gives, with the read's kind (The kind of a write's refusal), and no index is compared. Its one
+exception is a spelling out of bounds. The cases state the rule, and the reader holds it by them and
+by the questions below.
 
 **The kind of a write's refusal.** A writer's reason, a row of `## The writer's reasons`, is given
 with the port's refusal for a value it cannot write, whose name the hub's `docs/surface.md` gives,
@@ -309,7 +314,11 @@ backquotes, then the formats it is of, each in backquotes. A hub whose formats h
 Each that a case states is a capability of its own name (Capabilities), and a reason of a read that
 is no writer's reason is none. The hub's checker holds the table to the suite: each reason is a
 writer's reason of each format its row names, a `value` of each is refused for it, but where its row
-says no case (below), and each writer's reason of a format has a row.
+says no case (below), and each writer's reason of a format has a row. A reason a port's write gives
+only for a host value that no value of this README's shape can state, as an offset with seconds
+where the shape holds minutes, is no writer's reason of the suite and has no row: the hub's
+`docs/differences.md` names it, and the port's own tests hold it. A value the shape can state is no
+such value, however rare: its reason takes a row and a case.
 
 A reason whose value no file of the suite can hold, as a value of more octets than a file is let be,
 has a row whose last cell begins `no case:`, with the colon, and then says why. No case states it,
@@ -319,17 +328,20 @@ written, the next refused for the reason, and the refusal holding nothing of the
 cannot tell a value no file can hold from a case no one has written. The mark is for the first
 alone.
 
-**A refusal's figures** are stated by rule, and only a length's count by a key. A length's bound
-is the option the constraint names, as the case sets it or by the default this README states. A
-limit's bound is the figure of this README's list of limits (A limit). A bound on the value is the
-option as the case sets it, and so is a figure this README states of an option, as an integer's
-width. A reader holds a port's count and its bound to these where the port's refusal carries them.
-The hub's checker holds a count to break its bound, and, where the length counts the text, to be
-the code points of the case's text. It cannot count the value's own unit, an identifier after its
-form or the octets an encoded text decodes to, nor the text a refused write would have written,
-nor a run of digits. It cannot judge a `value` by a bound on the value, set or by default, so a
-`value` written past one, as a count of seconds past its default `max`, passes it. Those the hub's
-own `check.py` holds where it can.
+**A refusal's figures** are stated by rule, and only a length's count by a key. A length's bound is
+the option the constraint names, as the case sets it or by the default this README states. A limit's
+bound is the figure of this README's list of limits (A limit). A bound on the value is the option as
+the case sets it, and so is a figure this README states of an option, as an integer's width. A
+reader holds a port's count and its bound to these where the port's refusal carries them. The hub's
+checker holds a count to break its bound, and, where the length counts the text, to be the code
+points of the case's text. It cannot count the value's own unit, an identifier after its form or the
+octets an encoded text decodes to, nor the text a refused write would have written, nor a run of
+digits. It cannot judge a `value` by a bound on the value, set or by default. A hub's `check.py` may
+give a format its own means of a write, `write`, and the checker then holds every `value` case of
+the format to it, both ways: whether it is written or refused, the reason or the constraint, the
+text and the count. Without one, a `value` written past a bound on the value, as a count of seconds
+past its default `max`, passes it. What else the checker cannot see, the hub's own `check.py` holds
+where it can.
 
 What a refusal carries, by this contract, is its reason and, of a read, its index; or its
 constraint, and a length's count. A refusal
@@ -549,18 +561,18 @@ A port whose value cannot hold what one of these refuses lacks that reason's cap
 value holds some of it lacks the capability too, and its own tests write what it holds: a signed
 64-bit count of nanoseconds holds -2^63, which is past the range and refused for `MAGNITUDE`.
 
-A writer's reason is judged first, before the lengths and every option (The options, A write): a
-value the form cannot spell has no text to judge, and a value past the library's range is refused
-for it whatever its text's length. So `writing-options.writer-reason.1`, a duration of 2^63
-nanoseconds under a `max_length` of 5, is refused for `MAGNITUDE` and not for its length, and
-`epoch-seconds-writing.fraction.10` to `.15`, past the default `max` or `min` as well, are refused
-for `FRACTION`.
+A writer's reason is judged first, before the lengths and every option (The rule of a write). Here
+`writing-options.writer-reason.1` to `.3` state it: `MAGNITUDE` under a `max_length` of 5,
+`MONTHS_RANGE` under a `max_length` of 12 and `YEAR` under a `max`, each of whose text would break
+that option. So do `epoch-seconds-writing.options.29` and `.30`, `FRACTION` under a `min_length`
+and under `max_digits`, and `epoch-seconds-writing.fraction.10` to `.15`, past the default `max` or
+`min` as well, are refused for `FRACTION`.
 
-A reason that a port's write gives only for a value of its host that no value of this README's
-shape can state is no writer's reason of the suite, and has no row here. A value of this README
-holds its offset in whole minutes and a period as its months, so `OFFSET_SECONDS`, of an offset
-with seconds, and `DAYS`, of a period with days, are not rows: the hub's
-[`docs/differences.md`](../../docs/differences.md) names each, as An offset with seconds and A
+A reason a port's write gives only for a host value that no value of this README's shape can state
+is no writer's reason of the suite and has no row (A writer's reason, in the contract above). A
+value of this README holds its offset in whole minutes and a period as its months, so
+`OFFSET_SECONDS`, of an offset with seconds, and `DAYS`, of a period with days, are not rows: the
+hub's [`docs/differences.md`](../../docs/differences.md) names each, as An offset with seconds and A
 period with days, and the port's own tests hold it.
 
 ## The writer's options
@@ -581,8 +593,9 @@ A `value` case holding any other option marks `write_options` (The capabilities)
 | `max_digits` | `epoch-seconds` | `DIGIT` |
 
 A count whose digits pass `max_digits` is refused for `DIGIT`, a reason of a read, by its read and
-by its write alike. The write names no index, and `DIGIT` is no writer's reason. Which reason a
-digit past the bound gives awaits a ruling (The choices).
+by its write alike. A write gives it with the read's kind, the port's syntax refusal, and no index
+is compared (The rule of a write); `DIGIT` is no writer's reason. Which reason a digit past the
+bound gives awaits a ruling (The choices).
 
 ## A count of seconds
 
@@ -894,10 +907,9 @@ make a parser that refuses every text, as a `min` of `P1M`, a `max` of `P2M` and
 `P3M` do, or an `exclusive_min` of the last time of the day. Options are the library's own surface,
 which no standard speaks of; their answers are this README's.
 
-**A write.** A write takes the same options as the read. It judges a writer's reason first, of a
-value it cannot write (The writer's reasons), before the lengths and every option. It judges any
-other value as the read of the text it would write is judged: the two of a length first, against
-that text's code points; then,
+**A write.** A write takes the same options as the read. It judges a writer's reason first, before
+the lengths and every option (The rule of a write). It judges any other value as the read of the
+text it would write is judged: the two of a length first, against that text's code points; then,
 for a count, its digits against `max_digits`; then each other option in the table's order, the
 first the value breaks named as the constraint. It refuses for the first it meets, with the refusal
 that read would give, and names no index: a length with the text's code points as its `count`, a
@@ -1016,13 +1028,14 @@ for a span's exact value, which share nothing with it. Where the two differ, the
 other difference stops the writer. The reason and the index are the scan's, by the rules above; no
 standard names either. A value's answer is computed twice too. The writer spells it, reads the
 text back by both means, which must give the value, and judges it as that read is. Then
-`../tools/check.py` works every `value` case out by means of its own, written from this README:
-its text from its fields, each bound's place by a regular expression with Python's `datetime` and
-`fractions`, and the order of a write; it shares nothing with the writer, and a case it answers
-otherwise is a fault. Each `count` of a refusal for a length is counted twice, as code points and
-as UTF-16 units less the pairs among them, or for octets by Python's decoder and by the Unicode
-Standard's Table 3-7. The list of the spellings out of bounds (The length of a text) is held to the
-cases both ways.
+`../tools/check.py` gives each of the six formats a `write` of its own, written from this README:
+a value's text from its fields, each bound's place from a regular expression with a count of civil
+days and `fractions`, and the order of a write. It shares nothing with the writer, and the shared
+checker holds every `value` case to it, both ways: written or refused, the reason or the
+constraint, the text and the count. Each `count` of a refusal for a length is counted twice, as
+code points and as UTF-16 units less the pairs among them, or for octets by Python's decoder and by
+the Unicode Standard's Table 3-7. `check.py` holds the list of the spellings out of bounds (The
+length of a text) to the cases both ways, which the shared checker does not.
 
 A count of seconds is computed twice by `../tools/epoch_seconds.py`: by its own scan, written from
 this README, and by a regular expression of its grammar with Python's `int` and `str`, the longest
