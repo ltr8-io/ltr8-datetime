@@ -1,4 +1,4 @@
-{"family": "writing-options", "about": "Values written under options, judged as the read of the text each would write: within the bounds and at them, past a max_length and short of a min_length, past a bound on the value, and with two faults, refused for the one judged first.", "cases": [
+{"family": "writing-options", "about": "Values written under options, judged as the read of the text each would write: within the bounds and at them, past a max_length and short of a min_length, past a bound on the value, and with two faults, refused for the one judged first; and values the writer refuses for its reason before the options are judged.", "cases": [
 {"id": "writing-options.date.1", "format": "date", "options": {"max": "2026-12-31", "min": "2026-01-01"}, "value": {"day": 15, "month": 6, "year": 2026}, "written": "2026-06-15"},
 {"id": "writing-options.date.2", "format": "date", "options": {"min": "2026-01-01"}, "value": {"day": 1, "month": 1, "year": 2026}, "written": "2026-01-01"},
 {"id": "writing-options.date.3", "format": "date", "options": {"min": "2026-01-01"}, "value": {"day": 31, "month": 12, "year": 2025}, "refused": {"constraint": "min"}},
@@ -20,6 +20,8 @@
 {"id": "writing-options.time.7", "format": "time", "options": {"max": "12:00:00Z", "z_reading": "rfc3339"}, "value": {"hour": 12, "minute": 0, "nanosecond": 0, "offset_minutes": 0, "second": 0, "unknown_offset": true}, "written": "12:00:00-00:00"},
 {"id": "writing-options.time.8", "format": "time", "options": {"exclusive_max": "12:00:00-00:00", "z_reading": "rfc3339"}, "value": {"hour": 12, "minute": 0, "nanosecond": 0, "offset_minutes": 0, "second": 0, "unknown_offset": false}, "refused": {"constraint": "exclusive_max"}},
 {"id": "writing-options.time.9", "format": "time", "options": {"fraction_digits": 0, "max": "12:00:00Z"}, "value": {"hour": 23, "minute": 30, "nanosecond": 500000000, "offset_minutes": 0, "second": 0, "unknown_offset": false}, "refused": {"constraint": "fraction_digits"}},
+{"id": "writing-options.time.10", "format": "time", "options": {"min": "04:00:00Z"}, "value": {"hour": 3, "minute": 0, "nanosecond": 0, "offset_minutes": 0, "second": 0, "unknown_offset": false}, "refused": {"constraint": "min"}},
+{"id": "writing-options.time.11", "format": "time", "options": {"max": "20:00:00Z"}, "value": {"hour": 1, "minute": 0, "nanosecond": 0, "offset_minutes": 330, "second": 0, "unknown_offset": false}, "written": "01:00:00+05:30"},
 {"id": "writing-options.date-time.1", "format": "date-time", "options": {"fraction_digits": 1, "min": "2026-01-01T00:00:00Z"}, "value": {"day": 31, "hour": 21, "minute": 30, "month": 12, "nanosecond": 500000000, "offset_minutes": 0, "second": 0, "unknown_offset": true, "year": 2026}, "written": "2026-12-31T21:30:00.5Z"},
 {"id": "writing-options.date-time.2", "format": "date-time", "options": {"fraction_digits": 0}, "value": {"day": 31, "hour": 21, "minute": 30, "month": 12, "nanosecond": 500000000, "offset_minutes": 0, "second": 0, "unknown_offset": true, "year": 2026}, "refused": {"constraint": "fraction_digits"}},
 {"id": "writing-options.date-time.3", "format": "date-time", "options": {"max": "2026-12-31T16:00:00Z"}, "value": {"day": 31, "hour": 21, "minute": 30, "month": 12, "nanosecond": 0, "offset_minutes": 330, "second": 0, "unknown_offset": false, "year": 2026}, "written": "2026-12-31T21:30:00+05:30"},
@@ -29,6 +31,9 @@
 {"id": "writing-options.date-time.7", "format": "date-time", "options": {"max": "9999-12-31T23:59:59.999999999Z"}, "value": {"day": 31, "hour": 23, "minute": 59, "month": 12, "nanosecond": 999999999, "offset_minutes": -1, "second": 59, "unknown_offset": false, "year": 9999}, "refused": {"constraint": "max"}},
 {"id": "writing-options.date-time.8", "format": "date-time", "options": {"fraction_digits": 0, "max": "2026-01-01T00:00:00Z"}, "value": {"day": 31, "hour": 21, "minute": 30, "month": 12, "nanosecond": 500000000, "offset_minutes": 0, "second": 0, "unknown_offset": false, "year": 2026}, "refused": {"constraint": "fraction_digits"}},
 {"id": "writing-options.date-time.9", "format": "date-time", "options": {"min": "2026-12-31T21:30:00-00:00", "z_reading": "rfc3339"}, "value": {"day": 31, "hour": 21, "minute": 30, "month": 12, "nanosecond": 0, "offset_minutes": 0, "second": 0, "unknown_offset": false, "year": 2026}, "written": "2026-12-31T21:30:00Z"},
+{"id": "writing-options.date-time.10", "format": "date-time", "options": {"min": "2027-01-01T00:00:00Z"}, "value": {"day": 31, "hour": 21, "minute": 30, "month": 12, "nanosecond": 0, "offset_minutes": 0, "second": 0, "unknown_offset": false, "year": 2026}, "refused": {"constraint": "min"}},
+{"id": "writing-options.date-time.11", "format": "date-time", "options": {"exclusive_min": "2026-12-31T16:00:00Z"}, "value": {"day": 31, "hour": 21, "minute": 30, "month": 12, "nanosecond": 0, "offset_minutes": 330, "second": 0, "unknown_offset": false, "year": 2026}, "refused": {"constraint": "exclusive_min"}},
+{"id": "writing-options.date-time.12", "format": "date-time", "options": {"exclusive_min": "2026-12-31T16:00:00Z"}, "value": {"day": 31, "hour": 21, "minute": 30, "month": 12, "nanosecond": 0, "offset_minutes": 330, "second": 1, "unknown_offset": false, "year": 2026}, "written": "2026-12-31T21:30:01+05:30"},
 {"id": "writing-options.duration.1", "format": "duration", "options": {"max_length": 7, "min_length": 7}, "value": {"nanoseconds": "5400000000000"}, "written": "PT1H30M"},
 {"id": "writing-options.duration.2", "format": "duration", "options": {"max_length": 6}, "value": {"nanoseconds": "5400000000000"}, "refused": {"constraint": "max_length", "count": 7}},
 {"id": "writing-options.duration.3", "format": "duration", "options": {"min_length": 8}, "value": {"nanoseconds": "5400000000000"}, "refused": {"constraint": "min_length", "count": 7}},
@@ -49,6 +54,8 @@
 {"id": "writing-options.duration.18", "format": "duration", "options": {"max": "PT2H", "max_length": 6, "multiple_of": "PT15M"}, "value": {"nanoseconds": "13800000000000"}, "refused": {"constraint": "max_length", "count": 7}},
 {"id": "writing-options.duration.19", "format": "duration", "options": {"max": "PT2H", "multiple_of": "PT15M"}, "value": {"nanoseconds": "13800000000000"}, "refused": {"constraint": "max"}},
 {"id": "writing-options.duration.20", "format": "duration", "options": {"fraction_digits": 1, "min": "PT1S"}, "value": {"nanoseconds": "250000000"}, "refused": {"constraint": "fraction_digits"}},
+{"id": "writing-options.duration.21", "format": "duration", "options": {"max": "PT2H"}, "value": {"nanoseconds": "7200000000000"}, "written": "PT2H"},
+{"id": "writing-options.duration.22", "format": "duration", "options": {"multiple_of": "PT15M"}, "value": {"nanoseconds": "-2700000000000"}, "written": "-PT45M"},
 {"id": "writing-options.period.1", "format": "period", "options": {"max_length": 5, "min_length": 5}, "value": {"months": 18}, "written": "P1Y6M"},
 {"id": "writing-options.period.2", "format": "period", "options": {"max_length": 4}, "value": {"months": 18}, "refused": {"constraint": "max_length", "count": 5}},
 {"id": "writing-options.period.3", "format": "period", "options": {"min_length": 4}, "value": {"months": 6}, "refused": {"constraint": "min_length", "count": 3}},
@@ -64,5 +71,9 @@
 {"id": "writing-options.period.13", "format": "period", "options": {"max": "P1Y", "multiple_of": "P6M"}, "value": {"months": 25}, "refused": {"constraint": "max"}},
 {"id": "writing-options.period.14", "format": "period", "options": {"max_length": 3}, "value": {"months": 12}, "written": "P1Y"},
 {"id": "writing-options.period.15", "format": "period", "options": {"max_length": 13}, "value": {"months": 2147483647}, "written": "P178956970Y7M"},
-{"id": "writing-options.period.16", "format": "period", "options": {"max_length": 12}, "value": {"months": 2147483647}, "refused": {"constraint": "max_length", "count": 13}}
+{"id": "writing-options.period.16", "format": "period", "options": {"max_length": 12}, "value": {"months": 2147483647}, "refused": {"constraint": "max_length", "count": 13}},
+{"id": "writing-options.period.17", "format": "period", "options": {"multiple_of": "P6M"}, "value": {"months": -18}, "written": "-P1Y6M"},
+{"id": "writing-options.writer-reason.1", "format": "duration", "options": {"max_length": 5}, "value": {"nanoseconds": "9223372036854775808"}, "refused": {"reason": "MAGNITUDE"}},
+{"id": "writing-options.writer-reason.2", "format": "period", "options": {"max_length": 12}, "value": {"months": 2147483648}, "refused": {"reason": "MONTHS_RANGE"}},
+{"id": "writing-options.writer-reason.3", "format": "date", "options": {"max": "2026-12-31"}, "value": {"day": 1, "month": 1, "year": 10000}, "refused": {"reason": "YEAR"}}
 ]}

@@ -56,5 +56,10 @@
 {"id": "epoch-seconds-writing.options.22", "format": "epoch-seconds", "options": {"max_digits": 5, "max_length": 9}, "value": {"nanosecond": 0, "seconds": 1700000000}, "refused": {"constraint": "max_length", "count": 10}},
 {"id": "epoch-seconds-writing.options.23", "format": "epoch-seconds", "options": {"max": 100, "max_digits": 5}, "value": {"nanosecond": 0, "seconds": 1700000000}, "refused": {"reason": "DIGIT"}},
 {"id": "epoch-seconds-writing.options.24", "format": "epoch-seconds", "options": {"max": 100, "max_length": 9}, "value": {"nanosecond": 0, "seconds": 1700000000}, "refused": {"constraint": "max_length", "count": 10}},
-{"id": "epoch-seconds-writing.options.25", "format": "epoch-seconds", "options": {"min": 0, "min_length": 12}, "value": {"nanosecond": 0, "seconds": -1700000000}, "refused": {"constraint": "min_length", "count": 11}}
+{"id": "epoch-seconds-writing.options.25", "format": "epoch-seconds", "options": {"min": 0, "min_length": 12}, "value": {"nanosecond": 0, "seconds": -1700000000}, "refused": {"constraint": "min_length", "count": 11}},
+{"id": "epoch-seconds-writing.options.26", "format": "epoch-seconds", "options": {"max": 999999999999999}, "value": {"nanosecond": 0, "seconds": 253402300800}, "written": "253402300800"},
+{"id": "epoch-seconds-writing.options.27", "format": "epoch-seconds", "options": {"min": -999999999999999}, "value": {"nanosecond": 0, "seconds": -62167219201}, "written": "-62167219201"},
+{"id": "epoch-seconds-writing.options.28", "format": "epoch-seconds", "options": {"exclusive_max": 300000000000}, "value": {"nanosecond": 0, "seconds": 253402300800}, "written": "253402300800"},
+{"id": "epoch-seconds-writing.options.29", "format": "epoch-seconds", "options": {"min_length": 30}, "value": {"nanosecond": 500000000, "seconds": 1700000000}, "refused": {"reason": "FRACTION"}},
+{"id": "epoch-seconds-writing.options.30", "format": "epoch-seconds", "options": {"max_digits": 1}, "value": {"nanosecond": 500000000, "seconds": 1700000000}, "refused": {"reason": "FRACTION"}}
 ]}

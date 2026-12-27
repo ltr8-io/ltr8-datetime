@@ -262,11 +262,10 @@ def answer(case: dict, readings: Readings = RULED) -> tuple:
 
 def written_answer(v: dict, options: dict, readings: Readings = RULED) -> tuple:
     """A value's answer by the rule of a write: a fraction of a second, which the form cannot spell,
-    is refused for ``FRACTION``; any other value is judged as the read of the text it would write,
-    under the same options, in the read's order, a length first. ``("written", text)``,
-    ``("refused", reason)`` for a reason of a read or a writer's, or ``("constraint", name)``. A
-    fraction meets no other option of a case: which of the two a write judges first is no rule of
-    the README's."""
+    is refused for ``FRACTION`` first, whatever the options, since there is no text to judge; any
+    other value is judged as the read of the text it would write, under the same options, in the
+    read's order, a length first. ``("written", text)``, ``("refused", reason)`` for a reason of a
+    read or a writer's, or ``("constraint", name)``."""
     if v["nanosecond"]:
         return ("refused", FRACTION)
     text = str(v["seconds"])
@@ -474,9 +473,8 @@ def value(w, group: str, seconds: int, nanosecond: int = 0, options: dict | None
     case["value"] = {"nanosecond": nanosecond, "seconds": seconds}
     got = answer(case)
     if nanosecond:
+        # The writer's reason is judged first, before the lengths and every option.
         expected: tuple = ("refused", FRACTION)
-        if options:
-            raise SystemExit(f"{FORMAT} {seconds}.{nanosecond}: a fraction under {options}")
     else:
         text = digits_of(seconds)
         expected = standard_answer(text, options)
@@ -998,8 +996,17 @@ def cases(w) -> None:
         (1700000000, {DIGITS: 5, "max": 100}),
         (1700000000, {"max_length": 9, "max": 100}),
         (-1700000000, {"min_length": 12, "min": 0}),
+        # Past the default range and within a wider bound that a case sets, so written; and an
+        # exclusive bound, which replaces its side's default (The choices).
+        (MOST + 1, {"max": WIDEST}),
+        (LEAST - 1, {"min": -WIDEST}),
+        (MOST + 1, {"exclusive_max": 300_000_000_000}),
     ]:
         value(w, "options", n, options=options)
+    # A fraction is refused for FRACTION before any option is judged: its text breaks min_length,
+    # and its digits max_digits.
+    value(w, "options", 1700000000, 500000000, {"min_length": 30})
+    value(w, "options", 1700000000, 500000000, {DIGITS: 1})
 
     digit_cases(w)
 
@@ -1627,6 +1634,27 @@ def classes() -> list[tuple[str, Callable[[dict], bool]]]:
             "a negative value with a fraction, refused",
             lambda c: "value" in c and c["value"]["seconds"] < 0 and fraction_refused(c),
         ),
+        (
+            "a value with a fraction, refused before an option",
+            lambda c: "value" in c and "options" in c and fraction_refused(c),
+        ),
+        (
+            "a value past the default max, written under a wider max",
+            lambda c: "value" in c and "written" in c and c["value"]["seconds"] > MOST,
+        ),
+        (
+            "a value past the default min, written under a wider min",
+            lambda c: "value" in c and "written" in c and c["value"]["seconds"] < LEAST,
+        ),
+        (
+            "a value past the default max, written under an exclusive max",
+            lambda c: (
+                "value" in c
+                and "written" in c
+                and c["value"]["seconds"] > MOST
+                and "exclusive_max" in opts(c)
+            ),
+        ),
         ("a value past the default max, refused", lambda c: "value" in c and plain_bound(c, "max")),
         ("a value past the default min, refused", lambda c: "value" in c and plain_bound(c, "min")),
         (
@@ -1746,6 +1774,10 @@ def digit_classes() -> list[tuple[str, Callable[[dict], bool]]]:
         (
             "a value refused for its length before its digits",
             lambda c: bounded(c) and "value" in c and constraint_is("max_length")(c),
+        ),
+        (
+            "a value with a fraction, refused before its digits",
+            lambda c: bounded(c) and "value" in c and fraction_refused(c),
         ),
         (
             "a value refused for its digits before its bound",

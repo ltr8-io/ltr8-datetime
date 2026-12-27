@@ -494,13 +494,11 @@ def write_under(fmt: str, v: dict, options: dict):
     answers ``("written", text)``, ``("reason", reason)`` for a writer's reason, or
     ``("constraint", name, count)``, the count the code points of that text where ``name`` bounds a
     length. A value the form cannot spell, or the library cannot hold, is refused for its writer's
-    reason under no option but ``z_reading``: where a writer's reason meets another option, which
-    of the two is judged first is no rule of the README's, and the writer stops."""
+    reason first, before the lengths and every option: it has no text to judge, or is past the
+    library's range whatever its text's length."""
     z = options.get("z_reading", Z_DEFAULT)
     answer = write_value(fmt, v, z)
     if answer[0] == "refused":
-        if options.keys() - {"z_reading"}:
-            raise SystemExit(f"{fmt} {v}: a writer's reason {answer[1]} under {options}")
         return ("reason", answer[1])
     text = answer[1]
     units = lc.code_points(text)
@@ -1575,7 +1573,8 @@ def writing_options(w: Writer) -> None:
         "writing-options",
         "Values written under options, judged as the read of the text each would write: within"
         " the bounds and at them, past a max_length and short of a min_length, past a bound on the"
-        " value, and with two faults, refused for the one judged first.",
+        " value, and with two faults, refused for the one judged first; and values the writer"
+        " refuses for its reason before the options are judged.",
     )
 
     def date(year: int, month: int, day: int) -> dict:
@@ -1613,6 +1612,9 @@ def writing_options(w: Writer) -> None:
         (time(12, 0, 0, 0, 0, True), {"z_reading": "rfc3339", "max": "12:00:00Z"}),
         (time(12, 0, 0, 0, 0), {"z_reading": "rfc3339", "exclusive_max": "12:00:00-00:00"}),
         (time(23, 30, 0, 500000000, 0), {"fraction_digits": 0, "max": "12:00:00Z"}),
+        (time(3, 0, 0, 0, 0), {"min": "04:00:00Z"}),
+        # 01:00+05:30 is 19:30 at UTC, the day before: before 20:00Z, modulo a day.
+        (time(1, 0, 0, 0, 330), {"max": "20:00:00Z"}),
     ]:  # fmt: skip
         w.value("time", "time", v, options)
     day = date(2026, 12, 31)
@@ -1628,6 +1630,9 @@ def writing_options(w: Writer) -> None:
          {"max": "9999-12-31T23:59:59.999999999Z"}),
         (day | time(21, 30, 0, 500000000, 0), {"fraction_digits": 0, "max": "2026-01-01T00:00:00Z"}),
         (day | time(21, 30, 0, 0, 0), {"z_reading": "rfc3339", "min": "2026-12-31T21:30:00-00:00"}),
+        (day | time(21, 30, 0, 0, 0), {"min": "2027-01-01T00:00:00Z"}),
+        (day | time(21, 30, 0, 0, 330), {"exclusive_min": "2026-12-31T16:00:00Z"}),
+        (day | time(21, 30, 1, 0, 330), {"exclusive_min": "2026-12-31T16:00:00Z"}),
     ]:  # fmt: skip
         w.value("date-time", "date-time", v, options)
 
@@ -1655,6 +1660,9 @@ def writing_options(w: Writer) -> None:
         (duration(3 * 3600 + 50 * 60), {"max_length": 6, "max": "PT2H", "multiple_of": "PT15M"}),
         (duration(3 * 3600 + 50 * 60), {"max": "PT2H", "multiple_of": "PT15M"}),
         (duration(0, 250000000), {"fraction_digits": 1, "min": "PT1S"}),
+        (duration(2 * 3600), {"max": "PT2H"}),
+        # multiple_of judges the magnitude, so a negative multiple is written.
+        (duration(-45 * 60), {"multiple_of": "PT15M"}),
     ]:
         w.value("duration", "duration", v, options)
     for months, options in [
@@ -1674,8 +1682,14 @@ def writing_options(w: Writer) -> None:
         (12, {"max_length": 3}),
         (INT_MAX, {"max_length": 13}),
         (INT_MAX, {"max_length": 12}),
+        (-18, {"multiple_of": "P6M"}),
     ]:
         w.value("period", "period", {"months": months}, options)
+    # A writer's reason is judged first, before the lengths and every option: the text of each
+    # breaks the length or the bound beside it.
+    w.value("writer-reason", "duration", {"nanoseconds": str(2**63)}, {"max_length": 5})
+    w.value("writer-reason", "period", {"months": INT_MAX + 1}, {"max_length": 12})
+    w.value("writer-reason", "date", date(10000, 1, 1), {"max": "2026-12-31"})
 
 
 # Characters of two, three and four octets of UTF-8, and each half of a pair by itself.
