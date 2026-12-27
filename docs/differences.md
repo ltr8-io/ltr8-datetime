@@ -67,7 +67,9 @@ Every pin above holds the suite at version 2 of the case format, and no port's r
 version 3 yet. Version 3 marks three capabilities more. A port whose write takes no options
 declares `write_options`, and skips the `value` cases that hold an option other than `z_reading`. A
 port whose write's refusal carries no reason or constraint as data declares `write_reasons`, and
-one whose refusal for a length carries no count declares `count`; these two skip no case. A port
+one whose refusal for a length carries no count declares `count`; these two skip no case. At
+version 3 the counts above are these: `YEAR` marks 9 cases, `MAGNITUDE` 5, `MONTHS_RANGE` 3,
+`FRACTION` 17, `epoch_seconds` 1,481 and `max_digits` 368 (the README, The capabilities). A port
 that moves its pin to version 3 states its declarations here.
 
 ## Ones that change an answer
@@ -81,6 +83,18 @@ functions receive and what it writes from fields, so every case's `accepted` and
 the value its `parse` answers is the one that differs. The rule is in
 [`conformance/cases/README.md`](../conformance/cases/README.md), The formats, *An offset past
 `±18:00`*, and allows this and nothing wider.
+
+### The Java's plain writes of a count
+
+A write of no option writes as the format of no option: a count past the default range,
+-62,167,219,200 to 253,402,300,799, is refused for `min` or `max`, as
+`epoch-seconds-writing.written.9` to `.14`, `.17` and `.18` state (the README, A count of seconds).
+The Java's `main` at `683fc18`, not released, does not follow it yet for its plain functions:
+`EpochSeconds.text(long)`, `EpochSeconds.text(Instant)` and `EpochSeconds.writeText` write every
+`long`, where `EpochSecondsFormat`'s writes of no option refuse those counts. It changes the answer
+of those eight cases through those three functions, and of no other case. No rule of the suite
+expects it, and no capability skips it: it is listed here until the Java's plain writes follow the
+format of no option, which the Java's writer does next.
 
 ## Ones that change no answer
 

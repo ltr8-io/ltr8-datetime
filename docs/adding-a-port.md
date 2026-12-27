@@ -72,7 +72,8 @@ all that its author needs.
 - It skips no case but those of a capability the port declares it lacks. The declaration is a row of
   [`differences.md`](differences.md), Capability declarations. `write_options` skips the `value`
   cases that hold an option a port's write does not take. `write_reasons` and `count` skip nothing:
-  a port that declares one compares no reason of a refused write, or no count.
+  a port that declares `write_reasons` holds every refused write to the verdict alone, comparing no
+  reason, constraint or kind, and one that declares `count` compares no count.
 - It asks every write a case states, and the writes the contract's rules ask of other cases: the
   write of a text of every `input`, the write again of a value read and refused for a constraint,
   and the refused write of a spelling out of bounds.
