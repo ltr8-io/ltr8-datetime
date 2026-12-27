@@ -782,10 +782,10 @@ known one. A 0 is known where the host's value tells it from the unknown offset,
 caller's to say where it cannot. A case states a value by its fields, so none states that rule.
 
 A host type of a time or a date-time that holds no offset, as an instant or a local time of day,
-holds less than the value, and its write is asked only of the values at an offset of zero (A host
-type that holds less than the value, in the contract above). It writes that offset as the unknown
-offset or a known 0, as the port's format says; the offset the type does not hold is lost, and a
-caller keeps it by writing a type that holds one. The hub's
+holds less than the value, and its write is asked only of the values it holds exactly (A host
+type that holds less than the value, in the contract above). It writes the value at an offset of
+zero, as the unknown offset or a known 0, as the port's format says; the offset the type does not
+hold is lost, and a caller keeps it by writing a type that holds one. The hub's
 [`docs/differences.md`](../../docs/differences.md), A write of a type with no offset, says what each
 port's such type loses.
 
@@ -1094,9 +1094,10 @@ port makes as the document named makes it.
   `LEAP_SECOND`, by the owner's ruling.
 - **`choice-fraction-length`**: a fraction of ten digits or more, which RFC 3339 and XML Schema
   admit, is refused for `FRACTION_LENGTH` whatever its digits, not rounded (the module README).
-- **`choice-duration-forms`**: the library's duration (the `Durations` Javadoc) is wider than RFC
-  3339's `duration` by the sign, the fraction and an omitted middle component (`PT1H1S`), and wider
-  than `dayTimeDuration` by the week. A week stands alone, as in RFC 3339. Seconds of `PT.5S` and
+- **`choice-duration-forms`**: the library's duration (the `Durations` Javadoc of the Java's 1.0.0,
+  and the `DurationFormat` Javadoc on its `main`) is wider than RFC 3339's `duration` by the sign,
+  the fraction and an omitted middle component (`PT1H1S`), and wider than `dayTimeDuration` by the
+  week. A week stands alone, as in RFC 3339. Seconds of `PT.5S` and
   `PT1.S` are refused, as section 3.3.6.2's expression refuses them, though its production
   `duSecondFrag`, through decimal's `unsignedDecimalPtNumeral`, admits them. The family also holds
   `P1DT`, `-P1DT` and `P0DT`, a `T` with nothing after it, which no choice admits: RFC 3339

@@ -27,7 +27,8 @@ A longer text takes a parser of one's own. A date, a time and a date-time are bo
 
 Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and the Rust, each in
 its own repository. [`docs/surface.md`](docs/surface.md) gives each question and its name in each
-language.
+language. The Java's `main`, not released, holds formats in place of its parsers: the same
+document's A format names them.
 
 ## The ports
 
