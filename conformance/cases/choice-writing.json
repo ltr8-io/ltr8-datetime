@@ -44,5 +44,9 @@
 {"id": "choice-writing.period.9", "format": "period", "value": {"months": 2147483647}, "written": "P178956970Y7M"},
 {"id": "choice-writing.period.10", "format": "period", "value": {"months": -2147483648}, "written": "-P178956970Y8M"},
 {"id": "choice-writing.period.12", "format": "period", "value": {"months": 2147483648}, "refused": {"reason": "MONTHS_RANGE"}},
-{"id": "choice-writing.period.13", "format": "period", "value": {"months": -2147483649}, "refused": {"reason": "MONTHS_RANGE"}}
+{"id": "choice-writing.period.13", "format": "period", "value": {"months": -2147483649}, "refused": {"reason": "MONTHS_RANGE"}},
+{"id": "choice-writing.duration-length.1", "format": "duration", "options": {"max_length": 3}, "value": {"nanoseconds": "86400000000000"}, "refused": {"constraint": "max_length", "count": 5}},
+{"id": "choice-writing.duration-length.2", "format": "duration", "options": {"max_length": 5}, "value": {"nanoseconds": "86400000000000"}, "written": "PT24H"},
+{"id": "choice-writing.duration-length.3", "format": "duration", "options": {"max_length": 5}, "value": {"nanoseconds": "1814400000000000"}, "refused": {"constraint": "max_length", "count": 6}},
+{"id": "choice-writing.duration-length.4", "format": "duration", "options": {"max_length": 6}, "value": {"nanoseconds": "1814400000000000"}, "written": "PT504H"}
 ]}

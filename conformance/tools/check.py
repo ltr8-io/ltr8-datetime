@@ -1,8 +1,8 @@
 """Checks the suite without any port: every file and case against the contract in
 ``../cases/README.md`` and the formats below, the README's table of families against the files, the
 rows of its table of choices that ``epoch_seconds.CHOICES`` names against the cases each choice
-decides, and that the suite and the disputed cases are as ``write_cases.py`` writes them. Exits 1 on
-any fault, naming each.
+decides, each ``value`` against what the shared code cannot judge of a write, and that the suite and
+the disputed cases are as ``write_cases.py`` writes them. Exits 1 on any fault, naming each.
 
 usage: check.py [--cases DIR]
 
@@ -13,6 +13,7 @@ writer: it is how a copy with planted faults is checked.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -48,14 +49,15 @@ SPAN_REASONS = dict.fromkeys((
 
 
 def reader(name: str, options: dict, reasons: dict, writes: tuple, value: dict) -> lc.Format:
-    """A format that reads a text and writes a value; ``writes`` are the reasons a writer alone
-    gives. A format with ``z_reading`` has a writer that takes options."""
+    """A format that reads a text and writes a value; ``writes`` are its writer's reasons, those
+    of a value the form cannot spell or the library cannot hold. ``z_reading`` is the one option of
+    the README's list of the writer's options, the one a writer took at version 2."""
     return lc.Format(name, writes=True, octets=True, written=True, options=options,
                      defaults=frozenset({"max_length"} & options.keys()),
-                     reasons=reasons | dict.fromkeys(writes, False),
+                     reasons=reasons, write_reasons=frozenset(writes),
                      constraints=frozenset(options) - Z_READING.keys(),
                      value=lc.an_object(value), options_refused=True,
-                     writer_options="z_reading" in options)  # fmt: skip
+                     plain_write_options=frozenset(Z_READING.keys() & options.keys()))  # fmt: skip
 
 
 # epoch-seconds, of ltr8-io/ltr8-datetime#58: a bound is a count of seconds, an integer, and the
@@ -77,9 +79,9 @@ def epoch_value(v) -> str | None:
 
 EPOCH = lc.Format(es.FORMAT, writes=True, octets=True, written=True, options=EPOCH_OPTIONS,
                   defaults=frozenset({"max_length", "min", "max"}),
-                  reasons={"DIGIT": True, es.FRACTION: False},
+                  reasons={"DIGIT": True}, write_reasons=frozenset({es.FRACTION}),
                   constraints=frozenset((*es.LENGTHS, *es.BOUNDS)), value=epoch_value,
-                  options_refused=True)  # fmt: skip
+                  options_refused=True, digit_bounds={es.DIGITS: "DIGIT"})  # fmt: skip
 
 
 def marks(case: dict) -> list[str]:
@@ -114,6 +116,58 @@ def choice_faults(readme: Path) -> list[str]:
     return faults
 
 
+def value_faults(cases_dir: Path) -> list[str]:
+    """What the shared code cannot judge of a write (the contract's A refusal's figures), held by
+    this hub's rules: a ``value`` written that a bound on the value breaks, set by the case or by
+    its default, or whose count's digits pass ``max_digits``; and the ``count`` of a ``value``
+    refused for a length, which is the code points of the text the write would have written."""
+    faults = []
+    for path in lc.family_files(cases_dir) if cases_dir.is_dir() else []:
+        # A file that is no JSON of a family is the shared check's to report.
+        try:
+            cases = json.loads(path.read_text(encoding="utf-8"))["cases"]
+        except (ValueError, KeyError, TypeError):
+            continue
+        for case in cases if isinstance(cases, list) else []:
+            if not isinstance(case, dict) or "value" not in case:
+                continue
+            if case.get("format") not in SPEC.formats:
+                continue
+            where = f"{path.stem}: case {case.get('id')}"
+            try:
+                fault = value_fault(case)
+            except (KeyError, TypeError, ValueError, AttributeError) as e:
+                fault = f"a value the checker cannot judge: {e!r}"
+            if fault:
+                faults.append(f"{where}: {fault}")
+    return faults
+
+
+def value_fault(case: dict) -> str | None:
+    fmt, v, options = case["format"], case["value"], case.get("options", {})
+    refused = case.get("refused", {})
+    if fmt == es.FORMAT:
+        if v["nanosecond"]:
+            return None
+        text = str(v["seconds"])
+        broken = es.judged(v["seconds"], options, es.RULED)
+        digits = len(text) - text.startswith("-")
+        if "written" in case and broken:
+            return f"written, past its {broken}"
+        if "written" in case and digits > options.get(es.DIGITS, digits):
+            return f"written, of {digits} digits past its {es.DIGITS}"
+    else:
+        if write_cases.write_value(fmt, v)[0] == "refused":
+            return None
+        text = write_cases.written(fmt, v, options.get("z_reading", write_cases.Z_DEFAULT))
+        broken = write_cases.constraint(fmt, options, v)
+        if "written" in case and broken:
+            return f"written, past its {broken}"
+    if "count" in refused and refused["count"] != len(text):
+        return f"the count {refused['count']} is not the {len(text)} code points of {text!r}"
+    return None
+
+
 SPEC = lc.Spec(
     {
         f.name: f
@@ -127,8 +181,18 @@ SPEC = lc.Spec(
                 ("YEAR",),
                 DATE | TIME,
             ),
-            reader("duration", LENGTHS | BOUNDS | FRACTION | STEP, SPAN_REASONS, (), DURATION),
-            reader("period", LENGTHS | BOUNDS | STEP, SPAN_REASONS, (), {"months": ANY}),
+            # MAGNITUDE and MONTHS_RANGE are a read's reasons, of a text past the library's
+            # range, and a writer's, of a value past it, which no read gives: the same fault.
+            reader(
+                "duration",
+                LENGTHS | BOUNDS | FRACTION | STEP,
+                SPAN_REASONS,
+                ("MAGNITUDE",),
+                DURATION,
+            ),
+            reader(
+                "period", LENGTHS | BOUNDS | STEP, SPAN_REASONS, ("MONTHS_RANGE",), {"months": ANY}
+            ),
             EPOCH,
         ]
     },
@@ -141,12 +205,13 @@ def main() -> None:
     parser.add_argument("--cases", type=Path)
     args = parser.parse_args()
     cases = args.cases or HERE.parent / "cases"
+    faults = value_faults(cases)
     if not args.cases:
-        faults = choice_faults(cases / "README.md")
-        for fault in faults:
-            print(fault)
-        if faults:
-            sys.exit(1)
+        faults += choice_faults(cases / "README.md")
+    for fault in faults:
+        print(fault)
+    if faults:
+        sys.exit(1)
     lc.main_check(SPEC, cases, None if args.cases else write_cases.families)
 
 
