@@ -21,12 +21,12 @@ version 3 of the case format, and each port's own test asks them. Each port read
 commit it pins. The Java's `main`, not released, holds formats in place of its parsers
 (ltr8-io/ltr8-datetime-java#25), and its refusals for a length carry their count
 (ltr8-io/ltr8-datetime-java#26). It pins this repository's `5f330a7`, at version 3, and asks its
-6,932 cases, skipping none. The TypeScript's `main`, not released, pins `fc8006c`, at version 3,
-and asks its 6,932 cases, skipping none (ltr8-io/ltr8-datetime-typescript#24). The pins of the
-Python, the Go and the Rust hold the suite at version 2, and a port's reader moves to version 3
-when it moves its pin. The comparison of
-ports is not written. `docs/surface.md` gives each
-question and its name in each port.
+6,932 cases, skipping none. The TypeScript's `main`, not released, pins `fc8006c`, at version 3, and
+asks its 6,932 cases, skipping none (ltr8-io/ltr8-datetime-typescript#24). The Python's `main`, not
+released, holds formats in place of its parsers, and its refusals for a length carry their count
+(ltr8-io/ltr8-datetime-python#13). The pins of the Python, the Go and the Rust hold the suite at
+version 2, and a port's reader moves to version 3 when it moves its pin. The comparison of ports is
+not written. `docs/surface.md` gives each question and its name in each port.
 
 ## The ports
 
@@ -67,15 +67,14 @@ A new port's directory is `../ltr8-datetime-<language>` and its repository
   another ltr8 library, and on nothing outside the family. It does not depend on ltr8-number: the
   library reads and counts a count's digits itself, for the bound on them too (the owner,
   2026-12-22, on #58: "don't put a dependency on ltr8-number though").
-- **The value's type is the host's, where it has one.** A port answers a date, a time, a
-  date-time, a duration and a period each with its host language's built-in type for it, where
-  there is one, preferably an immutable one, over defining a new type. It parses strictly itself,
-  answers with the host's type, and adds what the type lacks as functions over it. Where the host
-  has no such type, or its type cannot hold the standard's value exactly, the port defines its
-  own. The ports agree in their answers, not in their types. A count of seconds from the epoch,
-  the format `epoch-seconds` of #58, is answered three ways, its text, the host's integer and the
-  host's instant; the suite holds its cases, the Java has it on its `main`, not released, and no
-  other port has it.
+- **The value's type is the host's, where it has one.** A port answers a date, a time, a date-time,
+  a duration and a period each with its host language's built-in type for it, where there is one,
+  preferably an immutable one, over defining a new type. It parses strictly itself, answers with the
+  host's type, and adds what the type lacks as functions over it. Where the host has no such type,
+  or its type cannot hold the standard's value exactly, the port defines its own. The ports agree in
+  their answers, not in their types. A count of seconds from the epoch, the format `epoch-seconds`
+  of #58, is answered three ways, its text, the host's integer and the host's instant; the suite
+  holds its cases, and the Java and the Python have it on their `main`, not released.
 - **A parser refuses with a typed syntax exception** that carries a stable reason code and an
   index. The reason and the index are the contract between ports; the message is each port's own.
   Beside it a port may give a read that answers whether, and a read that answers nothing, an
