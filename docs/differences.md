@@ -34,22 +34,19 @@ those mark ([`conformance/cases/README.md`](../conformance/cases/README.md), The
     the one count past the range.
   - `MONTHS_RANGE`: a `Period` is a signed 32-bit count of months, which is the range.
 
-- **Python** declares four.
-  - `octets`: its text is a `str`, and a `bytes` is a `TypeError`. It reads a lone surrogate, which
-    a `str` holds.
-  - `YEAR`: a `Date` is made by a read or by `Date(year, month, day)`, which refuses a year past
-    9999 or below 0 with a `ValueError`, so none holds a year that the form cannot write.
-  - `MAGNITUDE`: a `Duration` holds up to 2^63 - 1 nanoseconds either side of zero, and its making
-    refuses -2^63, the one count past the range.
-  - `MONTHS_RANGE`: a `Period` is a signed 32-bit count of months, which is the range.
+- **Python** declares none, on its `main`, not released (ltr8-io/ltr8-datetime-python#13). It reads
+  octets, as `bytes`, a `bytearray` or a `memoryview`, and a lone surrogate, which a `str` holds.
+  Its `Date`, `Duration` and `Period` hold no value the form cannot write, but its write of fields,
+  `write_value` and a span's `write_int`, takes a year outside 0000 to 9999, a duration past
+  2^63 - 1 nanoseconds and a period past 32 bits of months, and refuses each for `YEAR`,
+  `MAGNITUDE` or `MONTHS_RANGE`. Its `EpochInstant` holds a fraction of a second, which a write
+  refuses for `FRACTION`. It has `epoch-seconds` and `max_digits`. At its pin, `53db188`, it asks
+  the 6,815 cases and skips none.
 
-  The three of the writer skip the cases that state a value past the range, to be written, and the
-  cases that read a text past it are asked. The port skips 502 cases of the suite at its pin: 488 of
-  `octets`, 8 of `YEAR`, 4 of `MAGNITUDE` and 2 of `MONTHS_RANGE`.
-
-The writers of the Rust and of the Python refuse nothing, therefore. The last two of each are
-limits of its read: the Rust's `Limit::Magnitude` and `Limit::MonthsRange`, and the Python's
-`MAGNITUDE` and `MONTHS_RANGE`, refuse a text past the range, as limits and not as reasons.
+The writer of the Rust refuses nothing, therefore. The last two are limits of its read:
+`Limit::Magnitude` and `Limit::MonthsRange` refuse a text past the range, as limits and not as
+reasons. The Python's `MAGNITUDE` and `MONTHS_RANGE` are limits of its read and reasons of its
+write of fields, as the Java's are.
 
 Each list above is of the port at the commit of the suite it pins. The pins of the Go, the Rust
 and the Python hold the suite at version 2 of the case format, and their readers read no version 3
@@ -58,18 +55,18 @@ none there either: it asks the 6,932 cases and skips none. The TypeScript's `mai
 pins `fc8006c`, at version 3, and declares none there: it asks the 6,932 cases and skips none
 (ltr8-io/ltr8-datetime-typescript#24).
 
-The format `epoch-seconds`, of ltr8-datetime#58, is on the `main` of the Java and of the
-TypeScript, not released, and in no other port. The Java's `main` has the format and its option
+The format `epoch-seconds`, of ltr8-datetime#58, is on the `main` of the Java, the TypeScript and
+the Python, not released, and in no other port. The Java's `main` has the format and its option
 `max_digits`, and declares neither `epoch_seconds` nor `max_digits`, nor `FRACTION`, since an
 `Instant` holds a fraction. The TypeScript's `main` has the format and `maxDigits`, and declares
-none of the three either. A port that
-reads the suite at a commit holding its cases, and has not the format, declares that it lacks
-`epoch_seconds`, the hub's own capability, and skips the 1,481 cases it marks at version 3: those
-of that format, and none of another, so nothing changes for the five formats it has. A port that
-has the format and not its option `max_digits` declares that it lacks `max_digits`, the hub's own
-too, and skips the 368 cases whose options hold it. A port that has the format declares `FRACTION`
-where its value to be written holds no fraction of a second: the Python and the Rust, as proposed
-(`docs/surface.md`, A count of seconds).
+none of the three either. The Python's `main` has the format and `max_digits`, and declares none of
+the three: its `EpochInstant` holds a fraction. A port that reads the suite at a commit holding its
+cases, and has not the format, declares that it lacks `epoch_seconds`, the hub's own capability, and
+skips the 1,481 cases it marks at version 3: those of that format, and none of another, so nothing
+changes for the five formats it has. A port that has the format and not its option `max_digits`
+declares that it lacks `max_digits`, the hub's own too, and skips the 368 cases whose options hold
+it. A port that has the format declares `FRACTION` where its value to be written holds no fraction
+of a second: the Rust, as proposed (`docs/surface.md`, A count of seconds).
 
 Version 3 marks three capabilities more. A port whose write takes no options declares
 `write_options`, and skips the `value` cases that hold an option other than `z_reading`. A port
@@ -99,17 +96,42 @@ its `readOffsetTime` and `readOffsetDateTime` answer. The rule is in
 
 ### The types of a count of seconds
 
-Proposed, awaiting the owner, and on no port's `main`, but the Java's, which are on its `main`, not
-released. Each answer of a count of seconds is the host's type where it has one (`docs/surface.md`,
-A count of seconds): the count is a `long`, a `number`, an `int`, an `int64` and an `i64`, and the
-text a `String`, a `string`, a `str`, a `string`, and in the Rust a `Display` of 16 bytes on the
-stack, since the crate allocates nothing. A TypeScript `number` holds every count a parser admits,
-since the widest, ±999,999,999,999,999, is below 2^53. The instant is the Java's `Instant`, the
-TypeScript's `EpochInstant`, the Python's `EpochInstant`, the Go's `time.Time` in `UnknownOffset()`,
-and none in the Rust. The TypeScript's and the Python's are their own, since a `Date` and a
-`Temporal.Instant` hold ±8.64 × 10^12 seconds and a `datetime` begins at year 1, after the default
-range begins. Each holds every count a parser admits. The cases state the count and the text, and
-hold an instant by its seconds, so the types change no answer.
+Proposed, awaiting the owner, and on no port's `main` but the Java's and the Python's, which are on
+their `main`, not released. Each answer of a count of seconds is the host's type where it has one
+(`docs/surface.md`, A count of seconds): the count is a `long`, a `number`, an `int`, an `int64` and
+an `i64`, and the text a `String`, a `string`, a `str`, a `string`, and in the Rust a `Display` of
+16 bytes on the stack, since the crate allocates nothing. A TypeScript `number` holds every count a
+parser admits, since the widest, ±999,999,999,999,999, is below 2^53. The instant is the Java's
+`Instant`, the TypeScript's `EpochInstant`, the Python's `EpochInstant`, the Go's `time.Time` in
+`UnknownOffset()`, and none in the Rust. The TypeScript's and the Python's are their own, since a
+`Date` and a `Temporal.Instant` hold ±8.64 × 10^12 seconds and a `datetime` begins at year 1, after
+the default range begins. Each holds every count a parser admits. The cases state the count and the
+text, and hold an instant by its seconds, so the types change no answer.
+
+### The refusals of a count of seconds
+
+On the `main` of the Java and of the Python, not released. The two refuse the same counts for the
+same reasons, and their refusals are of other types. The Java's count has refusals of its own: a
+count with a fraction of a second, which a write of an `Instant` cannot spell, is an
+`EpochSecondsTextException` of reason `FRACTION`, and a count refused by an option is an
+`EpochSecondsConstraintException`, whose `bound()` and `count()` are -1 on a constraint that is no
+length. The Python's count has the library's errors of a date. `FRACTION` is a reason of
+`DateTimeTextReason`, raised as a `DateTimeTextError`, beside `YEAR`. A count refused by an option
+is a `DateTimeConstraintError`, whose `bound` and `count` are `None` on a constraint that is no
+length, as on every constraint of a date's value; on `MIN_LENGTH` and `MAX_LENGTH` each holds the
+bound and the count. The reason, the constraint, the bound and the count are the same; the type and
+the figure of no length differ, and no case states either.
+
+### A date-time of a count of seconds
+
+On the `main` of the Java and of the Python, not released. The Java's `EpochSeconds.dateTime(long)`
+answers the JDK's `OffsetDateTime` at `ZoneOffset.UTC` of a count outside the years 0000 to 9999
+as well, whose write a format refuses for `YEAR` (`docs/surface.md`, The three answers, and the
+conversion). The Python's `OffsetDateTime.from_epoch_seconds` answers the library's
+`OffsetDateTime` at the unknown offset, and raises a `ValueError` for a count outside the years
+0000 to 9999, since that type holds no other year. A format admits such a count only where its
+bounds are set past them. No case asks a date-time of a count outside the default range, so
+neither changes an answer.
 
 ### An offset with seconds
 
@@ -133,11 +155,13 @@ the README's The writer's reasons.
 
 The Java and the TypeScript read a text, whose index counts UTF-16 units, and octets, whose index
 counts octets. The Go and the Rust have one read of a text and of octets, and count bytes. The
-Python reads a `str` and no octets, and counts code points, where a lone surrogate is one. Every
-text read is ASCII, and the first character beyond it is refused where it stands, so the index is
-one number in all of them. The Java takes a part of a larger text as `from` and `to`, and the Python
-as `pos` and `endpos`, as `re` does: an index counts from the start of the whole text. The Go and
-the Rust take a slice, whose start an index counts from. The TypeScript has no read of a part.
+Python's `main`, not released, reads a `str`, whose index counts code points, a lone surrogate one,
+and octets, as `bytes`, a `bytearray` or a `memoryview`, whose index counts octets; its 1.0.0 reads
+a `str` alone. Every text read is ASCII, and the first character beyond it is refused where it
+stands, so the index is one number in all of them. The Java takes a part of a larger text as `from`
+and `to`, and the Python as `pos` and `endpos`, as `re` does: an index counts from the start of the
+whole text. The Go and the Rust take a slice, whose start an index counts from. The TypeScript has
+no read of a part.
 
 ### The order of a time and of a date-time
 
@@ -150,9 +174,9 @@ and a date-time is a `time.Time`, whose `Compare` and `Equal` are of the instant
 compares the pointer of its location as well. The TypeScript has `compareTimes` and
 `compareDateTimes`, and so has the Python as `compare_times` and `compare_date_times`: its
 `OffsetTime` and `OffsetDateTime` have no `<`, which is a `TypeError`, and its `Date`, `Duration`
-and `Period` have one that agrees with `==`. The Java has the JDK's types, whose `compareTo` is the
-JDK's own order and not the contract's: the bounds of a parser keep the contract's, and so do a
-format's on its `main`.
+and `Period`, and the `EpochInstant` of its `main`, have one that agrees with `==`. The Java has the
+JDK's types, whose `compareTo` is the JDK's own order and not the contract's: the bounds of a parser
+keep the contract's, and so do a format's on its `main`.
 
 ### The mark of the unknown offset
 
@@ -217,18 +241,19 @@ hold the offset.
 
 `fraction_digits` is a `u8` in the Rust, and `min_length` and `max_length` are each a `usize`, so a
 number below zero cannot be written there. The Java, the TypeScript, the Go and the Python refuse
-one when a parser is made: the Python with a `ValueError`, and a `bool` with a `TypeError`. The
-seven cases that state one are run in the Rust and not skipped
-([`conformance/cases/README.md`](../conformance/cases/README.md), The options). On the Java's
-`main`, not released, a format's builder refuses one in its `build()`.
+one when a parser is made, and the Python's `main`, not released, when a format is made: the Python
+with a `ValueError`, and a `bool` with a `TypeError`. The seven cases that state one are run in the
+Rust and not skipped ([`conformance/cases/README.md`](../conformance/cases/README.md), The options).
+On the Java's `main`, not released, a format's builder refuses one in its `build()`.
 
 ### Options that make no parser
 
 The Java, the TypeScript and the Python raise where options make no parser, and the Rust answers a
-`BuildError`. The Java's `main`, not released, raises the same `IllegalArgumentException` from a
-format's `build()`. The Go answers an `error` and, beside it, the zero parser, which is the parser
-of no option, so a caller that sets the `error` aside reads with no option and no bound. The zero
-parser is also what `NewDateParser(DateOptions{})` answers. The reasons are alike, and no case
+`BuildError`. The Python's `main`, not released, raises the same `ValueError`, or `TypeError`, from
+a format's constructor. The Java's `main`, not released, raises the same `IllegalArgumentException`
+from a format's `build()`. The Go answers an `error` and, beside it, the zero parser, which is the
+parser of no option, so a caller that sets the `error` aside reads with no option and no bound. The
+zero parser is also what `NewDateParser(DateOptions{})` answers. The reasons are alike, and no case
 states what a caller does with the parser beside the error.
 
 ### What a refusal holds
@@ -240,7 +265,10 @@ text with no option on the value and asks `parser.violation(value)`, `parser.Vio
 holds the index and the names of the reason and the option, and no more. The reason, the index and
 the option are the same. The Java's `main`, not released, has no `violation`: a caller asks
 `isWritable(value)` of a format with the options, and a write of the value names the constraint to
-the format's `WriteRefusal`.
+the format's `WriteRefusal`. The Python's `main`, not released, has no `violation` either: a
+caller asks `is_writable(value)` of a format with the options, and a write of the value names the
+constraint to the format's `write_refusal`, whose default raises the `DateTimeConstraintError` or
+`SpanConstraintError` of it.
 
 In every port the refusal of a text's form alone has an index, and each of its reasons names a
 position, so no port has an index of no position: the Go's `Index` is an `int` of 0 or more. A
@@ -251,19 +279,28 @@ refusal by an option and one of a value written hold none.
 No answer of the suite needs one.
 
 - A read that answers nothing where it refuses: the Java, the TypeScript and the Python have one
-  (`try_parse`, which still raises a `TypeError` for a text that is no `str`). The Go answers an
-  `error`, and the Rust a `Result`.
+  (`try_parse` in the Python's 1.0.0, which still raises a `TypeError` for a text that is no `str`,
+  and `try_read` and its like on its `main`, not released, which still raise a `TypeError` for a
+  text that is neither a `str` nor octets). The Go answers an `error`, and the Rust a `Result`.
 - A text given as octets: the Java and the TypeScript read one, and the Go and the Rust read the
-  bytes of the one read. The Python has none.
+  bytes of the one read. The Python's 1.0.0 has none, and its `main`, not released, reads `bytes`, a
+  `bytearray` or a `memoryview`.
 - Why and where a text is refused, as data and without raising: the Java and the TypeScript have it.
-  The Python raises, and has `is_valid` and `try_parse` beside it. On the Java's `main`, not
+  The Python's 1.0.0 raises, and has `is_valid` and `try_parse` beside it. On the Java's `main`, not
   released, a format's `ReadRefusal` is handed the reason and the index and answers the exception
-  the read throws, so a read raises, and its `tryRead…` and `isValid` answer without raising.
+  the read throws, so a read raises, and its `tryRead…` and `isValid` answer without raising. The
+  Python's `main`, not released, is as the Java's: a format's `read_refusal` is handed the reason
+  and the index and answers the exception the read raises, and its `try_read` and `is_valid` answer
+  without raising.
 - A value as text to an encoder and from a decoder: the Go alone has it, as `MarshalText` and
   `UnmarshalText` of a `Date`, an `OffsetTime` and a `Period`.
 - The order of two times: the Java has none.
-- The fields read without a value made of them, and a text written into a caller's array: the Java
-  alone has them.
+- The fields read without a value made of them: the Java has them, and the Python's `main`, not
+  released, by a format's `read_value`. A text written into a caller's array: the Java alone has it.
+- An instant of a date-time: the Java's `DateTimeFormat`, on its `main`, has `readInstant` and a
+  write of an `Instant`. The Python's `DateTimeFormat`, on its `main`, has neither, and reads the
+  library's `OffsetDateTime`, whose `epoch_nanoseconds()` is the instant. No case states an instant
+  of a date-time.
 - Every reason that options make no parser, as data: the TypeScript alone has it.
 
 ### Two parsers that are equal
@@ -278,6 +315,10 @@ The Python's are equal where their options are once resolved, as the Go's: a `ma
 are each folded to unset, since each admits what none does. A bound is held as written, as in the
 Rust, so a bound of `10:00:00Z` and one of `11:00:00+01:00` make two parsers, and so do a `min` of a
 value and an `exclusive_min` of the one before it. Equal parsers answer every text alike, and have
-the same `hash`, `repr` and pickle. The Java's parsers have no `equals`, nor have the formats of its
-`main`, not released, and the TypeScript's are objects, which `===` compares by identity: each is
-equal to itself alone.
+the same `hash`, `repr` and pickle. The formats of the Python's `main`, not released, are equal so
+too, where their refusals are equal as well. An `EpochSecondsFormat` holds the bounds in force, so a
+`min` or a `max` at the default range's figure makes the format of none. Its `max_digits` is held as
+given: one of 512 makes a format unequal to `STANDARD`, which answers every text alike, since no
+text the length admits holds more than 512 digits. The Java's parsers have no `equals`, nor have the
+formats of its `main`, not released, and the TypeScript's are objects, which `===` compares by
+identity: each is equal to itself alone.
