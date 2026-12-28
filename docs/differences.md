@@ -51,14 +51,18 @@ The writers of the Rust and of the Python refuse nothing, therefore. The last tw
 limits of its read: the Rust's `Limit::Magnitude` and `Limit::MonthsRange`, and the Python's
 `MAGNITUDE` and `MONTHS_RANGE`, refuse a text past the range, as limits and not as reasons.
 
-Each list above is of the port at the commit of the suite it pins. The pins of the TypeScript,
-the Go, the Rust and the Python hold the suite at version 2 of the case format, and their readers
-read no version 3 yet. The Java's `main`, not released, pins this repository's `5f330a7`, at
-version 3, and declares none there either: it asks the 6,932 cases and skips none.
+Each list above is of the port at the commit of the suite it pins. The pins of the Go, the Rust
+and the Python hold the suite at version 2 of the case format, and their readers read no version 3
+yet. The Java's `main`, not released, pins this repository's `5f330a7`, at version 3, and declares
+none there either: it asks the 6,932 cases and skips none. The TypeScript's `main`, not released,
+pins `fc8006c`, at version 3, and declares none there: it asks the 6,932 cases and skips none
+(ltr8-io/ltr8-datetime-typescript#24).
 
-The format `epoch-seconds`, of ltr8-datetime#58, is on the Java's `main`, not released, and in no
-other port. The Java's `main` has the format and its option `max_digits`, and declares neither
-`epoch_seconds` nor `max_digits`, nor `FRACTION`, since an `Instant` holds a fraction. A port that
+The format `epoch-seconds`, of ltr8-datetime#58, is on the `main` of the Java and of the
+TypeScript, not released, and in no other port. The Java's `main` has the format and its option
+`max_digits`, and declares neither `epoch_seconds` nor `max_digits`, nor `FRACTION`, since an
+`Instant` holds a fraction. The TypeScript's `main` has the format and `maxDigits`, and declares
+none of the three either. A port that
 reads the suite at a commit holding its cases, and has not the format, declares that it lacks
 `epoch_seconds`, the hub's own capability, and skips the 1,481 cases it marks at version 3: those
 of that format, and none of another, so nothing changes for the five formats it has. A port that
@@ -72,7 +76,8 @@ Version 3 marks three capabilities more. A port whose write takes no options dec
 whose write's refusal carries no reason or constraint as data declares `write_reasons`, and one
 whose refusal for a length carries no count declares `count`; these two skip no case. The Java's
 `main` declares none of the three: its formats write under every option, a write's refusal is
-handed its reason or its constraint, and its refusals for a length carry their count. At version 3
+handed its reason or its constraint, and its refusals for a length carry their count. Nor does the
+TypeScript's `main`. At version 3
 the counts above are these: `YEAR` marks 11 cases, `MAGNITUDE` 5, `MONTHS_RANGE` 3, `FRACTION` 17,
 `epoch_seconds` 1,481 and `max_digits` 368 (the README, The capabilities). A port that moves its
 pin to version 3 states its declarations here.

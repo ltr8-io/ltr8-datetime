@@ -21,8 +21,10 @@ version 3 of the case format, and each port's own test asks them. Each port read
 commit it pins. The Java's `main`, not released, holds formats in place of its parsers
 (ltr8-io/ltr8-datetime-java#25), and its refusals for a length carry their count
 (ltr8-io/ltr8-datetime-java#26). It pins this repository's `5f330a7`, at version 3, and asks its
-6,932 cases, skipping none. The pins of the TypeScript, the Python, the Go and the Rust hold the
-suite at version 2, and a port's reader moves to version 3 when it moves its pin. The comparison of
+6,932 cases, skipping none. The TypeScript's `main`, not released, pins `fc8006c`, at version 3,
+and asks its 6,932 cases, skipping none (ltr8-io/ltr8-datetime-typescript#24). The pins of the
+Python, the Go and the Rust hold the suite at version 2, and a port's reader moves to version 3
+when it moves its pin. The comparison of
 ports is not written. `docs/surface.md` gives each
 question and its name in each port.
 
