@@ -25,9 +25,12 @@ released. The Java's `main`, not released, holds a format of each type in place 
 ltr8-io/ltr8-datetime-java#25: its names are under A format, and each row below that names a member
 of the Java's 1.0.0 says what became of it on its `main`, removed and what replaces it, or kept. The
 Python's `main`, not released, holds a format of each type in place of its parsers too, since
-ltr8-io/ltr8-datetime-python#13, and its rows say so in the same way. The TypeScript's, the Go's and
-the Rust's `main` hold their 1.0.0 names, and their formats are drafts, on no port's `main`. What
-goes with the names of the Python, the Go and the Rust is below, under Beside the names.
+ltr8-io/ltr8-datetime-python#13, and its rows say so in the same way. The `main` of the TypeScript,
+the Go and the Rust, not released, holds a format of each type in place of its parsers as well.
+Their cells in the tables Reading and writing, A parser with options and A refusal give their 1.0.0
+names, and on each one's `main` the parsers of those cells, their plain writers and `violation` are
+removed: their formats' names are under A format. What goes with the names of the Python, the Go and
+the Rust is below, under Beside the names.
 
 ## The values
 
@@ -86,9 +89,10 @@ A format reads and writes one type's text under one set of options. The Java's `
 each type, not released, in place of its parsers (ltr8-io/ltr8-datetime-java#25): `DateFormat`,
 `TimeFormat`, `DateTimeFormat`, `DurationFormat`, `PeriodFormat`, and `EpochSecondsFormat` of a
 count of seconds. The Python's `main`, not released, has the same six, in place of its parsers
-(ltr8-io/ltr8-datetime-python#13). The TypeScript's, the Go's and the Rust's formats are drafts, and
-are on no port's `main`: their columns are empty, and each keeps its parser of 1.0.0 meanwhile. Each
-row of a date is asked of each format alike, under its own class's names.
+(ltr8-io/ltr8-datetime-python#13). The `main` of the TypeScript, the Go and the Rust, not released,
+has the same six in place of its parsers. Their columns of the table are not written: the
+paragraphs after it give their names. Each row of a date is asked of each format alike, under its
+own class's names.
 
 | Question | Java's `main`, not released | TypeScript | Python's `main`, not released | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
@@ -117,6 +121,42 @@ of A refusal, and a read's refusal is called by its reads alone: a `tryRead…` 
 none. The Python's formats are the same, but that a write answers a `str`, with no sink or array,
 and a value the form cannot spell is a `DateTimeTextError` or a `SpanTextError` through
 `unwritable`; its `try_` reads and `is_valid` call no refusal.
+
+The TypeScript's `main`, not released, makes a format with `dateFormat(options)`, `timeFormat`,
+`dateTimeFormat`, `durationFormat`, `periodFormat` and `epochSecondsFormat`, whose options hold
+`readRefusal` and `writeRefusal` beside the options of A parser with options, and a `RangeError`
+for options that make none; `STANDARD_DATE_FORMAT` and its like are the formats of no option, and
+`dateOptionViolations(options)` and its like give every reason that options make none. A format's
+`options` are the options in force. It reads with `read`, `tryRead`, `readValue`, `tryReadValue`,
+`readString`, `tryReadString` and `isValid`, each of a `string` or a `Uint8Array` and a `from` and
+a `to`; it writes with `write`, `writeParts` and `writeString`, each answering a `string`, and asks
+`isWritable`, `isWritableParts` and `isWritableString`. `DATE_READ_REFUSAL` and
+`DATE_WRITE_REFUSAL` and their like are the library's own refusals.
+
+The Go's `main`, not released, makes a format with `NewDateFormat(DateOptions{...})`,
+`NewTimeFormat`, `NewDateTimeFormat`, `NewDurationFormat`, `NewPeriodFormat` and
+`NewEpochSecondsFormat`, each with an `error` and a nil format for options that make none; the
+options hold `ReadRefusal` and `WriteRefusal` beside those of A parser with options.
+`StandardDate` and its like are the formats of no option, and each option has an accessor of its
+name. A format reads with `Parse`, `TryParse`, `ParseString`, `TryParseString` and `Valid`, each of
+a `string`, and with their `Range` forms, of a `string` and a `from` and a `to`, and their `Bytes`
+forms, of a `[]byte` and a `from` and a `to`; `ParseDateValue(f, text, value)` and its like hand a
+function of the caller's the fields. A span's format reads its count too, `ParseNanoseconds` and
+`ParseMonths` and their like, and a count's its `int64`, `ParseSeconds`. It writes by appending to
+a caller's `[]byte`, with `Append`, `AppendFields` and `AppendString`, and a span's and a count's
+`AppendNanoseconds`, `AppendMonths` and `AppendSeconds`, and asks `Writable` and its like. The zero
+format panics.
+
+The Rust's `main`, not released, makes a format with `DateFormat::builder()`, the setters of A
+parser with options and `build()`, a `Result` whose `Err` is a `BuildError`; `DateFormat::STANDARD`
+and its like are the formats of no option, `const` items, and each option has an accessor of its
+name. A format reads with `read`, `try_read`, `read_str`, `try_read_str`, `read_value`,
+`try_read_value` and `is_valid`, each of anything that gives its bytes, a `str` or bytes that may be
+no UTF-8; a span's format reads its count too, `read_i64` and `read_i32`. It writes to a caller's
+`String` or `Vec<u8>`, the `Sink`, with `write`, `write_parts` and `write_str`, and asks
+`is_writable`, `is_writable_parts` and `is_writable_str`. A refusal is the `Err` of each, of
+`DateTimeParserError` or `SpanParserError`, whose variants are `Syntax`, `Length`, `Bound`,
+`FractionDigits`, `Limit` and `Unwritable`; the Rust has no refusal of the caller's.
 
 ## A refusal
 
@@ -161,9 +201,8 @@ holds": "yes.. agree." The Java's `main`, not released, carries it, as `count()`
 `DurationConstraintException`, `PeriodConstraintException` and `EpochSecondsConstraintException`
 (ltr8-io/ltr8-datetime-java#26). The Python's `main`, not released, carries it too, as `count` of
 `DateTimeConstraintError` and `SpanConstraintError`, the fourth of their `args`
-(ltr8-io/ltr8-datetime-python#13). No other port's refusal of the table above carries it yet: each
-is to add it, beside `bound`, and a port that does not carry it yet declares `count`
-(`docs/differences.md`, Capability declarations).
+(ltr8-io/ltr8-datetime-python#13). The `main` of the TypeScript, the Go and the Rust, not released,
+carries it too, and no port declares `count` (`docs/differences.md`, Capability declarations).
 
 ## An offset of zero
 
@@ -275,15 +314,16 @@ is undefined." A negative count, back to year 0000, is read as RFC 9651 section 
 seconds from 1970-01-01T00:00:00Z, excluding leap seconds." It is
 [ltr8-datetime#58](https://github.com/ltr8-io/ltr8-datetime/issues/58)'s, for RFC 9651's Date, whose
 library is to read it through this one. The suite holds its cases
-([`conformance/cases/README.md`](../conformance/cases/README.md), A count of seconds). The Java has
-it on its `main`, not released, with the bound on the digits, and reads the suite at this
-repository's `5f330a7`, declaring no capability it lacks. The Python has it on its `main`, not
-released, with `max_digits`, and reads the suite at `53db188`, declaring no capability it lacks; its
-names below are those of its `main`. The Java's names below are those its `main` had before
-ltr8-io/ltr8-datetime-java#25, never released, and each cell says what became of them on its `main`,
-where `EpochSecondsFormat` reads and writes a count (A format). Its own choices are stated as its
-own. The names of the TypeScript, the Go and the Rust are proposals, awaiting the owner, and none is
-on that port's `main`. A cell is changed in the same change as its port.
+([`conformance/cases/README.md`](../conformance/cases/README.md), A count of seconds). Every port
+has it on its `main`, not released, with the bound on the digits, and reads the suite at this
+repository's `0f21483`, declaring neither `epoch_seconds` nor `max_digits`; the Rust declares
+`FRACTION`. The Python's names below are those of its `main`. The Java's names below are those its
+`main` had before ltr8-io/ltr8-datetime-java#25, never released, and each cell says what became of
+them on its `main`, where `EpochSecondsFormat` reads and writes a count (A format). Its own choices
+are stated as its own. The names of the TypeScript, the Go and the Rust below are those proposed
+before their formats, and are not their `main`'s: on each one's `main`, `epochSecondsFormat`,
+`NewEpochSecondsFormat` or `EpochSecondsFormat` reads and writes a count (A format). A cell is
+changed in the same change as its port.
 
 ### What is ruled
 
@@ -417,7 +457,8 @@ issue says "a bound past it makes no parser".
 A bare instant is the unknown offset (An offset of zero), so the conversion of a count to a
 date-time answers the unknown offset in every port. A count the conversion is given outside the
 years 0000 to 9999 is no case of the suite. The Java's and the Python's columns are their `main`'s,
-not released, and the other three are proposed, awaiting the owner.
+not released, and the other three were proposed; the Rust's text, on its `main`, is the `&str` of
+`read_str`, the text as given, and a write to a caller's `String` or `Vec<u8>`.
 
 | Answer | Java | TypeScript | Python | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
@@ -444,11 +485,12 @@ not released, and the other three are proposed, awaiting the owner.
 | The text of a count | `EpochSeconds.text(long)`, `EpochSeconds.writeText(long, byte[], offset)`, and `EpochSeconds.text(Instant)`, which refuses a fraction with `EpochSecondsTextException`, `FRACTION` (A count of seconds with no text). The rule: a write of no option writes as the format of no option, so a count past the default range, -62,167,219,200 to 253,402,300,799, is refused for `MIN` or `MAX`, as `epoch-seconds-writing.written.9` to `.14`, `.17` and `.18` state. On the Java's `main`, not released, the three are kept and follow it since ltr8-io/ltr8-datetime-java#26, writing as `EpochSecondsFormat.STANDARD` does; a format's `write(sink, long)`, `write(sink, Instant)` and `write(destination, offset, long)` write under its options (A format) | `epochSecondsText(seconds)`, and of an `EpochInstant`, which refuses a fraction with `DateTimeTextError`, `'FRACTION'` | a format's `write(seconds)`, of an `int`, `write_epoch_instant(instant)`, which refuses a fraction with `DateTimeTextError`, `'FRACTION'`, `write_value(seconds)` and `write_str(text)`, each under the format's options; `EpochSecondsFormat.STANDARD` refuses a count past the default range for `MIN` or `MAX` | `EpochSecondsText(seconds)`, of an `int64`, and `EpochSecondsTimeText(t)`, which refuses a fraction with a `*TextError` of `TextReasonFraction` | `EpochSecondsText::from(seconds)`, of an `i64` |
 | A date-time of a count | `EpochSeconds.dateTime(long)` → `OffsetDateTime`, which serves as an `EpochSecondsValue`, so a parser may be built `reading` `EpochSeconds::dateTime`. On the Java's `main`, not released, kept, and given to a format's `readValue` | `epochSecondsDateTime(seconds)` | `OffsetDateTime.from_epoch_seconds(seconds)` | `ParseEpochSeconds` answers one | `OffsetDateTime::from_epoch_seconds(seconds)`, a `Result` |
 
-The Rust, as proposed, writes an integer alone, which holds no fraction, and so declares that it
-lacks the capability `FRACTION`: its `EpochSecondsText::from` takes an `i64`. The Java also writes
-an instant, on its `main`, not released, and so does the Python, on its `main`, not released, by
-`write_epoch_instant`, and the TypeScript and the Go, as proposed: each holds nanoseconds, and each
-writer refuses one with a fraction.
+The Rust's `main`, not released, writes an integer alone, which holds no fraction, and so declares
+that it lacks the capability `FRACTION`: its `EpochSecondsFormat::write` takes an `i64`. The Java
+also writes an instant, on its `main`, not released, and so do the Python, by
+`write_epoch_instant`, the TypeScript, of an `EpochInstant`, and the Go, by `Append` of a
+`time.Time`, each on its `main`, not released: each holds nanoseconds, and each writer refuses one
+with a fraction.
 
 ## What the host answers
 
@@ -576,9 +618,8 @@ The proposal that the port was written from put the value on a refusal by an opt
 
 **The Go.**
 
-- The package is `datetime`, in the module `ltr8.io/datetime`. The standard
-  library has none of that name. Its time with an offset is `OffsetTime`, so that no name of it is
-  read as `time.Time`.
+- The package is `datetime`, in the module `ltr8.io/datetime`. The standard library has none of that
+  name. Its time with an offset is `OffsetTime`, so that no name of it is read as `time.Time`.
 - A text is a `string`, which holds any bytes, and an index counts bytes. One read serves a text and
   its octets. The port asks the cases of `octets` and of `YEAR`, and declares that it lacks
   `lone_surrogates`, `MAGNITUDE` and `MONTHS_RANGE`.
@@ -597,18 +638,18 @@ The proposal that the port was written from put the value on a refusal by an opt
   any other, so `==` of one text read twice is true of `+01:00` and false of `+05:45`.
 - Dates are compared by `Compare`. `Sub` stops at 292 years, and `UnixNano` is wrong outside 1678 to
   2262.
-- A `time.Time` holds what the form cannot write, and `DateTimeText` refuses it: a year outside 0000
-  to 9999 for `YEAR`; an offset with seconds, as Monrovia's of 1960 is, for `OFFSET_SECONDS`; an
-  offset of 24 hours or more for `OFFSET_RANGE`. `Format` writes each in silence. The year is that
-  of `Year()`, in the value's own offset, and not at UTC.
-- **A `time.Duration` holds -2^63**, one past the contract's range. `DurationText` refuses it for
-  `MAGNITUDE`. Its negation is itself, and its `Abs` is 2^63 - 1, so a writer takes neither before
-  it has judged. No read gives it.
+- A `time.Time` holds what the form cannot write, and a `DateTimeFormat`'s write refuses it: a year
+  outside 0000 to 9999 for `YEAR`; an offset with seconds, as Monrovia's of 1960 is, for
+  `OFFSET_SECONDS`; an offset of 24 hours or more for `OFFSET_RANGE`. `Format` writes each in
+  silence. The year is that of `Year()`, in the value's own offset, and not at UTC.
+- **A `time.Duration` holds -2^63**, one past the contract's range. A `DurationFormat`'s write
+  refuses it for `MAGNITUDE`. Its negation is itself, and its `Abs` is 2^63 - 1, so a writer takes
+  neither before it has judged. No read gives it.
 - **A `Date`'s year is an `int64`, held to -292277022399 to 292277024626**: the years in which
   `date.In(location)` gives a `time.Time` whose `Date` method gives the date back and whose order is
-  the date's. `NewDate` refuses the rest with a `*RangeError`. `DateOf(t)` is a
-  `func(time.Time) Date`, and gives what `t.Date()` gives, refusing nothing. `date.Text()` answers
-  an `error` for a year outside 0000 to 9999.
+  the date's. `NewDate` refuses the rest with a `*RangeError`. `DateOf(t)` is a `func(time.Time)
+  Date`, and gives what `t.Date()` gives, refusing nothing. A `DateFormat`'s write answers an
+  `error` for a year outside 0000 to 9999.
 - **A `*RangeError` names its field by a `Field`**, one of `FieldYear` to `FieldUnknownOffset`, each
   spelled as the parameter of the function that makes the value is.
 - The zero value of a `Date` is `0000-01-01`, of an `OffsetTime` `00:00:00Z` and of a `Period`
@@ -616,16 +657,13 @@ The proposal that the port was written from put the value on a refusal by an opt
   32 bits of months.
 - An option is a pointer, unset where it is `nil`, since a `FractionDigits` of 0 and a `Max` of
   `P0M` are each one that a caller sets. Go 1.26 writes one as `new(6)`. A `FractionDigits` below 0
-  can be written, and is refused when the parser is made.
-- **A parser holds its options resolved, and two of the same are `==`.** An option given at its
-  default is stored as unset: a `MaxLength` of 64, a `FractionDigits` of 9, a `MinLength` of 0, and
-  a `MultipleOf` of one nanosecond or of one month. A bound is held by its place in the order, so
-  two date-time bounds of one instant in two offsets, or two time bounds of one time of day at UTC,
-  make one parser. The zero parser is the one of no option, and stands beside the `error` of options
-  that make none.
+  can be written, and is refused when the format is made.
+- **A format is a pointer that its constructor makes.** The format beside the `error` of options
+  that make none is nil, the zero format panics, and `==` of two format values does not compile.
 - **A refusal holds nothing of the text**, neither in a field nor in its message, so it can be
   logged. So a refusal by an option holds no value. A caller who wants it reads the text with no
-  option on the value, and asks `parser.Violation(value)` which option it breaks.
+  option on the value, and asks `Writable(value)` of a format with the options, or reads the
+  `Constraint` of the `*ConstraintError` its write answers.
 - A `Date`, an `OffsetTime` and a `Period` are an `encoding.TextMarshaler`, and each pointer an
   `encoding.TextUnmarshaler`, which reads as the plain read does, to the default length. A
   `time.Time` and a `time.Duration` keep the host's JSON: a `time.Time` by `Format` and
@@ -637,8 +675,8 @@ The proposal that the port was written from put the value on a refusal by an opt
 Three of these part from the proposal that the port was written from: `UnknownOffset` was proposed
 as a variable, as `time.UTC` is; a refusal by an option was proposed to hold the value, as `Value`;
 and a `Date` was proposed to hold a year of any sign, where the port holds the years that a
-`time.Time` gives back. The `Field` of a `*RangeError`, the type of `DateOf` and parsers that are
-`==` settle what the proposal left unsaid.
+`time.Time` gives back. The `Field` of a `*RangeError` and the type of `DateOf` settle what the
+proposal left unsaid.
 
 **The Rust.**
 
@@ -648,7 +686,7 @@ and a `Date` was proposed to hold a year of any sign, where the port holds the y
 - A `Date` holds the years 0000 to 9999, a `Duration` up to 2^63 - 1 nanoseconds either side of
   zero, and a `Period` is an `i32`. `Duration::from_nanoseconds(i64)` refuses `i64::MIN`, one past
   the range. So every value has a text, and the port declares that it lacks `YEAR`, `MAGNITUDE` and
-  `MONTHS_RANGE`.
+  `MONTHS_RANGE`, and `FRACTION`, since the count of seconds it writes is an `i64`.
 - **A year is a `u16`, so `date.year() - 1` underflows at year 0000**: it panics in a debug build,
   and wraps to 65535 in a release build. A caller who counts back takes `i32::from(date.year())`
   first.
@@ -660,17 +698,18 @@ and a `Date` was proposed to hold a year of any sign, where the port holds the y
   are the orders.
 - **A refusal holds nothing of the text**, neither in a field nor in its message, so it can be
   logged. So a refusal by an option holds no value. A caller who wants it reads the text with no
-  option on the value, and asks `parser.violation(&value)`. That read of a duration or a period is
-  given the same `max_length`, where the parser raises it.
+  option on the value, and asks `is_writable(value)` of a format with the options, or reads the
+  `constraint` of the `Err` its write answers. That read of a duration or a period is given the same
+  `max_length`, where the format raises it.
 - A digit is `b'0'` to `b'9'`. `parse::<u32>` takes `+1`.
-- `fraction_digits` is a `u8` and a length a `usize`, each unset where the builder is not given one.
-  They cannot be given the seven the suite states below zero; the contract's section The options
-  says what the reader does with them. A setter called twice keeps the second.
-- The making of each value, the builders, their setters and `build` are `const`, so a parser with
-  options can be a `static`. Two parsers are equal where they were made of the same options. One
-  given the default as its `max_length` admits what one with none admits, and is not equal to it.
+- `fraction_digits`, `max_digits` and a length are each a `u64`, each unset where the builder is not
+  given one. They cannot be given the ten the suite states below zero; the contract's section The
+  options says what the reader does with them. A setter called twice keeps the second.
+- The making of each value, the builders, their setters and `build` are `const`, so a format with
+  options can be a `static`. Two formats are equal where the options in force are the same: one
+  given the default as its `max_length` is equal to one with none, and one given a
+  `fraction_digits` of 9 is not equal to one with none.
 - The names are imported from `ltr8_datetime`, of the crate `ltr8-datetime`, which needs
   no standard library, and has one dependency, `ltr8-unicode-units`, which counts a length in code
-  points and needs `alloc`, so a `no_std` program needs a global allocator. The crate allocates
-  nothing: a value is written to a buffer on the stack by `Display`, and `to_string()` is the
-  caller's.
+  points and needs `alloc`, so a `no_std` program needs a global allocator. A format writes to the
+  caller's `String` or `Vec<u8>`, and a value's `Display` writes to the caller's formatter.

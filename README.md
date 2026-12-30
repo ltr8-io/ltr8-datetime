@@ -11,8 +11,8 @@ number of seconds.
 
 A count of seconds from the epoch, `1659578233`, as RFC 9651's Date and RFC 7519's NumericDate carry
 one, is a sixth format, of [ltr8-datetime#58](https://github.com/ltr8-io/ltr8-datetime/issues/58).
-The conformance suite holds its cases. The Java and the Python have it on their `main`, not
-released: [`docs/surface.md`](docs/surface.md) says what is ruled of it and what awaits a ruling.
+The conformance suite holds its cases. Every port has it on its `main`, not released:
+[`docs/surface.md`](docs/surface.md) says what is ruled of it and what awaits a ruling.
 
 ltr8-datetime is one library for dates, times and spans in several languages, and every port
 answers alike. This repository is the project's hub, and holds what the ports share and none of
@@ -26,8 +26,8 @@ A longer text takes a parser of one's own. A date, a time and a date-time are bo
 
 Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and the Rust, each in
 its own repository. [`docs/surface.md`](docs/surface.md) gives each question and its name in each
-language. The `main` of the Java and of the Python, not released, holds formats in place of their
-parsers: the same document's A format names them.
+language. The `main` of every port, not released, holds formats in place of its parsers: the same
+document's A format names them.
 
 ## The ports
 

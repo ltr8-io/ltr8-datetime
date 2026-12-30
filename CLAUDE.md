@@ -18,15 +18,14 @@ here.
 Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and the Rust, each from
 its own repository. The conformance suite's stated cases are written, in `conformance/cases/`, to
 version 3 of the case format, and each port's own test asks them. Each port reads the suite at a
-commit it pins. The Java's `main`, not released, holds formats in place of its parsers
-(ltr8-io/ltr8-datetime-java#25), and its refusals for a length carry their count
-(ltr8-io/ltr8-datetime-java#26). It pins this repository's `5f330a7`, at version 3, and asks its
-6,932 cases, skipping none. The TypeScript's `main`, not released, pins `fc8006c`, at version 3, and
-asks its 6,932 cases, skipping none (ltr8-io/ltr8-datetime-typescript#24). The Python's `main`, not
-released, holds formats in place of its parsers, and its refusals for a length carry their count
-(ltr8-io/ltr8-datetime-python#13). The pins of the Python, the Go and the Rust hold the suite at
-version 2, and a port's reader moves to version 3 when it moves its pin. The comparison of ports is
-not written. `docs/surface.md` gives each question and its name in each port.
+commit it pins. On the `main` of every port, not released, formats stand in place of the parsers,
+the format `epoch-seconds` among them, and the suite's reader reads version 3 and pins this
+repository's `0f21483`. The Java and the TypeScript have a reader of their own. The Python, the Go
+and the Rust each read with the reader shared by the ports of their language, through an adapter of
+their own. Of the 6,932 cases, the Java, the TypeScript and the Python ask every one and skip none;
+the Go skips 35 and the Rust 63, by the capabilities each declares (`docs/differences.md`,
+Capability declarations). The comparison of ports is not written. `docs/surface.md` gives each
+question and its name in each port.
 
 ## The ports
 
@@ -74,7 +73,7 @@ A new port's directory is `../ltr8-datetime-<language>` and its repository
   or its type cannot hold the standard's value exactly, the port defines its own. The ports agree in
   their answers, not in their types. A count of seconds from the epoch, the format `epoch-seconds`
   of #58, is answered three ways, its text, the host's integer and the host's instant; the suite
-  holds its cases, and the Java and the Python have it on their `main`, not released.
+  holds its cases, and every port has it on its `main`, not released.
 - **A parser refuses with a typed syntax exception** that carries a stable reason code and an
   index. The reason and the index are the contract between ports; the message is each port's own.
   Beside it a port may give a read that answers whether, and a read that answers nothing, an
