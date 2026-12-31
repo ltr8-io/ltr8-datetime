@@ -1267,11 +1267,17 @@ this list onto its port's kind of refusal.
 | Refusal | Reads | What it holds | Bound |
 |---|---|---|---|
 | `MAGNITUDE` | `duration` | a duration's nanoseconds in a signed 64-bit count | 2^63 - 1 |
-| `MONTHS_RANGE` | `period` | a period's months in a signed 32-bit count | 2^31 - 1 |
+| `MONTHS_RANGE` | `period` | a period's months in a signed 32-bit count | -2^31 to 2^31 - 1 |
 | `FRACTION_LENGTH` | `date-time`, `duration`, `time` | a fraction of a second in nanoseconds | nine digits |
 
 `MAGNITUDE` and `MONTHS_RANGE` are limits of a read. A write that meets either, of a value past the
 range that no read gives, gives it as a writer's reason (The writer's reasons), and not as a limit.
+
+A limit's refusal carries the bound it passed as its figure. `MONTHS_RANGE` has two ends: a period
+past the range above zero carries 2^31 - 1, and one past it below zero -2^31. `MAGNITUDE` is a
+bound of a duration's magnitude, 2^63 - 1 nanoseconds either side of zero, so a negative duration
+past the range carries 2^63 - 1 too, as `-PT9223372036.854775808S`, -2^63 nanoseconds, does in
+`choice-span-range.duration.2`. A case states a limit's name and index, and no figure.
 
 `max_length` is a constraint, which a caller raises up to its ceiling. A text over a
 `max_length` at its ceiling can be moved no further.
