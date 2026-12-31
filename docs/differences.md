@@ -116,16 +116,19 @@ On the `main` of every port, not released. The five refuse the same counts for t
 and their refusals are of other types. The Java's count has refusals of its own: a count with a
 fraction of a second, which a write of an `Instant` cannot spell, is an `EpochSecondsTextException`
 of reason `FRACTION`, and a count refused by an option is an `EpochSecondsConstraintException`,
-whose `bound()` and `count()` are -1 on a constraint that is no length. The TypeScript's has its own
-too, an `EpochSecondsTextError` and an `EpochSecondsConstraintError`. The Python's count has the
-library's errors of a date. `FRACTION` is a reason of `DateTimeTextReason`, raised as a
-`DateTimeTextError`, beside `YEAR`. A count refused by an option is a `DateTimeConstraintError`,
-whose `bound` and `count` are `None` on a constraint that is no length, as on every constraint of a
-date's value; on `MIN_LENGTH` and `MAX_LENGTH` each holds the bound and the count. The Go's are the
-library's one `*TextError`, of `TextReasonFraction`, and `*ConstraintError`. The Rust's are the
-variants of `DateTimeParserError`: `Length`, which holds the count and the bound, and `Bound`; it
-writes an `i64`, and has no refusal for a fraction. The reason, the constraint, the bound and the
-count are the same; the type and the figure of no length differ, and no case states either.
+whose `count()` is -1 on a constraint that is no length. The TypeScript's has its own too, an
+`EpochSecondsTextError` and an `EpochSecondsConstraintError`. The Python's count has the library's
+errors of a date. `FRACTION` is a reason of `DateTimeTextReason`, raised as a `DateTimeTextError`,
+beside `YEAR`. A count refused by an option is a `DateTimeConstraintError`, whose `count` is `None`
+on a constraint that is no length. The Go's are the library's one `*TextError`, of
+`TextReasonFraction`, and `*ConstraintError`. The Rust's are the variants of `DateTimeParserError`:
+`Length`, which holds the count and the bound, and `Bound`, which holds the bound as
+`DateTimeBound::EpochSeconds`; it writes an `i64`, and has no refusal for a fraction. In every port
+the bound of `MIN`, `EXCLUSIVE_MIN`, `MAX` or `EXCLUSIVE_MAX` is the count of seconds of the option
+broken, or, where no bound of its side is set, the default's, -62167219200 or 253402300799
+(`docs/surface.md`, A refusal), and the bound of `MIN_LENGTH` or `MAX_LENGTH` is the length's. The
+reason, the constraint, the bound and the count are the same; the type differs, and no case states
+it.
 
 ### A date-time of a count of seconds
 
