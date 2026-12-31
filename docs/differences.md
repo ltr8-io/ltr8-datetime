@@ -293,8 +293,11 @@ TypeScript's `-(2n ** 31n)`, the Python's `-(2**31)`, the Go's `-1 << 31` and th
 `i32::MIN`. The limit of a duration read past the range carries 2^63 - 1 of either sign: the Java's
 `Long.MAX_VALUE`, the TypeScript's `9_223_372_036_854_775_807n`, the Python's `2**63 - 1`, the Go's
 `math.MaxInt64` and the Rust's `i64::MAX`. A case states the limit's name and index and no figure.
-Each port's adapter of the suite states the figures of a period to its reader, the Java's both ends
-and the others' -2^31 of a negative text, so the cases of a negative period past the range,
+Each port's adapter of the suite states the figures of a period to its reader. The Java's states
+both ends of any text. The TypeScript's and the Rust's state an end by the text's sign, 2^31 - 1 of
+a positive text and -2^31 of a negative one, and the Rust's reader takes the end of a row of two
+ends from its adapter alone. The Python's and the Go's state -2^31 of a negative text, and their
+readers take a positive text's end from the README. So the cases of a period past the range,
 `choice-span-range.period.2`, `.4` and `.9` among them, pass in every port. Of a duration, the
 Java's and the TypeScript's adapters state 2^63 - 1, and the Python's, the Go's and the Rust's
 none, so that their readers hold the refusal to the README's one figure.
